@@ -76,15 +76,25 @@ b {
   font-weight: 500;
 }
 th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--white);
   width: 165px;
   text-align: left;
   overflow-wrap: anywhere;
 }
 thead th {
+  position: sticky;
+  top: 0;
+  background: var(--white);
+  z-index: 1;
   font-size: 12px;
 }
+thead th:first-child {
+  z-index: 2;
+}
 .today {
-  background: color-mix(in srgb, var(--accent-400) 10%, transparent);
+  background: color-mix(in srgb, var(--accent-400) 10%, var(--white));
 }
 .bar {
   margin: 5px auto 0;
@@ -116,6 +126,9 @@ p {
   margin: 10px 0 0;
 }
 @media (max-width: 700px) {
+  th:first-child {
+    width: 115px;
+  }
   .range {
     margin-left: 0;
   }

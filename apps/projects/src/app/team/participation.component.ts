@@ -37,7 +37,7 @@ import {
 } from './participation';
 
 @Component({
-  selector: 'renwu-participation',
+  selector: 'renwu-projects-participation',
   standalone: true,
   imports: [TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
