@@ -1,0 +1,98 @@
+:host {
+  display: block;
+  min-width: 0;
+  margin: 12px 0;
+}
+section {
+  grid-column: 1/-1;
+  min-width: 0;
+  padding: 14px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  border-radius: 12px;
+}
+fieldset {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: right;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--gray-200);
+}
+th {
+  font-size: 13px;
+  font-weight: 500;
+}
+th:first-child {
+  text-align: left;
+}
+.current {
+  background: color-mix(in srgb, var(--accent-400) 8%, transparent);
+}
+tfoot {
+  font-weight: 600;
+}
+p {
+  margin: 10px 0;
+  font-size: 13px;
+}
+.invalid,
+input:invalid {
+  color: var(--red-500, #dc4444);
+}
+button,
+input {
+  color: inherit;
+  border: 1px solid var(--gray-300);
+  background: transparent;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font: inherit;
+}
+input[type='number'] {
+  width: 84px;
+  text-align: right;
+}
+button {
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  border-color: var(--accent-400);
+}
+button:disabled,
+input:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.trigger {
+  justify-self: end;
+  color: var(--accent-500);
+  font-size: 14px;
+}
+.clear {
+  border: 0;
+  padding: 0 4px;
+}
+.primary {
+  background: var(--accent-500);
+  color: white;
+  border-color: transparent;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}

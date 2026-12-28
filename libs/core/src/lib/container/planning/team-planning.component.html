@@ -1,0 +1,163 @@
+<button
+  type="button"
+  class="trigger"
+  [attr.aria-expanded]="expanded()"
+  (click)="toggle()"
+>
+  {{ 'core.capacity-title' | transloco }}
+  <span aria-hidden="true">{{ expanded() ? '▴' : '▾' }}</span>
+</button>
+@if (expanded()) {
+  <section aria-live="polite">
+    @switch (state()) {
+      @case ('loading') {
+        {{ 'core.capacity-loading' | transloco }}
+      }
+      @case ('denied') {
+        {{ 'core.capacity-denied' | transloco }}
+      }
+      @case ('error') {
+        {{ 'core.capacity-error' | transloco }}
+        <button type="button" (click)="load()">
+          {{ 'core.capacity-reload' | transloco }}
+        </button>
+      }
+      @default {
+        @if (!rows.length) {
+          {{ 'core.capacity-empty' | transloco }}
+        } @else {
+          <fieldset [disabled]="state() === 'saving' || state() === 'stale'">
+            <div class="actions">
+              <input
+                type="date"
+                [attr.aria-label]="'core.capacity-day' | transloco"
+                [(ngModel)]="date"
+              />
+              <button type="button" (click)="addWeek()" [disabled]="!date">
+                + {{ 'core.capacity-add' | transloco }}
+              </button>
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      {{ 'core.capacity-project' | transloco }}
+                    </th>
+                    <th scope="col">
+                      {{ 'core.capacity-base' | transloco }}, %
+                    </th>
+                    @for (week of weeks; track week) {
+                      <th scope="col">
+                        {{ week.slice(0, 10) }}
+                        <button
+                          class="clear"
+                          type="button"
+                          (click)="removeWeek(week)"
+                          [attr.aria-label]="
+                            ('core.capacity-reset' | transloco) +
+                            ' ' +
+                            week.slice(0, 10)
+                          "
+                          [title]="'core.capacity-reset' | transloco"
+                        >
+                          ×
+                        </button>
+                      </th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of rows; track row.container.id) {
+                    <tr [class.current]="row.container.id === projectId()">
+                      <th scope="row" [title]="row.container.title">
+                        {{ row.container.key }}
+                      </th>
+                      <td>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="any"
+                          required
+                          [disabled]="!editable(row.container.id)"
+                          [attr.aria-label]="
+                            row.container.key +
+                            ' ' +
+                            ('core.capacity-base' | transloco)
+                          "
+                          [(ngModel)]="row.default_occupation"
+                        />
+                      </td>
+                      @for (week of weeks; track week) {
+                        <td>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="any"
+                            [disabled]="!editable(row.container.id)"
+                            [attr.aria-label]="
+                              row.container.key + ' ' + week.slice(0, 10)
+                            "
+                            [placeholder]="row.default_occupation"
+                            [ngModel]="period(row, week)?.occupation"
+                            (ngModelChange)="setPeriod(row, week, $event)"
+                          />
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">{{ 'core.capacity-total' | transloco }}</th>
+                    <td [class.invalid]="sum(rows) > 100">{{ sum(rows) }}%</td>
+                    @for (week of weeks; track week) {
+                      <td [class.invalid]="sum(rows, week) > 100">
+                        {{ sum(rows, week) }}%
+                      </td>
+                    }
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p>{{ 'core.capacity-info' | transloco }}</p>
+            @if (!valid(rows)) {
+              <p class="invalid">{{ 'core.capacity-sum-error' | transloco }}</p>
+            }
+            <div class="actions">
+              <button
+                type="button"
+                class="primary"
+                [disabled]="!valid(rows) || !changed()"
+                (click)="save()"
+              >
+                {{ 'core.capacity-save' | transloco }}
+              </button>
+              @if (changed()) {
+                <button type="button" (click)="load()">
+                  {{ 'core.cancel' | transloco }}
+                </button>
+              }
+              @if (state() === 'saved' && !changed()) {
+                {{ 'core.capacity-saved' | transloco }}
+              }
+              @if (state() === 'failed') {
+                <span class="invalid">{{
+                  'core.capacity-failed' | transloco
+                }}</span>
+              }
+            </div>
+          </fieldset>
+          @if (state() === 'stale') {
+            {{ 'core.capacity-stale' | transloco }}
+            <button type="button" (click)="load()">
+              {{ 'core.capacity-reload' | transloco }}
+            </button>
+          }
+        }
+      }
+    }
+  </section>
+}

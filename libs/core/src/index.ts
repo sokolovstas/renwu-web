@@ -9,6 +9,7 @@ export * from './lib/container/container.model';
 export * from './lib/container/container.service';
 export * from './lib/container/milestone.model';
 export * from './lib/container/team-balance.model';
+export * from './lib/container/planning/team-planning.component';
 export * from './lib/container/team.model';
 export * from './lib/counter/counter.component';
 export * from './lib/data/board.model';

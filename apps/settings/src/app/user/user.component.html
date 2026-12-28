@@ -133,6 +133,9 @@
         </div>
       </div>
   </form>
+  @if (user.type !== 'external' && user.status !== UserStatus.DELETED) {
+    <renwu-team-planning [userId]="user.id" />
+  }
   @switch (user.status) {
     @case (UserStatus.DELETED) {
       <rw-button action (clicked)="restore()">{{

@@ -6,14 +6,17 @@
   ]"
 >
   <div class="text-lg">{{ 'projects.internal' | transloco }}</div>
+  @for (it of (internalTeam | async) ?? []; track it.user.id) {
+    <div class="member">
+      <renwu-avatar size="36px" [user]="it.user" />
+      <span>{{ it.user.full_name || it.user.username }}</span>
+      <renwu-team-planning [userId]="it.user.id" [projectId]="(currentProject | async).id" />
+      <button type="button" class="remove" (click)="confirmRemove(it.user)"
+        [attr.aria-label]="('core.capacity-remove' | transloco) + ' ' + (it.user.full_name || it.user.username)"
+        [title]="'core.capacity-remove' | transloco">×</button>
+    </div>
+  }
   <div class="flex flex-row">
-    @for (it of (internalTeam | async) ?? []; track it.user.id) {
-      <renwu-avatar [size]="'50px'"
-        class="my-2 mr-2"
-        [user]="it.user"
-        (click)="removeUserFrom(it.user, 'internal')"
-       />
-    }
     <rw-select
       [borderless]="true"
       [model]="internalModelUser"

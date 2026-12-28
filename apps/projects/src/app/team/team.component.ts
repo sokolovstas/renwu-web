@@ -1,11 +1,16 @@
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RwPageComponent } from '@renwu/app-ui';
-import { ISelectItem, RwSelectComponent } from '@renwu/components';
+import {
+  ISelectItem,
+  RwAlertService,
+  RwSelectComponent,
+} from '@renwu/components';
 import {
   AvatarComponent,
+  TeamPlanningComponent,
   RwUserService,
   SelectModelUser,
   User,
@@ -18,11 +23,11 @@ import { ProjectService } from '../project.service';
   selector: 'renwu-projects-team',
   standalone: true,
   imports: [
+    TeamPlanningComponent,
     AsyncPipe,
     RwPageComponent,
     AvatarComponent,
     RwSelectComponent,
-    AvatarComponent,
     FormsModule,
     TranslocoPipe,
   ],
@@ -78,6 +83,20 @@ export class TeamComponent {
       );
     }
   }
+  private readonly alerts = inject(RwAlertService);
+  private readonly i18n = inject(TranslocoService);
+
+  async confirmRemove(user: User) {
+    const result = await firstValueFrom(
+      this.alerts.confirm(
+        this.i18n.translate('core.capacity-remove'),
+        user.full_name || user.username,
+        true,
+      ),
+    );
+    if (result.affirmative) await this.removeUserFrom(user, 'internal');
+  }
+
   async removeUserFrom(
     user: User,
     collection: 'external' | 'internal' | 'managers' | 'admins',

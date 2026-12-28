@@ -27,6 +27,7 @@ import {
 import {
   AppLangs,
   AvatarComponent,
+  TeamPlanningComponent,
   AvatarEditorComponent,
   CheckUserValidator,
   HolidayCalendar,
@@ -55,6 +56,7 @@ import {
   selector: 'renwu-settings-user',
   standalone: true,
   imports: [
+    TeamPlanningComponent,
     RwButtonComponent,
     RwTextInputComponent,
     RwCheckboxComponent,
