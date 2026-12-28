@@ -12,7 +12,7 @@ describe('Workbot rules', () => {
   const member = {
     user: { id: 'u' },
     worker: true,
-    assignee_rules: { skills: ['go'], statuses: null },
+    assignee_rules: { skills: ['go'], statuses: null as null },
   };
   const project = { id: 'c', team: [member] };
   const api = { getContainer: jest.fn(), saveContainer: jest.fn() };

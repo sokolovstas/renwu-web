@@ -3,10 +3,11 @@ import { BehaviorSubject, EMPTY, of } from 'rxjs';
 import { RwDataService } from '../../data/data.service';
 import { RwPolicyService } from '../../policy/policy.service';
 import { RwContainerService } from '../container.service';
+import type { TeamBalanceEntry } from '../team-balance.model';
 import { TeamPlanningComponent } from './team-planning.component';
 
 describe('team planning editor', () => {
-  const membership = (id: string) => ({
+  const membership = (id: string): TeamBalanceEntry => ({
     container: { id, key: id, title: id },
     periods: [],
     is_worker: true,
