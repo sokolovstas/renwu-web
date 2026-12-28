@@ -1,0 +1,83 @@
+<button type="button" [attr.aria-expanded]="expanded()" (click)="toggle()">
+  {{ 'core.workbot-rules' | transloco }} · {{ projectKey() }}
+  {{ expanded() ? '▴' : '▾' }}
+</button>
+@if (expanded()) {
+  <div aria-live="polite">
+    @switch (state()) {
+      @case ('denied') {
+        {{ 'core.workbot-denied' | transloco }}
+      }
+      @case ('loading') {
+        {{ 'core.capacity-loading' | transloco }}
+      }
+      @case ('stale') {
+        {{ 'core.capacity-stale' | transloco }}
+      }
+      @case ('failed') {
+        <span class="invalid">{{ 'core.workbot-error' | transloco }}</span>
+      }
+    }
+    @if (state() === 'stale' || (state() === 'failed' && !draft)) {
+      <button type="button" (click)="load()">
+        {{ 'core.capacity-reload' | transloco }}
+      </button>
+    }
+    @if (draft && state() !== 'stale') {
+      <p>{{ 'core.workbot-help' | transloco }}</p>
+      <div class="rules">
+        <rw-select
+          modelName="WorkbotSkills"
+          [prompt]="'core.workbot-skills' | transloco"
+          [(ngModel)]="draft.skills"
+          [disabled]="state() === 'saving'"
+        />
+        <rw-select
+          modelName="Label"
+          [prompt]="'core.workbot-labels' | transloco"
+          [(ngModel)]="draft.labels"
+          [disabled]="state() === 'saving'"
+        />
+        <rw-select
+          modelName="WorkbotStatuses"
+          [prompt]="'core.workbot-status' | transloco"
+          [(ngModel)]="draft.statuses"
+          [disabled]="state() === 'saving'"
+        />
+        <rw-select
+          modelName="WorkbotTypes"
+          [prompt]="'core.workbot-types' | transloco"
+          [(ngModel)]="draft.types"
+          [disabled]="state() === 'saving'"
+        />
+        <rw-select
+          modelName="WorkbotPriorities"
+          [prompt]="'core.workbot-priorities' | transloco"
+          [(ngModel)]="draft.priorities"
+          [disabled]="state() === 'saving'"
+        />
+      </div>
+      <div class="actions">
+        <button
+          type="button"
+          class="primary"
+          [disabled]="!changed() || state() === 'saving'"
+          (click)="save()"
+        >
+          {{ 'core.workbot-save' | transloco }}
+        </button>
+        @if (changed()) {
+          <button
+            type="button"
+            [disabled]="state() === 'saving'"
+            (click)="load()"
+          >
+            {{ 'core.cancel' | transloco }}
+          </button>
+        } @else if (state() === 'saved') {
+          {{ 'core.workbot-saved' | transloco }}
+        }
+      </div>
+    }
+  </div>
+}

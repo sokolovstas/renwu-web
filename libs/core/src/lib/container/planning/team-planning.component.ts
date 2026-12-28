@@ -6,6 +6,7 @@ import {
   signal,
   OnChanges,
 } from '@angular/core';
+import { WorkbotRulesComponent } from './workbot-rules.component';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -27,7 +28,7 @@ import {
 @Component({
   selector: 'renwu-team-planning',
   standalone: true,
-  imports: [FormsModule, TranslocoPipe],
+  imports: [FormsModule, TranslocoPipe, WorkbotRulesComponent],
   templateUrl: './team-planning.component.html',
   styleUrl: './team-planning.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -96,3 +96,14 @@ input:disabled {
   flex-wrap: wrap;
   margin: 6px 0;
 }
+input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent-500);
+  cursor: pointer;
+}
+thead th:nth-child(2),
+thead th:nth-child(3),
+td:has(> input[type='checkbox']) {
+  text-align: center;
+}

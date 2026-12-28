@@ -20,6 +20,7 @@ export function normalizeBalance(rows: TeamBalance): TeamBalance {
       const periods = (row.periods ?? [])
         .map((period) => ({
           ...period,
+          default: false,
           period_start: new Date(period.period_start).toISOString(),
         }))
         .sort((a, b) => a.period_start.localeCompare(b.period_start));

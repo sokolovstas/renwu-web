@@ -64,6 +64,10 @@ export function initSelectorModels(): Record<string, () => ISelectModel<any>> {
     Resolution: () => new SelectModelDictionary('dictionary/resolution'),
     Label: () =>
       new SelectModelStringDictionary('dictionary/labels', true, true),
+    WorkbotSkills: () => new SelectModelStringDictionary('dictionary/skills', true, true),
+    WorkbotStatuses: () => Object.assign(new SelectModelDictionary('dictionary/status'), { many: true }),
+    WorkbotTypes: () => Object.assign(new SelectModelDictionary('dictionary/type'), { many: true }),
+    WorkbotPriorities: () => Object.assign(new SelectModelDictionary('dictionary/priority'), { many: true }),
     Skills: () => new SelectModelDictionary('dictionary/skills'),
     Status: () => new SelectModelDictionary('dictionary/status'),
     Transition: () => new SelectModelDictionary('issue/:id/transitions'),
