@@ -17,12 +17,14 @@ import {
   UserType,
 } from '@renwu/core';
 import { firstValueFrom, map } from 'rxjs';
+import { ParticipationComponent } from './participation.component';
 import { ProjectService } from '../project.service';
 
 @Component({
   selector: 'renwu-projects-team',
   standalone: true,
   imports: [
+    ParticipationComponent,
     TeamPlanningComponent,
     AsyncPipe,
     RwPageComponent,

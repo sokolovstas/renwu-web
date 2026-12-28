@@ -5,6 +5,9 @@
     { title: (currentProject | async).key, url: '../' }
   ]"
 >
+  @if(currentProject | async; as project){
+    <renwu-participation [project]="project" [members]="(internalTeam | async) ?? []" />
+  }
   <div class="text-lg">{{ 'projects.internal' | transloco }}</div>
   @for (it of (internalTeam | async) ?? []; track it.user.id) {
     <div class="member">

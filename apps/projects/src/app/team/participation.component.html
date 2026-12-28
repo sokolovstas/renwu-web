@@ -1,0 +1,111 @@
+<section>
+  <header>
+    <h2>{{ 'projects.participation' | transloco }}</h2>
+    <div class="switcher">
+      <button
+        type="button"
+        [attr.aria-pressed]="!actual()"
+        (click)="mode(false)"
+      >
+        {{ 'projects.planned' | transloco }}
+      </button>
+      <button type="button" [attr.aria-pressed]="actual()" (click)="mode(true)">
+        {{ 'projects.logged' | transloco }}
+      </button>
+    </div>
+    <div class="range">
+      <button
+        type="button"
+        [attr.aria-label]="'projects.weekly-back' | transloco"
+        (click)="shift(-1)"
+      >
+        ‹
+      </button>
+      <input
+        type="date"
+        #date
+        [value]="isoDay(start())"
+        [attr.aria-label]="'projects.weekly-pick' | transloco"
+        (change)="jump(date.value)"
+      />
+      <button
+        type="button"
+        [attr.aria-label]="'projects.weekly-next' | transloco"
+        (click)="shift(1)"
+      >
+        ›
+      </button>
+      <button type="button" (click)="now()">
+        {{ 'projects.weekly-now' | transloco }}
+      </button>
+      @if (actual()) {
+        <button type="button" (click)="reload()" [disabled]="!isCurrent()">
+          {{ 'projects.weekly-reload' | transloco }}
+        </button>
+      }
+    </div>
+  </header>
+  @if (!members().length) {
+    <p>{{ 'projects.weekly-no-team' | transloco }}</p>
+  } @else if (actual() && !isCurrent()) {
+    <p role="status">{{ 'core.capacity-loading' | transloco }}</p>
+  } @else if (actual() && !history()?.totals) {
+    <p role="alert">{{ 'projects.weekly-error' | transloco }}</p>
+  } @else {
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'projects.weekly-user' | transloco }}</th>
+            @for (week of weeks(); track week) {
+              <th
+                scope="col"
+                [class.today]="week === today"
+                [attr.aria-current]="week === today ? 'date' : null"
+                [title]="isoDay(week)"
+              >
+                {{ isoDay(week).slice(8) }}.{{ isoDay(week).slice(5, 7) }}
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.user.id) {
+            <tr>
+              <th scope="row">{{ row.user.full_name || row.user.username }}</th>
+              @for (cell of row.cells; track cell.week) {
+                <td [class.today]="cell.week === today">
+                  @if (cell.value !== null) {
+                    <b>{{ cell.value }}%</b>
+                    <div class="bar">
+                      <div
+                        [style.width.%]="cell.value"
+                        [class.logged]="actual()"
+                      ></div>
+                    </div>
+                    @if (actual() && cell.logged) {
+                      <small
+                        >{{ cell.logged.project }} / {{ cell.logged.all }}
+                        {{ 'projects.weekly-hours' | transloco }}</small
+                      >
+                    }
+                  } @else {
+                    <span>—</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (actual() && empty()) {
+      <p>{{ 'projects.weekly-empty' | transloco }}</p>
+    }
+    <p>
+      {{
+        (actual() ? 'projects.weekly-fact' : 'projects.weekly-plan') | transloco
+      }}
+    </p>
+  }
+</section>
