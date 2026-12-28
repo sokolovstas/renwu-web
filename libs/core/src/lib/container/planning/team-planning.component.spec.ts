@@ -74,6 +74,33 @@ describe('team planning editor', () => {
     ).toEqual(['go']);
     expect(editor.changed()).toBe(false);
   });
+  it('can save a week twice after the server round-trips a zero override', async () => {
+    const { editor } = await open();
+    const week = '2027-01-04T00:00:00.000Z';
+    editor.setPeriod(editor.rows[0], week, 0);
+    await editor.save();
+    expect(editor.state()).toBe('saved');
+    api.getTeamBalance.mockReturnValue(
+      of([
+        {
+          ...rows[0],
+          periods: [
+            {
+              period_start: '2027-01-04T00:00:00Z',
+              occupation: 0,
+              title: '',
+            },
+          ],
+        },
+        rows[1],
+      ]),
+    );
+    editor.setPeriod(editor.rows[0], week, 20);
+    await editor.save();
+    expect(editor.state()).toBe('saved');
+    expect(api.saveTeamBalance).toHaveBeenCalledTimes(2);
+  });
+
   it('does not drop a project added while editing', async () => {
     const { editor } = await open();
     editor.rows[0].default_occupation = 35;

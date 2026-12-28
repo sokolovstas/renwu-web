@@ -19,9 +19,12 @@ export function normalizeBalance(rows: TeamBalance): TeamBalance {
       ids.add(row.container.id);
       const periods = (row.periods ?? [])
         .map((period) => ({
-          ...period,
-          default: false,
+          // Go omits the UI-only default flag and serializes fields in struct
+          // order. Normalize both snapshots before the stale-write check.
           period_start: new Date(period.period_start).toISOString(),
+          occupation: period.occupation,
+          title: period.title ?? '',
+          default: false,
         }))
         .sort((a, b) => a.period_start.localeCompare(b.period_start));
       return { ...row, periods };
