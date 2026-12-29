@@ -135,7 +135,7 @@ export class RwDropDownComponent implements OnDestroy {
 
   calculateTimeout: number;
 
-  appendTimeout: number;
+  closeTimeout: number;
 
   dropDownTimeout: number;
 
@@ -217,6 +217,9 @@ export class RwDropDownComponent implements OnDestroy {
     if (this.state === 'void') {
       return;
     }
+    clearTimeout(this.calculateTimeout);
+    this.floatingCleanup?.();
+    this.floatingCleanup = undefined;
     this.setState('void');
 
     if (this.leaveDropdownHandler) {
@@ -234,8 +237,8 @@ export class RwDropDownComponent implements OnDestroy {
     if (this.leaveActiveHandlerByClickActiveElement) {
       this.leaveActiveHandlerByClickActiveElement();
     }
-    globalThis.setTimeout(() => {
-      if (this.absolute) {
+    this.closeTimeout = globalThis.setTimeout(() => {
+      if (this.absolute && this.parent) {
         this.parent.appendChild(this.el.nativeElement);
       }
       this.display = 'none';
@@ -318,7 +321,8 @@ export class RwDropDownComponent implements OnDestroy {
       this.parent.appendChild(this.el.nativeElement);
     }
     clearTimeout(this.calculateTimeout);
-    clearTimeout(this.appendTimeout);
+    clearTimeout(this.closeTimeout);
+    clearTimeout(this.dropDownTimeout);
     this.state = 'void';
     this.display = 'none';
     this.dropDownNgIf = false;
@@ -359,7 +363,11 @@ export class RwDropDownComponent implements OnDestroy {
       this.parent = (this.el.nativeElement as HTMLElement).parentElement;
     }
 
-    this.setState('void');
+    clearTimeout(this.closeTimeout);
+    clearTimeout(this.calculateTimeout);
+    this.floatingCleanup?.();
+    // Options can be selected before the fade-in timer fires.
+    this.setState('opening');
     this.display = 'flex';
     this.flexDirection = 'column';
 
@@ -408,7 +416,7 @@ export class RwDropDownComponent implements OnDestroy {
     this.cd.detectChanges();
     compute();
 
-    setTimeout(() => {
+    this.calculateTimeout = globalThis.setTimeout(() => {
       compute();
       this.setState('show');
     }, 50);
