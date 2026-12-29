@@ -4,6 +4,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+  container-type: inline-size;
   color: var(--black);
 }
 
@@ -17,6 +18,7 @@
 
 .renwu-boards-board__group-settings-wrapper {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex: 1 1 auto;
   flex-direction: row;
@@ -25,19 +27,117 @@
   overflow: hidden;
 }
 
-.renwu-boards-board__query-builder {
-  flex: 0 0 auto;
-  margin: 10px 10px 0;
-}
-
-.renwu-boards-board__quick-filters {
+header {
+  padding: 14px 18px 10px;
   display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 6px 10px 0;
+  flex-direction: column;
+  gap: 9px;
+  border-bottom: 1px solid var(--gray-200);
+  background: var(--white);
+  font-size: 13px;
 }
-
+.board-toolbar,
+.quick-filters,
+.search-row,
+.display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.board-toolbar h1 {
+  font-size: 21px;
+  line-height: 1.25;
+  margin: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55%;
+}
+.renwu-boards-board__status-text {
+  color: var(--gray-600);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+button {
+  font: inherit;
+  padding: 6px 11px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover {
+  background: var(--gray-100);
+}
+.edit {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  border-color: var(--gray-300);
+}
+.quick-filters {
+  gap: 3px;
+}
+.quick-filters button {
+  padding: 5px 10px;
+}
+button[aria-pressed='true'],
+.selection,
+.edit[aria-expanded='true'] {
+  color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 13%, transparent);
+}
+.renwu-boards-board__query-builder {
+  flex: 1 1 320px;
+  min-width: 0;
+  border: 1px solid var(--gray-300);
+  padding: 0 8px;
+  border-radius: 8px;
+}
+.renwu-boards-board__query-builder:focus-within {
+  border-color: var(--accent-color);
+}
+.display {
+  gap: 0;
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+.renwu-boards-board__status-select {
+  width: 135px;
+  min-width: 0;
+}
+.reset {
+  font-size: 18px;
+  padding: 4px;
+}
+@container (max-width:650px) {
+  header {
+    padding: 8px;
+    gap: 5px;
+  }
+  .board-toolbar h1 {
+    font-size: 17px;
+  }
+  .board-toolbar,
+  .search-row {
+    gap: 5px;
+  }
+  .quick-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .display {
+    flex: 1;
+  }
+  .renwu-boards-board__status-select {
+    flex: 1 1 110px;
+  }
+}
 .renwu-boards-board__root-group {
   flex: 1 1 100%;
   min-width: 0;
@@ -57,35 +157,22 @@ renwu-board-settings {
   bottom: 10px;
   z-index: 20;
   width: min(550px, calc(100% - 20px));
-  max-width: min(550px, 50vw);
+  max-width: calc(100% - 20px);
   box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
 }
 
-.renwu-boards-board__status-bar {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  margin: 0 10px 10px;
-  border-top: 1px solid var(--gray-200);
+// Keep the final lane and the settings actions above the shell's floating tab bar.
+@media (width < 852px) {
+  :host-context(html:not(.keyboard)) .renwu-boards-board__wrapper {
+    margin-bottom: calc(min(132px, 18vh) + env(safe-area-inset-bottom));
+  }
 }
-
-.renwu-boards-board__status-text {
-  flex: 1 1 auto;
-  font-size: 0.875rem;
-}
-
-.renwu-boards-board__status-selection {
-  flex: 0 0 auto;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.renwu-boards-board__status-select {
-  flex: 0 1 160px;
-  min-width: 120px;
+@media (max-height: 500px) {
+  header {
+    padding: 4px 8px;
+    gap: 2px;
+  }
+  .quick-filters {
+    display: none;
+  }
 }

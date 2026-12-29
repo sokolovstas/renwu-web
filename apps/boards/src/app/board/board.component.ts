@@ -2,7 +2,6 @@ import { AsyncPipe } from '@angular/common';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   ISelectItem,
-  RwButtonComponent,
   RwSelectComponent,
   SelectModelBase,
 } from '@renwu/components';
@@ -87,7 +86,6 @@ type IssueBoardUi = Issue & { __is_selected?: boolean };
     BoardSettingsComponent,
     AsyncPipe,
     QueryBuilderComponent,
-    RwButtonComponent,
     RwSelectComponent,
     TranslocoPipe,
   ],
@@ -114,6 +112,7 @@ export class BoardComponent {
   private readonly latestContainerId = signal<string | null>(null);
 
   readonly showSettings = signal(false);
+  readonly filters = ['open', 'my', 'unassigned', 'all'] as const;
 
   readonly routeBoardId$ = this.route.paramMap.pipe(
     map((p) => p.get('id')),
@@ -172,7 +171,7 @@ export class BoardComponent {
       config.type = override.type ?? config.type;
       return config;
     }),
-    tap((config) => this.syncStatusBarModels(config)),
+    tap((config) => this.syncDisplayModels(config)),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
@@ -301,7 +300,8 @@ export class BoardComponent {
   }
 
   onSettingsUpdateGrouping(cfg: BoardGroupsConfig): void {
-    this.resetDisplayOverride();
+    const { view, type } = this.viewOverride$.value;
+    if (view || type) this.resetDisplayOverride();
     this.previewBoard$.next(cfg);
     this.cd.markForCheck();
   }
@@ -360,25 +360,19 @@ export class BoardComponent {
     });
   }
 
-  applyQuickFilter(filter: 'open' | 'my' | 'unassigned' | 'all'): void {
-    if (filter === 'all') {
-      this.updateQuery('');
-      return;
+  filterQuery(filter: (typeof this.filters)[number]): string {
+    switch (filter) {
+      case 'all':
+        return 'closed="false" or closed="true"';
+      case 'my': {
+        const username = this.userService.getUsername();
+        return username ? `closed="false" and assignee="${username}"` : '';
+      }
+      case 'unassigned':
+        return 'closed="false" and assignee=""';
+      case 'open':
+        return 'closed="false"';
     }
-    if (filter === 'my') {
-      const username = this.userService.getUsername();
-      this.updateQuery(
-        username
-          ? `closed="false" and assignee="${username}"`
-          : 'closed="false"',
-      );
-      return;
-    }
-    if (filter === 'unassigned') {
-      this.updateQuery('closed="false" and assignee=""');
-      return;
-    }
-    this.updateQuery('closed="false"');
   }
 
   onAddTask(group: BoardGroup): void {
@@ -447,7 +441,7 @@ export class BoardComponent {
     this.viewOverride$.next(next);
   }
 
-  private syncStatusBarModels(config: BoardGroupsConfig): void {
+  private syncDisplayModels(config: BoardGroupsConfig): void {
     void this.boardViewModel.setData(config.view?.id);
     void this.boardTypeModel.setData(config.type?.id);
   }
