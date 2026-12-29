@@ -262,6 +262,8 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
       void this.applyChanges();
       this.returnFocus();
     } else {
+      this.searchString = '';
+      this.selectedIndex = 0;
       this.model.setData(this.lastWriteValue);
       this.model.show();
       this.opened = value;
@@ -342,6 +344,10 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
       return;
     }
     void this.applyChanges();
+    // Keep keyboard search and Escape available after a pointer selection.
+    if (this.opened && this.model.many) {
+      this.input?.nativeElement.focus({ preventScroll: true });
+    }
     this.cd.markForCheck();
   }
   dropdownDisplayed(): void {
@@ -349,7 +355,7 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   }
   focusOnInput(): void {
     globalThis.setTimeout(() => {
-      if (this.input) {
+      if (this.opened && this.input) {
         (this.input.nativeElement as HTMLElement).focus();
       }
     }, 300);
