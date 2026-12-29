@@ -15,6 +15,7 @@
       [borderless]="true"
       [ngModel]="editOpened ? valueInput : getLabel()"
       (keydown)="onKeyDown($event)"
+      (blured)="input.switchPopup(false)"
       (ngModelChange)="onInputChange($event)"
       (enter)="onInputEnter()"
        />
@@ -51,7 +52,11 @@
           class="popup-helpers-item"
           (click)="setFromHelper(helper)"
           >
-          {{ helper | rwDurationToString: ['hours'] }}
+          @if (defaultInputUnit === 'days') {
+            {{ helper | rwDurationToString: 'workdays' : hoursInDay }}
+          } @else {
+            {{ helper | rwDurationToString: ['hours'] }}
+          }
         </div>
       }
     </div>

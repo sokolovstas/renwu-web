@@ -10,7 +10,7 @@ import durationFns from 'duration-fns';
 import { RwDropDownComponent } from '../dropdown/dropdown.component';
 import { RwIconComponent } from '../icon/icon.component';
 import { IconName } from '../icon/list';
-import { RwDurationToStringPipe } from '../pipes/duration-to-string.pipe';
+import { RwDurationToStringPipe, WORKDAY_HOURS } from '../pipes/duration-to-string.pipe';
 import {
   RwShortcutService,
   ShortcutObservable,
@@ -92,7 +92,7 @@ export class RwTimePickerComponent
   normalize = false;
 
   @Input()
-  hoursInDay = 8;
+  hoursInDay = WORKDAY_HOURS;
 
   @Input()
   daysInWeek = 5;
@@ -203,6 +203,14 @@ export class RwTimePickerComponent
   }
   parseValueDuration(): void {
     this.valueInput = '';
+    if (this.defaultInputUnit === 'days') {
+      const seconds = durationFns.toSeconds(this.valueDuration);
+      // Five decimals preserve integer seconds across focus/blur.
+      if (seconds) {
+        this.valueInput = Number((seconds / (this.hoursInDay * 3600)).toFixed(5)) + 'd';
+      }
+      return;
+    }
     const countHours = Math.floor(durationFns.toHours(this.valueDuration));
     if (countHours > 0) {
       this.valueInput += `${
@@ -260,6 +268,10 @@ export class RwTimePickerComponent
       return '';
     } else if (durationFns.toSeconds(this.valueDuration) === 0) {
       return '';
+    } else if (this.defaultInputUnit === 'days') {
+      return RwDurationToStringPipe.t(
+        durationFns.toSeconds(this.valueDuration), 'workdays', this.hoursInDay,
+      );
     } else {
       return this.normalize
         ? formatDuration(durationFns.normalize(this.valueDuration))
@@ -267,6 +279,10 @@ export class RwTimePickerComponent
     }
   }
   onKeyDown(event: KeyboardEvent): void {
+    if (this.defaultInputUnit === 'days' &&
+      (event.key === '.' || event.key === ',' || event.ctrlKey || event.metaKey)) {
+      return;
+    }
     if (
       (event.key < '0' || event.key > '9') &&
       event.code !== 'KeyW' &&
@@ -285,6 +301,14 @@ export class RwTimePickerComponent
     }
   }
   parseInput(): void {
+    if (this.defaultInputUnit === 'days') {
+      const seconds = this.parseWorkdays(this.valueInput);
+      if (seconds !== null) {
+        this.valueDuration = { seconds: this.max ? Math.min(this.max, seconds) : seconds };
+      }
+      this.parseValueDuration();
+      return;
+    }
     this.valueDuration = {};
     if (this.valueInput.length === 0) {
       return;
@@ -340,6 +364,22 @@ export class RwTimePickerComponent
     }
     this.parseValueDuration();
   }
+  private parseWorkdays(input: string): number | null {
+    const day = this.hoursInDay * 3600;
+    const units: Record<string, number> = {
+      w: day * this.daysInWeek, d: day, h: 3600, m: 60, s: 1,
+    };
+    let rest = input.trim().toLowerCase().replace(/,/g, '.').replace(/д\.?|天/g, 'd');
+    let seconds = 0;
+    while (rest) {
+      const part = rest.match(/^(\d+(?:\.\d+)?|\.\d+)\s*([wdhms]|$)\s*/);
+      if (!part) return null;
+      seconds += Number(part[1]) * units[part[2] || 'd'];
+      rest = rest.slice(part[0].length);
+    }
+    return Number.isSafeInteger(Math.round(seconds)) ? Math.round(seconds) : null;
+  }
+
   enableSelectMode(event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();
