@@ -534,9 +534,16 @@ renwu-board-group {
     :is(.rw-plus, .rw-pick) {
     opacity: 1;
   }
-  .rw-axis-label:not(.rw-col) renwu-board-header .name {
-    white-space: normal;
-    overflow-wrap: anywhere;
+  .rw-axis-label:not(.rw-col) renwu-board-header {
+    min-height: 36px;
+    .name {
+      flex: 1;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .count {
+      margin-inline-start: auto;
+    }
   }
   .rw-cell-add {
     position: absolute;
