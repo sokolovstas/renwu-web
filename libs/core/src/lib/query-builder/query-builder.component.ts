@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   ElementRef,
   EventEmitter,
   Input,
@@ -15,6 +16,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
@@ -24,7 +26,7 @@ import {
   RwIconComponent,
   RwPreventParentScrollDirective,
 } from '@renwu/components';
-import { catchError, forkJoin, of } from 'rxjs';
+import { catchError, forkJoin, of, Subscription } from 'rxjs';
 import { RwDataService } from '../data/data.service';
 import { OQLParseListener } from '../search/oql/OQLParseListener';
 import OQLParser, {
@@ -130,7 +132,16 @@ export class QueryBuilderComponent {
 
   inputFocus = signal(false);
 
-  showHintsContainer = computed(() => this.hints().length > 0);
+  private readonly destroyRef = inject(DestroyRef);
+  private hintRequest?: Subscription;
+
+  showHintsContainer = computed(() => this.inputFocus() && this.hints().length > 0);
+
+  onInputBlur(): void {
+    this.inputFocus.set(false);
+    this.clearHints();
+    this.hintDropdown?.closeDropdown();
+  }
 
   @Output()
   queryChange = new EventEmitter<string>();
@@ -244,7 +255,7 @@ export class QueryBuilderComponent {
       this.hintHovered.update((v) => v - 1);
       event.preventDefault();
     }
-    if (event.key === 'Tab') {
+    if (event.key === 'Tab' && !event.shiftKey && this.showHintsContainer()) {
       event.preventDefault();
     }
     if (event.key === 'Enter') {
@@ -279,6 +290,7 @@ export class QueryBuilderComponent {
       return;
     }
     if (event.key === 'Tab') {
+      if (event.shiftKey || !this.showHintsContainer()) return;
       this.setHint(this.hints()[this.hintHovered()]);
       event.preventDefault();
       return;
@@ -292,11 +304,6 @@ export class QueryBuilderComponent {
       }
       this.clearHints();
       event.preventDefault();
-      setTimeout(() => {
-        if (this.searchInput) {
-          (<HTMLTextAreaElement>this.searchInput.first.nativeElement).focus();
-        }
-      }, 500);
       return;
     }
     if (event.key === 'Escape') {
@@ -316,8 +323,11 @@ export class QueryBuilderComponent {
     this.updateHint();
   }
   updateHint() {
-    this.queryBuilderService
+    if (!this.inputFocus()) return;
+    this.hintRequest?.unsubscribe();
+    this.hintRequest = this.queryBuilderService
       .getHints(this.queryString(), this.prevSelectionStart())
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         this.hintHovered.set(0);
         this.hints.set(result);
@@ -400,6 +410,8 @@ export class QueryBuilderComponent {
     this.setHint(hint);
   }
   clearHints() {
+    this.hintRequest?.unsubscribe();
+    this.hintHovered.set(-1);
     this.hints.set([]);
   }
   setHint(hint: SearchHint) {
@@ -424,12 +436,10 @@ export class QueryBuilderComponent {
       )).setSelectionRange(hintResult.position - 1, hintResult.position - 1);
       this.prevSelectionStart.set(hintResult.position - 1);
     }
-    setTimeout(() => {
-      this.updateHint();
-      if (this.errors() === 0) {
-        this.queryChange.next(this.queryString());
-      }
-    }, 100);
+    this.updateHint();
+    if (this.errors() === 0) {
+      this.queryChange.next(this.queryString());
+    }
   }
   onSearch() {
     this.clearHints();

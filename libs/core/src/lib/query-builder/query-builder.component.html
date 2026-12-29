@@ -12,7 +12,7 @@
         #searchInput
         [disabled]="disabled"
         (focus)="inputFocus.set(true)"
-        (blur)="inputFocus.set(false)"
+        (blur)="onInputBlur()"
         [ngModel]="queryString()"
         (ngModelChange)="setQueryString($event)"
         (click)="onInputClick($event)"
@@ -47,7 +47,7 @@
     <div class="hints-container">
       <div class="hints">
         @for (hint of hints(); track i; let i = $index) {
-          <div class="hint" (mousedown)="selectHint(hint)">
+          <div class="hint" (mousedown)="$event.preventDefault(); selectHint(hint)">
             <div
               class="hint-text"
               (mouseover)="hintHovered.set(i)"
