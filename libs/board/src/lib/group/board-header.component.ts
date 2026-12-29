@@ -67,14 +67,16 @@ import { BoardHeaderContext, RW_BOARD_SETTINGS } from '../board.settings';
         font-size: 13px;
         font-weight: 600;
         text-align: left;
+        line-height: 18px;
       }
       i {
-        width: 9px;
-        height: 9px;
+        width: 8px;
+        height: 8px;
         border-radius: 50%;
         flex: none;
       }
       .name {
+        min-width: 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -87,6 +89,7 @@ import { BoardHeaderContext, RW_BOARD_SETTINGS } from '../board.settings';
         white-space: nowrap;
       }
       .count {
+        flex: none;
         background: color-mix(in srgb, currentColor 8%, transparent);
         border-radius: 7px;
         padding: 1px 6px;

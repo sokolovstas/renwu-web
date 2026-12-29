@@ -425,13 +425,31 @@ renwu-board-group {
     align-items: center;
     min-width: 0;
     cursor: pointer;
-    padding: 3px;
+    padding: 3px 5px;
     border-radius: 6px;
-    min-height: 28px;
+    min-height: 30px;
+  }
+  :is(.rw-fold, .rw-plus, .rw-pick) {
+    box-sizing: border-box;
+    line-height: 1;
+    &:focus:not(:focus-visible) {
+      outline: none;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--accent-color);
+      outline-offset: -2px;
+    }
+    > svg {
+      display: block;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
   }
   .rw-chevron {
-    font-size: 20px;
-    line-height: 1;
     color: var(--gray-600);
   }
   .rw-fold[aria-expanded='true'] .rw-chevron {
@@ -447,12 +465,15 @@ renwu-board-group {
     border-radius: 6px;
     color: var(--gray-600);
   }
-  .rw-plus,
   .rw-cell-add {
     font-size: 19px;
   }
+  .rw-plus,
   .rw-pick {
-    font-size: 13px;
+    display: grid;
+    place-items: center;
+    height: 30px;
+    padding: 0;
   }
   .rw-axis-label:not(.rw-col) .rw-plus,
   .rw-axis-label:not(.rw-col) .rw-pick {

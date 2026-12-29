@@ -5,9 +5,18 @@
       type="button"
       (click)="toggleAxis(g)"
       [attr.aria-expanded]="!axisClosed(g)"
-      [title]="g.label"
+      [attr.aria-label]="axisClosed(g) ? g.label : null"
+      [attr.title]="axisClosed(g) ? g.label : null"
     >
-      <span aria-hidden="true" class="rw-chevron">›</span>
+      <svg
+        class="rw-chevron"
+        width="14"
+        height="14"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+      >
+        <path d="m6 4 4 4-4 4" />
+      </svg>
       <renwu-board-header [group]="g" [config]="cfg" />
     </button>
     @if (g.items.length) {
@@ -17,7 +26,9 @@
         [attr.aria-label]="('boards.selectGroup' | transloco) + ' ' + g.label"
         (click)="onGroupSelect($event, g)"
       >
-        ✓
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m3 8 3.5 3.5L13 4.5" />
+        </svg>
       </button>
     }
     @if (g.issue) {
@@ -27,7 +38,9 @@
         [attr.aria-label]="('boards.add-task' | transloco) + ' ' + g.label"
         (click)="onAddTask(g)"
       >
-        +
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 8h10M8 3v10" />
+        </svg>
       </button>
     }
   </ng-template>
