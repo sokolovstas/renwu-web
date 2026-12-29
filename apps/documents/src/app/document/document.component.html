@@ -1,55 +1,195 @@
-<div class="documents-page flex flex-col flex-1 w-full h-full min-h-0">
+<div class="documents-page">
+  <div class="documents-tools">
+    <rw-button
+      typeButton="quiet"
+      iconClass="list"
+      iconSize="normal"
+      class="documents-browse"
+      (clicked)="sidebar.scrollToSidebar()"
+      >{{ 'documents.list-title' | transloco }}</rw-button
+    >
+    @if (documentId()) {
+      <a routerLink=".." class="documents-home">{{
+        'documents.list-title' | transloco
+      }}</a>
+      @if (current()?.updated_at) {
+        <span class="stamp"
+          >{{ 'documents.updated' | transloco }}
+          {{ current().updated_at | rwDate: 'd MMM yyyy, HH:mm' }}</span
+        >
+      }
+      @if (saveState() !== 'saved') {
+        <span role="status">{{
+          (saveState() === 'pending'
+            ? 'documents.syncing'
+            : 'documents.sync-error'
+          ) | transloco
+        }}</span>
+      }
+      @if (revisions().length && !fatalError()) {
+        <rw-button
+          typeButton="quiet"
+          iconClass="history"
+          iconSize="normal"
+          [selected]="historyOpen()"
+          [attr.aria-expanded]="historyOpen()"
+          (clicked)="historyOpen.set(!historyOpen())"
+          >{{ 'documents.history' | transloco }} · v{{
+            viewingRevision() || latestRevision()
+          }}</rw-button
+        >
+      }
+      @if (!loading() && !fatalError()) {
+        @if (viewingRevision()) {
+          <rw-button
+            typeButton="quiet"
+            [selected]="true"
+            (clicked)="showRevision(latestRevision())"
+            >{{ 'documents.latest' | transloco }}</rw-button
+          >
+        } @else {
+          <rw-button
+            typeButton="quiet"
+            [iconClass]="editing() ? 'check' : 'pen'"
+            iconSize="normal"
+            [selected]="true"
+            (clicked)="toggleEditing()"
+            >{{
+              (editing() ? 'documents.done' : 'documents.edit') | transloco
+            }}</rw-button
+          >
+        }
+      }
+    }
+  </div>
   @if (!documentId()) {
-    <div class="documents-create mx-2 mt-4">
-      <h1 class="font-extralight text-2xl mb-2">
-        {{ 'documents.new-title' | transloco }}
-      </h1>
-      <div class="documents-create-form">
+    <div class="documents-start">
+      <div class="documents-create">
+        <rw-icon icon="document" size="large" />
+        <h1>{{ 'documents.new-title' | transloco }}</h1>
+        <p>{{ 'documents.create-hint' | transloco }}</p>
         <rw-text-input
           [live]="true"
           [formControl]="newTitle"
-          prompt="{{ 'documents.title-placeholder' | transloco }}"
+          [prompt]="'documents.title-placeholder' | transloco"
+          (enter)="createDocument()"
         />
+        <div class="documents-choose">
+          @if (resolving()) {
+            <span role="status">{{ 'documents.loading' | transloco }}</span>
+          } @else {
+            <rw-select
+              modelName="Issue"
+              [formControl]="newIssue"
+              [prompt]="'documents.optional-task' | transloco"
+              [dropdownInside]="false"
+            />
+          }
+          @if (newIssue.value) {
+            <rw-button
+              typeButton="quiet"
+              iconClass="close"
+              iconSize="normal"
+              [attr.aria-label]="'documents.unlink' | transloco"
+              (clicked)="newIssue.reset()"
+            />
+          }
+        </div>
+        @if (taskError() && !newIssue.value) {
+          <span role="alert">{{ 'documents.task-error' | transloco }}</span>
+        }
+        @if (createError()) {
+          <span role="alert">{{ 'documents.create-error' | transloco }}</span>
+        }
         <rw-button
-          typeButton="primary"
-          [disabled]="!newTitle.value.trim() || creating()"
+          typeButton="quiet"
+          [selected]="true"
+          iconClass="add-bold"
+          iconSize="normal"
+          [disabled]="!newTitle.value.trim() || creating() || resolving()"
+          [inProgress]="creating()"
           (clicked)="createDocument()"
+          >{{ 'documents.create' | transloco }}</rw-button
         >
-          {{ 'documents.create' | transloco }}
-        </rw-button>
       </div>
+      @if (library.docs().length) {
+        <h2>{{ 'documents.recent' | transloco }}</h2>
+        @for (doc of library.docs().slice(0, 5); track doc.id) {
+          <a class="documents-recent" [routerLink]="[doc.id]"
+            ><rw-icon icon="document" size="normal" /><span>{{
+              doc.title || ('documents.untitled' | transloco)
+            }}</span
+            ><time>{{ doc.updated_at | rwDate: 'd MMM' }}</time></a
+          >
+        }
+      }
     </div>
   } @else if (fatalError()) {
-    <div class="documents-error mx-2 mt-4">
+    <div class="documents-error" role="alert">
       <p>{{ 'documents.not-found' | transloco }}</p>
       <a routerLink="..">{{ 'documents.back' | transloco }}</a>
     </div>
   } @else {
-    <div class="documents-header mt-4 mx-2 font-extralight text-2xl mb-2">
-      <h1 class="font-extralight text-2xl">
-        {{ title() || ('documents.untitled' | transloco) }}
-      </h1>
-      @if (loading()) {
-        <span class="documents-loading">{{ 'documents.loading' | transloco }}</span>
-      }
-      @if (viewingRevision() !== null) {
-        <span class="documents-loading">{{ 'documents.history-readonly' | transloco }}</span>
-      }
-    </div>
-    @if (revisions().length > 0) {
-      <nav class="documents-history mx-2 mb-2">
-        <span>{{ 'documents.history' | transloco }}</span>
+    @if (historyOpen()) {
+      <nav class="documents-history">
         @for (rev of revisions(); track rev.number) {
-          <button
-            type="button"
-            [class.is-active]="isRevisionActive(rev.number)"
-            (click)="showRevision(rev.number)"
+          <rw-button
+            typeButton="quiet"
+            [selected]="isRevisionActive(rev.number)"
+            [disabled]="saveState() !== 'saved'"
+            (clicked)="showRevision(rev.number)"
+            >{{ 'documents.version' | transloco }} {{ rev.number }} ·
+            {{ rev.created_at | rwDate: 'd MMM, HH:mm' }}</rw-button
           >
-            {{ 'documents.version' | transloco }} {{ rev.number }}
-          </button>
         }
       </nav>
     }
-    <div class="documents-editor pt-0 mx-2 flex-1 min-h-0" #editorHost></div>
+    @if (loading()) {
+      <div class="documents-error" role="status">
+        {{ 'documents.loading' | transloco }}
+      </div>
+    }
+    <article
+      #paper
+      class="documents-paper"
+      [class.reading]="!editing()"
+      [class.loading]="loading()"
+    >
+      <div class="documents-heading">
+        @if (issue(); as task) {
+          <a
+            class="documents-task"
+            [routerLink]="[
+              { outlets: { section: ['task', task.key || task.id] } },
+            ]"
+            [relativeTo]="null"
+            queryParamsHandling="preserve"
+            (click)="sidebar.scrollToSection()"
+            [attr.title]="task.title"
+          >
+            <rw-icon icon="s-task" size="normal" /><strong>{{
+              task.key
+            }}</strong
+            ><span>{{ task.title }}</span
+            ><rw-icon icon="keyboard_arrow_right" size="small" />
+          </a>
+        } @else if (current()?.issue_id) {
+          <span class="documents-muted">{{
+            (library.unavailable().has(current().issue_id)
+              ? 'documents.task-error'
+              : 'documents.linked'
+            ) | transloco
+          }}</span>
+        }
+        <h1>{{ title() || ('documents.untitled' | transloco) }}</h1>
+        @if (viewingRevision()) {
+          <span class="documents-muted"
+            >{{ 'documents.version' | transloco }} {{ viewingRevision() }} ·
+            {{ 'documents.history-readonly' | transloco }}</span
+          >
+        }
+      </div>
+      <div class="documents-editor" #editorHost></div>
+    </article>
   }
 </div>

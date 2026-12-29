@@ -18,5 +18,16 @@
   "linked": "Linked task",
   "no-task": "No task",
   "no-match": "No matches",
-  "retry": "Retry"
+  "retry": "Retry",
+  "edit": "Edit",
+  "done": "Done",
+  "updated": "Updated",
+  "optional-task": "Task (optional)",
+  "unlink": "Clear task",
+  "create-error": "Could not create document",
+  "task-error": "Task unavailable",
+  "create-hint": "Choose a task to also show this document in its card.",
+  "latest": "Latest version",
+  "syncing": "Saving…",
+  "sync-error": "Not saved. Retrying…"
 }

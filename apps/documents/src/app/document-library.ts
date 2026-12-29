@@ -49,6 +49,15 @@ export class DocumentLibrary {
   readonly issues = signal(new Map<string, Issue>());
   readonly state = signal<'loading' | 'ready' | 'error'>('loading');
   private pending = new Set<string>();
+  readonly unavailable = signal(new Set<string>());
+
+  record(doc: RwDocument) {
+    this.docs.update((docs) => [
+      doc,
+      ...docs.filter((item) => item.id !== doc.id),
+    ]);
+    this.resolve(doc.issue_id);
+  }
 
   load() {
     this.state.set('loading');
@@ -77,6 +86,7 @@ export class DocumentLibrary {
       .pipe(
         take(1),
         timeout(10000),
+        defaultIfEmpty(null),
         catchError(() => of(null)),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -84,6 +94,7 @@ export class DocumentLibrary {
         this.pending.delete(id);
         if (issue?.id === id)
           this.issues.update((index) => new Map(index).set(id, issue));
+        else this.unavailable.update((ids) => new Set(ids).add(id));
       });
   }
 }

@@ -21,7 +21,8 @@ export function documentFromJSON(json: unknown): Node {
     return emptyDoc();
   }
   try {
-    return presentMarkdown(docSchema.nodeFromJSON(json));
+    const doc = docSchema.nodeFromJSON(json);
+    return doc.childCount ? presentMarkdown(doc) : emptyDoc();
   } catch {
     return emptyDoc();
   }

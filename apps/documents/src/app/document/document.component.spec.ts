@@ -1,13 +1,23 @@
+import { DocumentLibrary } from '../document-library';
+import { RwSidebarService } from '@renwu/app-ui';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { RwDataService, RwDocument, RwDocumentStepsResponse } from '@renwu/core';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import {
+  RwDataService,
+  RwDocument,
+  RwDocumentStepsResponse,
+} from '@renwu/core';
+import { NEVER, Subject, Observable, of, throwError } from 'rxjs';
 
 import { EditorState } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { collab, getVersion, sendableSteps } from 'prosemirror-collab';
 
-import { DocumentComponent, docSchema, isHttpStatus } from './document.component';
+import {
+  DocumentComponent,
+  docSchema,
+  isHttpStatus,
+} from './document.component';
 
 function paragraphDoc(text: string) {
   return docSchema.node('doc', null, [
@@ -64,6 +74,8 @@ describe('DocumentComponent collab sync', () => {
     TestBed.configureTestingModule({
       imports: [DocumentComponent],
       providers: [
+        DocumentLibrary,
+        { provide: RwSidebarService, useValue: {} },
         {
           provide: ActivatedRoute,
           // Never emits: the constructor subscribes but openDocument/syncLoop
@@ -86,6 +98,52 @@ describe('DocumentComponent collab sync', () => {
     (component as Priv).ngOnDestroy();
   });
 
+  it('ignores late responses when the user switched documents', async () => {
+    const response = new Subject<RwDocumentStepsResponse>();
+    docsGetSteps.mockReturnValue(response);
+    (component as Priv).view = fakeView(stateAt(2, 42));
+    const poll = (component as Priv).catchUp('doc-1');
+    (component as Priv).syncGeneration++;
+    (component as Priv).view = fakeView(stateAt(0, 42, 'second'));
+    response.next({ ok: false, steps: [], version: 0 });
+    await poll;
+    expect(docsGetDocument).not.toHaveBeenCalled();
+    expect((component as Priv).view.state.doc.textContent).toBe('second');
+  });
+  it('creates a linked document with the chosen task ID and project', async () => {
+    const data = TestBed.inject(RwDataService);
+    data.docsCreateDocument = jest
+      .fn()
+      .mockReturnValue(of({ id: 'created', title: 'Plan' }));
+    component.newTitle.setValue(' Plan ');
+    component.newIssue.setValue({
+      id: 'abc',
+      key: 'P-2',
+      container: { id: 'p', key: 'P', title: 'Test' },
+    });
+    await component.createDocument();
+    expect(data.docsCreateDocument).toHaveBeenCalledWith({
+      title: 'Plan',
+      issue_id: 'abc',
+      container_id: 'p',
+    });
+    expect(component.library.docs()[0].id).toBe('created');
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+      ['created'],
+      expect.anything(),
+    );
+  });
+  it('keeps the form intact after a failed create', async () => {
+    const data = TestBed.inject(RwDataService);
+    data.docsCreateDocument = jest
+      .fn()
+      .mockReturnValue(throwError(() => new Error('offline')));
+    component.newTitle.setValue('Plan');
+    await component.createDocument();
+    expect(data.docsCreateDocument).toHaveBeenCalledWith({ title: 'Plan' });
+    expect(component.createError()).toBe(true);
+    expect(component.newTitle.value).toBe('Plan');
+  });
   it('onDispatch applies the transaction locally and kicks off a send', () => {
     const view = fakeView(stateAt(0, 42));
     (component as Priv).view = view;
@@ -194,15 +252,13 @@ describe('DocumentComponent collab sync', () => {
     );
     const otherStep = otherTr.steps[0];
 
-    docsGetSteps
-      .mockReturnValueOnce(NEVER)
-      .mockReturnValueOnce(
-        of({
-          ok: true,
-          version: 1,
-          steps: [{ version: 1, client_id: '99', step: otherStep.toJSON() }],
-        } as RwDocumentStepsResponse),
-      );
+    docsGetSteps.mockReturnValueOnce(NEVER).mockReturnValueOnce(
+      of({
+        ok: true,
+        version: 1,
+        steps: [{ version: 1, client_id: '99', step: otherStep.toJSON() }],
+      } as RwDocumentStepsResponse),
+    );
     docsSubmitSteps
       .mockReturnValueOnce(throwError(() => ({ status: 409 })))
       .mockReturnValueOnce(of({} as RwDocument));
@@ -252,7 +308,10 @@ describe('DocumentComponent collab sync', () => {
     // the real server would have stored it (a real Step, not a hand-built
     // JSON blob).
     const otherState = stateAt(0, 99, 'hello');
-    const otherTr = otherState.tr.insertText('?', otherState.doc.content.size - 1);
+    const otherTr = otherState.tr.insertText(
+      '?',
+      otherState.doc.content.size - 1,
+    );
     const otherStep = otherTr.steps[0];
 
     docsSubmitSteps
@@ -266,7 +325,10 @@ describe('DocumentComponent collab sync', () => {
       } as RwDocumentStepsResponse),
     );
 
-    const localTr = view.state.tr.insertText('!', view.state.doc.content.size - 1);
+    const localTr = view.state.tr.insertText(
+      '!',
+      view.state.doc.content.size - 1,
+    );
     view.updateState(view.state.apply(localTr));
 
     await (component as Priv).maybeSend();
@@ -306,12 +368,17 @@ describe('DocumentComponent collab sync', () => {
     (component as Priv).view = view;
 
     const otherState = stateAt(0, 7, 'hello');
-    const otherTr = otherState.tr.insertText(' world', otherState.doc.content.size - 1);
+    const otherTr = otherState.tr.insertText(
+      ' world',
+      otherState.doc.content.size - 1,
+    );
     docsGetSteps.mockReturnValue(
       of({
         ok: true,
         version: 1,
-        steps: [{ version: 1, client_id: '7', step: otherTr.steps[0].toJSON() }],
+        steps: [
+          { version: 1, client_id: '7', step: otherTr.steps[0].toJSON() },
+        ],
       } as RwDocumentStepsResponse),
     );
 

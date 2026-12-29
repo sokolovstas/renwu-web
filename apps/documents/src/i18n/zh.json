@@ -18,5 +18,16 @@
   "linked": "关联任务",
   "no-task": "未关联任务",
   "no-match": "未找到匹配项",
-  "retry": "重试"
+  "retry": "重试",
+  "edit": "编辑",
+  "done": "完成",
+  "updated": "更新于",
+  "optional-task": "任务（可选）",
+  "unlink": "清除任务",
+  "create-error": "无法创建文档",
+  "task-error": "任务不可用",
+  "create-hint": "选择任务后，该文档也会显示在任务卡片中。",
+  "latest": "最新版本",
+  "syncing": "正在保存…",
+  "sync-error": "未保存，正在重试…"
 }

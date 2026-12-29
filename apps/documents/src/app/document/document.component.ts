@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  computed,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
@@ -10,17 +11,36 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RwSidebarService } from '@renwu/app-ui';
+import { DocumentLibrary, documentLabel } from '../document-library';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { RwButtonComponent, RwTextInputComponent } from '@renwu/components';
 import {
+  RwButtonComponent,
+  RwDatePipe,
+  RwSelectComponent,
+  RwIconComponent,
+  RwTextInputComponent,
+} from '@renwu/components';
+import {
+  Issue,
   RwDataService,
   RwDocument,
   RwDocumentRevision,
   RwDocumentStepsResponse,
 } from '@renwu/core';
-import { catchError, firstValueFrom, of, timeout } from 'rxjs';
+import {
+  catchError,
+  firstValueFrom,
+  of,
+  timeout,
+  combineLatest,
+  map,
+  distinctUntilChanged,
+  defaultIfEmpty,
+} from 'rxjs';
 
 import { EditorState, Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
@@ -51,6 +71,9 @@ const SEND_RETRY_COOLDOWN_MS = 1000;
     ReactiveFormsModule,
     RouterLink,
     RwButtonComponent,
+    RwDatePipe,
+    RwSelectComponent,
+    RwIconComponent,
     RwTextInputComponent,
     TranslocoPipe,
   ],
@@ -69,11 +92,26 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
   private readonly data = inject(RwDataService);
   private readonly ngZone = inject(NgZone);
 
-  readonly editorHost =
-    viewChild<ElementRef<HTMLDivElement>>('editorHost');
+  readonly paper = viewChild<ElementRef<HTMLElement>>('paper');
+  readonly editorHost = viewChild<ElementRef<HTMLDivElement>>('editorHost');
 
   readonly documentId = signal<string | null>(null);
-  readonly title = signal('');
+  readonly library = inject(DocumentLibrary);
+  readonly sidebar = inject(RwSidebarService);
+  readonly current = signal<RwDocument | null>(null);
+  readonly issue = computed(() =>
+    this.library.issues().get(this.current()?.issue_id),
+  );
+  readonly title = computed(() =>
+    this.current() ? documentLabel(this.current(), this.issue()) : '',
+  );
+  readonly editing = signal(false);
+  readonly historyOpen = signal(false);
+  readonly newIssue = new FormControl<Issue | null>(null);
+  readonly createError = signal(false);
+  readonly taskError = signal(false);
+  readonly resolving = signal(false);
+  readonly saveState = signal<'pending' | 'error' | 'saved'>('saved');
   readonly loading = signal(false);
   readonly creating = signal(false);
   /** Surfaced only for genuinely unrecoverable states (e.g. deleted mid-session). */
@@ -96,19 +134,46 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
   private pendingDoc: RwDocument | null = null;
 
   constructor() {
-    this.route.paramMap.subscribe((params) => {
-      const id = params.get('documentId');
-      this.documentId.set(id);
-      this.syncGeneration++; // invalidate any in-flight loop for the previous document
-      this.view?.destroy();
-      this.view = null;
-      this.revisions.set([]);
-      this.viewingRevision.set(null);
-      this.historyMode = false;
-      if (id) {
-        void this.openDocument(id, this.syncGeneration);
-      }
-    });
+    combineLatest([this.route.paramMap, this.route.queryParamMap ?? of(null)])
+      .pipe(
+        map(([params, query]) => ({
+          id: params.get('documentId'),
+          revision: query?.get('revision'),
+          issue: query?.get('issue'),
+        })),
+        distinctUntilChanged(
+          (a, b) =>
+            a.id === b.id && a.revision === b.revision && a.issue === b.issue,
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ id, issue, revision }) => {
+        if (id !== this.documentId()) this.historyOpen.set(false);
+        this.current.set(null);
+        this.pendingDoc = null;
+        this.editing.set(false);
+        this.saveState.set('saved');
+        this.sendNotBefore = 0;
+        if (this.sendRetryTimer !== null) clearTimeout(this.sendRetryTimer);
+        this.sendRetryTimer = null;
+        this.sending = false;
+        this.catchingUp = false;
+        this.documentId.set(id);
+        this.syncGeneration++; // invalidate any in-flight loop for the previous document
+        this.view?.destroy();
+        this.view = null;
+        this.revisions.set([]);
+        this.viewingRevision.set(null);
+        this.historyMode = false;
+        if (id) {
+          void this.openDocument(id, this.syncGeneration, Number(revision));
+        } else {
+          this.newIssue.reset();
+          this.taskError.set(false);
+          this.resolving.set(!!issue);
+          if (issue) void this.prefill(issue, this.syncGeneration);
+        }
+      });
   }
 
   ngAfterViewInit(): void {
@@ -128,6 +193,7 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.syncGeneration++;
     if (this.sendRetryTimer !== null) {
       clearTimeout(this.sendRetryTimer);
       this.sendRetryTimer = null;
@@ -135,31 +201,89 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
     this.view?.destroy();
   }
 
+  private async prefill(id: string, generation: number) {
+    try {
+      const issue = await firstValueFrom(
+        this.data
+          .getIssueBackground(encodeURIComponent(id))
+          .pipe(defaultIfEmpty(null)),
+      );
+      if (this.destroyed || this.syncGeneration !== generation) return;
+      if (issue?.id === id) this.newIssue.setValue(issue);
+      else this.taskError.set(true);
+    } catch {
+      if (this.syncGeneration === generation) this.taskError.set(true);
+    } finally {
+      if (this.syncGeneration === generation) this.resolving.set(false);
+    }
+  }
+
+  toggleEditing() {
+    if (!this.view || this.historyMode) return;
+    this.editing.update((value) => !value);
+    this.view.setProps({ editable: () => this.editing() });
+    if (this.editing()) this.view.focus();
+  }
+
   async createDocument(): Promise<void> {
     const title = this.newTitle.value.trim();
-    if (!title || this.creating()) return;
+    if (!title || this.creating() || this.resolving()) return;
     this.creating.set(true);
+    this.createError.set(false);
+    const issue = this.newIssue.value;
     try {
-      const doc = await firstValueFrom(this.data.docsCreateDocument({ title }));
-      await this.router.navigate(['..', doc.id], { relativeTo: this.route });
+      const doc = await firstValueFrom(
+        this.data.docsCreateDocument({
+          title,
+          ...(issue?.id
+            ? { issue_id: issue.id, container_id: issue.container?.id }
+            : {}),
+        }),
+      );
+      if (this.destroyed) return;
+      this.library.record(doc);
+      await this.router.navigate([doc.id], { relativeTo: this.route.parent });
+    } catch {
+      this.createError.set(true);
     } finally {
       this.creating.set(false);
     }
   }
 
-  private async openDocument(id: string, generation: number): Promise<void> {
+  private async openDocument(
+    id: string,
+    generation: number,
+    requested: number,
+  ): Promise<void> {
     this.loading.set(true);
     this.fatalError.set(null);
     try {
       const doc = await firstValueFrom(this.data.docsGetDocument(id));
       if (generation !== this.syncGeneration) return; // navigated away meanwhile
-      this.title.set(doc.title);
-      await this.loadRevisions(id);
-      const historical = await this.historicalSnapshot(id, doc);
+      this.current.set(doc);
+      this.library.resolve(doc.issue_id);
+      const revisions = await firstValueFrom(
+        this.data.docsListRevisions(id),
+      ).catch((): RwDocumentRevision[] => []);
+      if (generation !== this.syncGeneration) return;
+      this.revisions.set(revisions ?? []);
+      const historical = await this.historicalSnapshot(id, doc, requested);
+      if (generation !== this.syncGeneration) return;
+      if (historical) {
+        this.viewingRevision.set(requested);
+        this.current.set(historical);
+      }
+      this.editing.set(
+        !historical &&
+          Array.isArray(doc.doc?.['content']) &&
+          !doc.doc['content'].length &&
+          !doc.version,
+      );
       const toShow = historical ?? doc;
       this.historyMode = historical !== null;
       if (this.viewReady) {
         this.mountEditor(toShow, this.historyMode);
+        if (this.paper()) this.paper().nativeElement.scrollTop = 0;
       } else {
         this.pendingDoc = toShow;
       }
@@ -202,7 +326,7 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
     }
     this.view = new EditorView(host, {
       state: EditorState.create({ doc: pmDoc, plugins }),
-      editable: () => !readonly,
+      editable: () => !readonly && this.editing(),
       dispatchTransaction: (tr) => {
         if (!this.view) return;
         if (readonly || this.historyMode) {
@@ -221,80 +345,43 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
   }
 
   async showRevision(number: number): Promise<void> {
-    const id = this.documentId();
-    if (!id) return;
-    const latest = this.latestRevision();
-    if (!latest || number === latest) {
-      this.historyMode = false;
-      this.viewingRevision.set(null);
-      await this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { revision: null },
-        queryParamsHandling: 'merge',
-      });
-      const doc = await firstValueFrom(this.data.docsGetDocument(id));
-      this.ngZone.run(() => this.mountEditor(doc, false));
-      return;
-    }
-    this.historyMode = true;
-    this.viewingRevision.set(number);
+    if (!this.documentId() || this.saveState() !== 'saved') return;
     await this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { revision: number },
+      queryParams: {
+        revision: number === this.latestRevision() ? null : number,
+      },
       queryParamsHandling: 'merge',
     });
-    const snapshot = await firstValueFrom(this.data.docsGetRevision(id, number));
-    const doc: RwDocument = {
-      id,
-      title: this.title(),
-      doc: snapshot.doc ?? { type: 'doc', content: [] },
-      version: 0,
-      created_at: snapshot.created_at,
+  }
+
+  latestRevision(): number {
+    return this.revisions().reduce(
+      (max, rev) => Math.max(max, rev.number),
+      this.current()?.revision ?? 0,
+    );
+  }
+
+  private async historicalSnapshot(
+    id: string,
+    live: RwDocument,
+    requested: number,
+  ): Promise<RwDocument | null> {
+    if (
+      !Number.isInteger(requested) ||
+      requested <= 0 ||
+      requested === this.latestRevision()
+    )
+      return null;
+    const snapshot = await firstValueFrom(
+      this.data.docsGetRevision(id, requested),
+    );
+    return {
+      ...live,
+      doc: snapshot.doc,
       updated_at: snapshot.created_at,
+      version: 0,
     };
-    this.ngZone.run(() => this.mountEditor(doc, true));
-  }
-
-  private latestRevision(): number {
-    return this.revisions().reduce((max, rev) => Math.max(max, rev.number), 0);
-  }
-
-  private requestedRevision(): number | null {
-    const raw = this.route.snapshot?.queryParamMap?.get('revision');
-    if (!raw) return null;
-    const n = Number(raw);
-    return Number.isInteger(n) && n > 0 ? n : null;
-  }
-
-  private async loadRevisions(id: string): Promise<void> {
-    try {
-      const list = await firstValueFrom(this.data.docsListRevisions(id));
-      this.revisions.set(list ?? []);
-    } catch {
-      this.revisions.set([]);
-    }
-  }
-
-  /** Older snapshot requested via ?revision=, or null to show the live document. */
-  private async historicalSnapshot(id: string, live: RwDocument): Promise<RwDocument | null> {
-    const requested = this.requestedRevision();
-    const latest = this.latestRevision();
-    if (!requested || !latest || requested === latest) {
-      this.viewingRevision.set(null);
-      return null;
-    }
-    try {
-      const snapshot = await firstValueFrom(this.data.docsGetRevision(id, requested));
-      this.viewingRevision.set(requested);
-      return {
-        ...live,
-        doc: snapshot.doc ?? live.doc,
-        version: 0,
-      };
-    } catch {
-      this.viewingRevision.set(null);
-      return null;
-    }
   }
 
   private onDispatch(tr: Transaction): void {
@@ -305,7 +392,8 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
 
   /** Pushes locally-unconfirmed steps to the server, retrying through a rebase on conflict. */
   private async maybeSend(): Promise<void> {
-    if (!this.view || this.sending || this.destroyed || this.historyMode) return;
+    if (!this.view || this.sending || this.destroyed || this.historyMode)
+      return;
     if (Date.now() < this.sendNotBefore) {
       this.scheduleSendRetry(this.sendNotBefore - Date.now());
       return;
@@ -315,10 +403,12 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
     const id = this.documentId();
     if (!id) return;
 
+    const generation = this.syncGeneration;
     this.sending = true;
+    this.saveState.set('pending');
     const endVersion = sendable.version + sendable.steps.length;
     try {
-      await firstValueFrom(
+      const saved = await firstValueFrom(
         this.data.docsSubmitSteps(id, {
           expected_version: sendable.version,
           steps: sendable.steps.map((s) => s.toJSON()),
@@ -327,6 +417,12 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
         }),
       );
       if (!this.view) return;
+      if (generation !== this.syncGeneration) return;
+      if (saved?.id === id) {
+        this.current.set(saved);
+        this.library.record(saved);
+      }
+      this.saveState.set('saved');
       // The background long-poll (GET /steps) often echoes the same steps
       // this POST just committed. If catchUp already applied them, confirming
       // again would inflate local version past the server and every later
@@ -343,23 +439,31 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
       );
       this.view.updateState(this.view.state.apply(confirmTr));
     } catch (err: unknown) {
+      if (generation !== this.syncGeneration) return;
+      this.saveState.set('error');
+      this.sendNotBefore = Date.now() + SYNC_RETRY_DELAY_MS;
       if (isHttpStatus(err, 409) && this.view) {
         const before = getVersion(this.view.state);
         await this.catchUp(id, { wait: false });
-        if (this.view && getVersion(this.view.state) <= before) {
-          this.sendNotBefore = Date.now() + SEND_RETRY_COOLDOWN_MS;
+        if (this.view && generation === this.syncGeneration) {
+          this.sendNotBefore =
+            getVersion(this.view.state) <= before
+              ? Date.now() + SEND_RETRY_COOLDOWN_MS
+              : 0;
         }
       }
-      // Other errors: the background syncLoop will retry on its own
-      // schedule: leave the unconfirmed steps in place, ProseMirror's
-      // collab plugin already has them queued to resend.
+      // Leave unconfirmed steps in the collaboration queue for the retry timer.
     } finally {
-      this.sending = false;
-      if (this.view && sendableSteps(this.view.state) && !this.destroyed) {
-        if (Date.now() < this.sendNotBefore) {
-          this.scheduleSendRetry(this.sendNotBefore - Date.now());
-        } else {
-          void this.maybeSend();
+      if (generation === this.syncGeneration) {
+        this.sending = false;
+        if (this.view && sendableSteps(this.view.state) && !this.destroyed) {
+          if (Date.now() < this.sendNotBefore) {
+            this.scheduleSendRetry(this.sendNotBefore - Date.now());
+          } else {
+            void this.maybeSend();
+          }
+        } else if (this.view && !this.historyMode) {
+          this.saveState.set('saved');
         }
       }
     }
@@ -367,10 +471,13 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
 
   private scheduleSendRetry(delayMs: number): void {
     if (this.sendRetryTimer !== null || this.destroyed) return;
-    this.sendRetryTimer = setTimeout(() => {
-      this.sendRetryTimer = null;
-      void this.maybeSend();
-    }, Math.max(0, delayMs));
+    this.sendRetryTimer = setTimeout(
+      () => {
+        this.sendRetryTimer = null;
+        void this.maybeSend();
+      },
+      Math.max(0, delayMs),
+    );
   }
 
   private catchingUp = false;
@@ -380,6 +487,7 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
     options?: { wait?: boolean },
   ): Promise<void> {
     if (!this.view || this.historyMode) return;
+    const generation = this.syncGeneration;
     const wait = options?.wait !== false;
     if (wait) {
       if (this.catchingUp) return;
@@ -400,11 +508,13 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
             ),
           );
       const resp = await firstValueFrom(get$);
-      if (!this.view || this.historyMode) return;
+      if (!this.view || this.historyMode || generation !== this.syncGeneration)
+        return;
       if (!resp.ok) {
         if (!wait) return;
         // Gap in the step log — the only correct move is a full refetch.
         const fresh = await firstValueFrom(this.data.docsGetDocument(id));
+        if (generation !== this.syncGeneration) return;
         this.ngZone.run(() => this.mountEditor(fresh, false));
         return;
       }
@@ -412,14 +522,16 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
       // same steps while this GET (often a long-poll started at an older
       // version) was in flight.
       const localVersion = getVersion(this.view.state);
-      const incoming = (resp.steps ?? []).filter((s) => s.version > localVersion);
+      const incoming = (resp.steps ?? []).filter(
+        (s) => s.version > localVersion,
+      );
       if (incoming.length === 0) return;
       const steps = incoming.map((s) => Step.fromJSON(docSchema, s.step));
       const clientIDs = incoming.map((s) => s.client_id);
       const tr = receiveTransaction(this.view.state, steps, clientIDs);
       this.view.updateState(this.view.state.apply(tr));
     } finally {
-      if (wait) this.catchingUp = false;
+      if (wait && generation === this.syncGeneration) this.catchingUp = false;
     }
   }
 
@@ -431,8 +543,9 @@ export class DocumentComponent implements AfterViewInit, OnDestroy {
    */
   private async syncLoop(id: string, generation: number): Promise<void> {
     while (!this.destroyed && generation === this.syncGeneration) {
-      if (!this.view || this.historyMode) {
-        await new Promise((r) => setTimeout(r, this.historyMode ? 400 : 50));
+      if (this.historyMode) return;
+      if (!this.view) {
+        await new Promise((r) => setTimeout(r, 50));
         continue;
       }
       const versionBefore = getVersion(this.view.state);
