@@ -1,10 +1,23 @@
-
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, HostBinding, HostListener, Input, Output, QueryList, ViewChildren, ViewEncapsulation, inject } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
 import {
-  RwButtonComponent,
-  RwIconComponent
-} from '@renwu/components';
+  ChangeDetectionStrategy,
+  OnChanges,
+  SimpleChanges,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  HostBinding,
+  HostListener,
+  Input,
+  Output,
+  QueryList,
+  ViewChildren,
+  ViewEncapsulation,
+  inject,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { BoardHeaderComponent } from './board-header.component';
+import { BoardAxis, BoardGrid, buildGrid } from './board-grid';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Issue, RwSettingsService } from '@renwu/core';
 import { BoardGroup, BoardGroupsConfig } from '../board.model';
 import { CardComponent } from '../card/card.component';
@@ -17,19 +30,93 @@ type IssueBoardUi = Issue & { __is_selected?: boolean };
   standalone: true,
   imports: [
     SortListPipe,
-    RwIconComponent,
-    RwButtonComponent,
+    BoardHeaderComponent,
+    NgTemplateOutlet,
     CardComponent,
-    TranslocoPipe
-],
+    TranslocoPipe,
+  ],
   templateUrl: './group.component.html',
   styleUrl: './group.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
-export class BoardGroupComponent {
+export class BoardGroupComponent implements OnChanges {
   private cd = inject(ChangeDetectorRef);
   private settingsService = inject(RwSettingsService);
+
+  private readonly sorter = new SortListPipe<Issue & { entry: BoardGroup }>();
+  @Input() matrixCell = false;
+  grid: BoardGrid | null;
+  tracks = '';
+  fixedOffsets = new Map<BoardGroup, number>();
+  pinned: BoardGroup[] = [];
+  scrolling: BoardGroup[] = [];
+
+  private order = ({ groups, config }: BoardAxis) => {
+    let ordered = groups.slice();
+    if (config.field.id === 'status-buckets') {
+      const positions = new Map(config.statusColumns.map((c, i) => [c.id, i]));
+      ordered.sort(
+        (a, b) =>
+          (positions.get(a.id) ?? Infinity) - (positions.get(b.id) ?? Infinity),
+      );
+    } else if (config.field.sort) {
+      ordered = this.sorter
+        .transform(
+          groups.map((entry) => ({ ...entry.sort, entry })),
+          { sort: { field: config.field.sort, direction: 'up' } },
+          'up',
+        )
+        .map((item) => item.entry);
+    }
+    const fixed = new Set(config.fixed);
+    return ordered.sort(
+      (a, b) => Number(fixed.has(b.id)) - Number(fixed.has(a.id)),
+    );
+  };
+
+  private layoutColumns() {
+    if (!this.grid) return;
+    const columns = this.grid.columns;
+    this.fixedOffsets.clear();
+    let offset = 0;
+    const sizes = columns.groups.map((column) => {
+      const fixed = columns.config.fixed.includes(column.id);
+      const width = this.axisClosed(column) ? 46 : 276;
+      if (fixed) {
+        this.fixedOffsets.set(column, offset);
+        offset += width;
+      }
+      return fixed || width === 46 ? width + 'px' : 'minmax(260px, 1fr)';
+    });
+    this.tracks = 'var(--lane-width) ' + sizes.join(' ');
+  }
+
+  axisClosed(group: BoardGroup): boolean {
+    return (
+      this.settingsService.user.settings.open_index_group?.[group.uid] ??
+      (group.collapsed || (this.config.collapseEmpty && !group.items.length))
+    );
+  }
+
+  toggleAxis(group: BoardGroup): void {
+    this.settingsService.user.settings.open_index_group = {
+      ...this.settingsService.user.settings.open_index_group,
+      [group.uid]: !this.axisClosed(group),
+    };
+    this.layoutColumns();
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (!this.group || (!changes['config'] && !changes['group'])) return;
+    this.grid = buildGrid(this.group, this.order);
+    if (this.grid) {
+      const { groups, config } = this.grid.rows;
+      this.pinned = groups.filter((g) => config.fixed.includes(g.id));
+      this.scrolling = groups.filter((g) => !config.fixed.includes(g.id));
+      this.layoutColumns();
+    }
+  }
 
   @Input()
   set group(value: BoardGroup) {
@@ -37,12 +124,13 @@ export class BoardGroupComponent {
       return;
     }
     this._group = value;
-    if (value.groups.length === 0) {
-      this.last = true;
-    }
+    this.last = !value.groups.length;
     this.groupsNotFixed = [];
     this.groupsFixed = [];
-    value.groups.forEach((group) => {
+    const children = value.groups.length
+      ? this.order({ groups: value.groups, config: value.config })
+      : [];
+    children.forEach((group) => {
       if (
         group.parent &&
         group.parent.config &&
@@ -76,30 +164,18 @@ export class BoardGroupComponent {
   @Input()
   @HostBinding('class.collapsed')
   get collapsed(): boolean {
-    let collapsed = false;
-    if (this.group) {
-      const openIndexGroup =
-        this.settingsService.user.settings.open_index_group;
-      collapsed =
-        (openIndexGroup[this.group.uid] ?? this.group.collapsed) &&
-        !this.groupOnly;
-    }
-    if (
-      this.group &&
-      this.group.groups.length === 0 &&
-      this.group.items.length === 0 &&
-      this.config.collapseEmpty
-    ) {
-      collapsed = true;
-    }
-    return collapsed;
+    return (
+      !!this.group &&
+      !this.matrixCell &&
+      !this.rootGroup &&
+      !this.groupOnly &&
+      this.axisClosed(this.group)
+    );
   }
 
   @HostBinding('class.collapsed-column')
   get collapsedColumn(): boolean {
-    return (
-      this.collapsed && this.parentGroup?.config?.view?.id === 'columns'
-    );
+    return this.collapsed && this.parentGroup?.config?.view?.id === 'columns';
   }
 
   @HostBinding('class.collapsed-row')
@@ -161,6 +237,7 @@ export class BoardGroupComponent {
 
   @HostBinding('style.flex')
   get flex() {
+    if (this.matrixCell) return null;
     if (
       this.collapsed &&
       this.parentGroup &&
@@ -199,6 +276,7 @@ export class BoardGroupComponent {
 
   @HostBinding('style.width')
   get width() {
+    if (this.matrixCell) return null;
     if (
       this.collapsed &&
       this.parentGroup &&
@@ -339,7 +417,9 @@ export class BoardGroupComponent {
   }
 
   private isIssueDrag(event: DragEvent): boolean {
-    return !!event.dataTransfer?.types?.includes('application/x-renwu-issue-id');
+    return !!event.dataTransfer?.types?.includes(
+      'application/x-renwu-issue-id',
+    );
   }
 
   private canAcceptDrop(): boolean {
@@ -414,12 +494,12 @@ export class BoardGroupComponent {
     this.dragPreviewEl?.remove();
     this.dragPreviewEl = null;
   }
-  onGroupSelect(event: Event) {
+  onGroupSelect(event: Event, group = this.group) {
     event.preventDefault();
     event.stopPropagation();
-    const issue = this.group.items[0];
+    const issue = group.items[0];
     if (issue) {
-      this.check.next({ group: this.group, issue, all: true });
+      this.check.next({ group, issue, all: true });
     }
   }
   isIssueSelected(issue: Issue): boolean {
@@ -434,18 +514,9 @@ export class BoardGroupComponent {
   onOpenIssue(issue: Issue) {
     this.openIssue.next(issue);
   }
-  collapse() {
-    const openIndexGroup = this.settingsService.user.settings.open_index_group;
-    openIndexGroup[this.group.uid] = !openIndexGroup[this.group.uid];
-    this.cd.markForCheck();
-    this.settingsService.user.settings.open_index_group = openIndexGroup;
-  }
-
   isCardLayoutView(viewId: string | undefined): boolean {
     return (
-      viewId === 'cards-v' ||
-      viewId === 'cards-h' ||
-      viewId === 'cards-hw'
+      viewId === 'cards-v' || viewId === 'cards-h' || viewId === 'cards-hw'
     );
   }
 }

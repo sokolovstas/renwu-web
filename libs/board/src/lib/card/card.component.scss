@@ -142,3 +142,53 @@
     z-index: 1;
   }
 }
+.rw-task {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  overflow-wrap: anywhere;
+  &:hover {
+    border-color: var(--accent-color);
+  }
+}
+.rw-id,
+.rw-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 400;
+  color: color-mix(in srgb, currentColor 75%, transparent);
+}
+.rw-id {
+  padding-right: 18px;
+  margin-bottom: 5px;
+}
+.rw-id::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--marker);
+}
+.rw-id span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.rw-title {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.rw-meta:not(:empty) {
+  margin-top: 8px;
+}
+:host(.renwu-boards-card--compact) .rw-task {
+  padding: 6px 9px;
+}
+:host(.renwu-boards-card--compact) .rw-title {
+  font-size: 13px;
+}

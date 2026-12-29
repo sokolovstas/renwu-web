@@ -337,3 +337,210 @@ renwu-board-group {
     text-align: center;
   }
 }
+
+renwu-board-group {
+  .rw-grid-scroll {
+    --lane-width: 204px;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    isolation: isolate;
+    background: var(--gray-100);
+    container-type: inline-size;
+  }
+
+  .rw-grid-body {
+    width: max-content;
+    min-width: 100%;
+  }
+  .rw-grid-top {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .rw-fixed-rows {
+    max-height: 35vh;
+    overflow-y: auto;
+    border-bottom: 2px solid var(--gray-300);
+  }
+  .rw-axis-row {
+    display: grid;
+    background: var(--gray-100);
+    border-bottom: 1px solid var(--gray-300);
+  }
+  .rw-axis-row--head {
+    background: var(--white);
+  }
+  .rw-axis-label {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 8px;
+    min-height: 48px;
+    background: var(--white);
+    border-right: 1px solid var(--gray-200);
+    min-width: 0;
+  }
+  .rw-axis-label:not(.rw-col) {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    flex-wrap: wrap;
+    align-content: start;
+    .rw-fold {
+      flex-basis: 100%;
+      position: sticky;
+      top: 56px;
+      background: var(--white);
+    }
+    padding-top: 10px;
+  }
+  .rw-axis-label.rw-corner {
+    align-items: center;
+    padding: 10px 16px;
+    font-size: 12px;
+    color: var(--gray-600);
+  }
+  .rw-intersection,
+  .rw-col {
+    contain: inline-size;
+  }
+  .rw-intersection {
+    display: flex;
+    min-width: 0;
+    position: relative;
+    border-right: 1px solid var(--gray-200);
+    background: var(--gray-100);
+  }
+  .rw-pinned {
+    position: sticky;
+    z-index: 2;
+    box-shadow: 1px 0 var(--gray-300);
+  }
+  .rw-fold {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    align-items: center;
+    min-width: 0;
+    cursor: pointer;
+    padding: 3px;
+    border-radius: 6px;
+    min-height: 28px;
+  }
+  .rw-chevron {
+    font-size: 20px;
+    line-height: 1;
+    color: var(--gray-600);
+  }
+  .rw-fold[aria-expanded='true'] .rw-chevron {
+    transform: rotate(90deg);
+  }
+  .rw-plus,
+  .rw-pick,
+  .rw-cell-add {
+    flex: none;
+    width: 24px;
+    height: 28px;
+    cursor: pointer;
+    border-radius: 6px;
+    color: var(--gray-600);
+  }
+  .rw-plus,
+  .rw-cell-add {
+    font-size: 19px;
+  }
+  .rw-pick {
+    font-size: 13px;
+  }
+  .rw-axis-label:not(.rw-col) .rw-plus,
+  .rw-axis-label:not(.rw-col) .rw-pick {
+    opacity: 0;
+  }
+  .rw-axis-label:not(.rw-col):is(:hover, :focus-within)
+    :is(.rw-plus, .rw-pick) {
+    opacity: 1;
+  }
+  .rw-axis-label:not(.rw-col) renwu-board-header .name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .rw-fold:hover,
+  .rw-plus:hover,
+  .rw-pick:hover,
+  .rw-cell-add:hover {
+    color: var(--accent-color);
+    background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+  }
+  .rw-cell-add {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0.65;
+  }
+  .rw-slim .rw-fold {
+    justify-content: center;
+  }
+  .rw-slim :is(renwu-board-header, .rw-plus, .rw-pick) {
+    display: none;
+  }
+  &.rw-cell {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+    min-height: 68px;
+    > .renwu-board-group__issues-container {
+      padding: 9px;
+      flex: 1 1 auto;
+    }
+    > .renwu-board-group__groups-wrapper,
+    > .rw-grid-scroll {
+      max-height: 460px;
+    }
+  }
+  .renwu-board-group__issue-select {
+    top: 7px;
+    right: 7px;
+    width: 16px;
+    height: 16px;
+    font-size: 11px;
+  }
+  .renwu-board-group__issue:hover .renwu-board-group__issue-select {
+    opacity: 1;
+  }
+  @container (max-width: 680px) {
+    .rw-grid-body {
+      --lane-width: 148px;
+    }
+    .rw-axis-label:not(.rw-col) renwu-avatar {
+      display: none;
+    }
+  }
+}
+
+renwu-board-group {
+  .rw-cell.renwu-board-group--drop-target + .rw-cell-add {
+    pointer-events: none;
+  }
+  .rw-axis-row--head .rw-axis-label.rw-corner {
+    align-content: center;
+  }
+  .rw-axis-label:not(.rw-col):has(.rw-fold[aria-expanded='false'])
+    :is(.rw-plus, .rw-pick) {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .rw-axis-label:not(.rw-col) :is(.rw-plus, .rw-pick) {
+      opacity: 1;
+    }
+  }
+  .renwu-board-group__issues-cards-h > a {
+    flex: 0 0 240px;
+  }
+  .renwu-board-group__issues-cards-hw > a {
+    flex: 1 1 220px;
+    max-width: 340px;
+  }
+}

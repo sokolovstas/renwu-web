@@ -1,19 +1,59 @@
 @if (!hasCustomComponent && !isEmptyType) {
   @switch (type) {
+    @case ('card') {
+      <article class="rw-task" [style.--marker]="color">
+        <div class="rw-id">
+          <renwu-issue-priority [value]="issue.priority" />
+          {{ issue.key }}
+          @if (issue.estimated_time) {
+            <span>{{
+              issue.estimated_time | rwDurationToString: 'hh:mm'
+            }}</span>
+          }
+        </div>
+        <div class="rw-title">{{ issue.title }}</div>
+        <div class="rw-meta">
+          @if (!grouped('status') && issue.status) {
+            <renwu-issue-status [value]="issue.status" [fontSizePx]="11" />
+          }
+          @if (!grouped('assignee')) {
+            <renwu-issue-assignees [issue]="issue" avatarSize="20px" />
+          }
+          @if (showLogs) {
+            <span>◷ {{ logged | rwDurationToString: 'hh:mm' }}</span>
+          }
+          @if (density === 'detailed') {
+            <renwu-issue-type [value]="issue.type" />
+            @for (label of issue.labels; track $index) {
+              <span>{{ label }}</span>
+            }
+            <span>{{ completion }}%</span>
+          }
+        </div>
+      </article>
+    }
     @case ('table') {
       <div class="renwu-boards-card__table">
         <span class="renwu-boards-card__key">{{ issue.key }}</span>
         <span class="renwu-boards-card__title">{{ issue.title }}</span>
-        <span class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--icon">
+        <span
+          class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--icon"
+        >
           <renwu-issue-priority [value]="issue.priority" />
         </span>
-        <span class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--icon">
+        <span
+          class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--icon"
+        >
           <renwu-issue-type [value]="issue.type" />
         </span>
-        <span class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--status">
+        <span
+          class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--status"
+        >
           <renwu-issue-status [value]="issue.status" [fontSizePx]="11" />
         </span>
-        <span class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--assignee">
+        <span
+          class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--assignee"
+        >
           <renwu-issue-assignees [issue]="issue" avatarSize="22px" />
         </span>
         <span>{{ completion }}%</span>

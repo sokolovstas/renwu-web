@@ -1,155 +1,266 @@
 @if (group) {
-  @if (group.label !== 'root' && !groupOnly) {
-    <div
-      class="renwu-board-group__title"
+  <ng-template #heading let-g let-cfg="cfg">
+    <button
+      class="rw-fold"
+      type="button"
+      (click)="toggleAxis(g)"
+      [attr.aria-expanded]="!axisClosed(g)"
+      [title]="g.label"
+    >
+      <span aria-hidden="true" class="rw-chevron">›</span>
+      <renwu-board-header [group]="g" [config]="cfg" />
+    </button>
+    @if (g.items.length) {
+      <button
+        type="button"
+        class="rw-pick"
+        [attr.aria-label]="('boards.selectGroup' | transloco) + ' ' + g.label"
+        (click)="onGroupSelect($event, g)"
       >
-      <div class="renwu-board-group__title-wrapper" (click)="collapse()">
-        {{ group.label }} ({{ group.reduce?.count }}@if (group.wipLimit) {
-          /{{ group.wipLimit }}
-        })
-      </div>
-      @if (group.items.length > 0) {
-        <button
-          class="renwu-board-group__select-all"
-          type="button"
-          (click)="onGroupSelect($event)"
-        >
-          &#10003;
-        </button>
-      }
-      &nbsp;
-      <rw-icon [states]="{
-        true: 'keyboard_arrow_right',
-        false: 'keyboard_arrow_down'
-        }"
-        (click)="collapse()"
-        [boolState]="collapsed"
-         />
-      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-      @if (group.issue) {
-        <rw-button
-          class="renwu-board-group__add-button"
-          typeButton="icon"
-          iconClass="add-bold"
-          iconSize="normal"
-          (clicked)="onAddTask(group)"
-          >{{ 'boards.add-task' | transloco }}
-        </rw-button>
-      }
+        ✓
+      </button>
+    }
+    @if (g.issue) {
+      <button
+        type="button"
+        class="rw-plus"
+        [attr.aria-label]="('boards.add-task' | transloco) + ' ' + g.label"
+        (click)="onAddTask(g)"
+      >
+        +
+      </button>
+    }
+  </ng-template>
+  @if (!rootGroup && !matrixCell && !groupOnly) {
+    <div class="renwu-board-group__title">
+      <ng-container
+        *ngTemplateOutlet="
+          heading;
+          context: { $implicit: group, cfg: parentGroup.config }
+        "
+      />
     </div>
   }
-<!-- </renwu-issue-timelog-table-item> -->
-@if (group.groups.length === 0 && config && config.view) {
-  <div
-    class="renwu-board-group__issues-container renwu-board-group__issues-container-{{
-    config.type.id
-    }}"
-    [class.renwu-board-group__issues-container--drop-target]="dropTargetActive"
-    (dragenter)="onDragEnter($event)"
-    (dragover)="onDragOver($event)"
-    (dragleave)="onDragLeave($event)"
-    (drop)="onDrop(group, $event)"
-    >
-    @if (!collapsed || groupOnly) {
-      <div
-        class="renwu-board-group__issues renwu-board-group__issues-{{
-        config.view.id
-        }}"
-        >
-        @for (
-          issue of group.items
-          | renwuSortList: { sort: { field: 'key', direction: 'up' } }
-          ; track
-          issue.id) {
-          <a
-            class="renwu-board-group__issue"
-            draggable="true"
-            [class.renwu-board-group__issue--selected]="isIssueSelected(issue)"
-            (dragstart)="onIssueDragStart(issue, $event)"
-            (dragend)="onIssueDragEnd($event)"
-            (click)="onIssueOpen(issue, $event)"
-            >
-            <button
-              class="renwu-board-group__issue-select"
-              type="button"
-              [class.renwu-board-group__issue-select--active]="isIssueSelected(issue)"
-              (click)="onIssueSelect(issue, $event)"
-            >
-              &#10003;
-            </button>
-            @if (isCardLayoutView(config.view.id)) {
-              <renwu-boards-card [issue]="issue"
-                [type]="config.type.id"
-                [density]="config.density.id"
-                [colorMode]="config.colorMode.id"
-               />
+  @if (!collapsed) {
+    @if (grid; as matrix) {
+      <ng-template #lane let-row>
+        <div class="rw-axis-row" [style.grid-template-columns]="tracks">
+          <div class="rw-axis-label">
+            <ng-container
+              *ngTemplateOutlet="
+                heading;
+                context: { $implicit: row, cfg: matrix.rows.config }
+              "
+            />
+          </div>
+          @if (!axisClosed(row)) {
+            @for (
+              cell of matrix.cells.get(row);
+              track cell.uid;
+              let i = $index
+            ) {
+              @let column = matrix.columns.groups[i];
+              <div
+                class="rw-intersection"
+                [class.rw-pinned]="fixedOffsets.has(column)"
+                [style.left]="
+                  fixedOffsets.has(column)
+                    ? 'calc(var(--lane-width) + ' +
+                      fixedOffsets.get(column) +
+                      'px)'
+                    : null
+                "
+              >
+                @if (!axisClosed(column)) {
+                  <renwu-board-group
+                    class="rw-cell"
+                    [matrixCell]="true"
+                    [group]="cell"
+                    [parentGroup]="cell.parent"
+                    [config]="config"
+                    [selectedCount]="selectedCount"
+                    (check)="onIssueCheck($event)"
+                    (addTask)="onAddTask($event)"
+                    (issueDrop)="onIssueDrop($event)"
+                    (openIssue)="onOpenIssue($event)"
+                  />
+                  @if (!cell.items.length && cell.issue) {
+                    <button
+                      type="button"
+                      class="rw-cell-add"
+                      [attr.aria-label]="
+                        ('boards.add-task' | transloco) +
+                        ' ' +
+                        row.label +
+                        ' ' +
+                        column.label
+                      "
+                      (click)="onAddTask(cell)"
+                    >
+                      +
+                    </button>
+                  }
+                }
+              </div>
             }
-          </a>
-        }
+          }
+        </div>
+      </ng-template>
+      <div class="rw-grid-scroll">
+        <div class="rw-grid-body">
+          <div class="rw-grid-top">
+            <div
+              class="rw-axis-row rw-axis-row--head"
+              [style.grid-template-columns]="tracks"
+            >
+              <div class="rw-axis-label rw-corner">
+                {{ matrix.rows.config.field.label }}
+              </div>
+              @for (col of matrix.columns.groups; track col.uid) {
+                <div
+                  class="rw-axis-label rw-col"
+                  [class.rw-slim]="axisClosed(col)"
+                  [class.rw-pinned]="fixedOffsets.has(col)"
+                  [style.left]="
+                    fixedOffsets.has(col)
+                      ? 'calc(var(--lane-width) + ' +
+                        fixedOffsets.get(col) +
+                        'px)'
+                      : null
+                  "
+                >
+                  <ng-container
+                    *ngTemplateOutlet="
+                      heading;
+                      context: { $implicit: col, cfg: matrix.columns.config }
+                    "
+                  />
+                </div>
+              }
+            </div>
+            @if (pinned.length) {
+              <div class="rw-fixed-rows">
+                @for (row of pinned; track row.uid) {
+                  <ng-container
+                    *ngTemplateOutlet="lane; context: { $implicit: row }"
+                  />
+                }
+              </div>
+            }
+          </div>
+          @for (row of scrolling; track row.uid) {
+            <ng-container
+              *ngTemplateOutlet="lane; context: { $implicit: row }"
+            />
+          }
+        </div>
       </div>
-    }
-  </div>
-}
-@if (
-  groupsFixed.length !== 0 || (groupsNotFixed.length !== 0 && !collapsed)
-  ) {
-  <div
-    class="renwu-board-group__groups-wrapper renwu-board-group__groups-wrapper-{{
-    group.config.view.id
-    }}"
-    >
-    @for (
-      g of groupsFixed
-      | renwuSortList
-      : { sort: { field: group.config.field.sort, direction: 'up' } }
-      : 'up'
-      : 'sort'
-      ; track
-      g.uid) {
-      <renwu-board-group class="renwu-board-group__group-{{
-        group.config.view.id
-        }} renwu-board-group__group-{{
-        config.view.id
-        }} renwu-board-group__group-fixed"
-        (check)="onIssueCheck($event)"
-        (addTask)="onAddTask($event)"
-        (issueDrop)="onIssueDrop($event)"
-        (openIssue)="onOpenIssue($event)"
-        [parentGroup]="group"
-        [group]="g"
-        [config]="config"
-        [selectedCount]="selectedCount"
-         />
-    }
-    <div class="renwu-board-group__groups-container">
+    } @else if (group.groups.length) {
       <div
-        class="renwu-board-group__groups renwu-board-group__groups-{{
-        group.config.view.id
+        class="renwu-board-group__groups-wrapper renwu-board-group__groups-wrapper-{{
+          group.config.view.id
         }}"
-        >
-        @for (
-          g of groupsNotFixed
-          | renwuSortList
-          : { sort: { field: group.config.field.sort, direction: 'up' } }
-          : 'up'
-          : 'sort'
-          ; track
-          g.uid) {
-          <renwu-board-group class="renwu-board-group__group-{{
-            group.config.view.id
+      >
+        <ng-template #child let-g>
+          <renwu-board-group
+            class="renwu-board-group__group-{{
+              group.config.view.id
             }} renwu-board-group__group-{{ config.view.id }}"
-            (check)="onIssueCheck($event)"
-            (addTask)="onAddTask($event)"
-            (issueDrop)="onIssueDrop($event)"
-            (openIssue)="onOpenIssue($event)"
+            [class.renwu-board-group__group-fixed]="
+              group.config.fixed.includes(g.id)
+            "
             [parentGroup]="group"
             [group]="g"
             [config]="config"
             [selectedCount]="selectedCount"
-             />
+            (check)="onIssueCheck($event)"
+            (addTask)="onAddTask($event)"
+            (issueDrop)="onIssueDrop($event)"
+            (openIssue)="onOpenIssue($event)"
+          />
+        </ng-template>
+        @for (g of groupsFixed; track g.uid) {
+          <ng-container *ngTemplateOutlet="child; context: { $implicit: g }" />
         }
+        <div class="renwu-board-group__groups-container">
+          <div
+            class="renwu-board-group__groups renwu-board-group__groups-{{
+              group.config.view.id
+            }}"
+          >
+            @for (g of groupsNotFixed; track g.uid) {
+              <ng-container
+                *ngTemplateOutlet="child; context: { $implicit: g }"
+              />
+            }
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
-}
+    } @else {
+      @if (group.groups.length === 0 && config && config.view) {
+        <div
+          class="renwu-board-group__issues-container renwu-board-group__issues-container-{{
+            config.type.id
+          }}"
+          [class.renwu-board-group__issues-container--drop-target]="
+            dropTargetActive
+          "
+          (dragenter)="onDragEnter($event)"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop(group, $event)"
+        >
+          @if (!collapsed || groupOnly) {
+            <div
+              class="renwu-board-group__issues renwu-board-group__issues-{{
+                config.view.id
+              }}"
+            >
+              @for (
+                issue of group.items
+                  | renwuSortList: { sort: { field: 'key', direction: 'up' } };
+                track issue.id
+              ) {
+                <a
+                  class="renwu-board-group__issue"
+                  draggable="true"
+                  [class.renwu-board-group__issue--selected]="
+                    isIssueSelected(issue)
+                  "
+                  (dragstart)="onIssueDragStart(issue, $event)"
+                  (dragend)="onIssueDragEnd($event)"
+                  (click)="onIssueOpen(issue, $event)"
+                >
+                  <button
+                    [attr.aria-label]="
+                      ('boards.selectGroup' | transloco) + ' ' + issue.key
+                    "
+                    [attr.aria-pressed]="isIssueSelected(issue)"
+                    class="renwu-board-group__issue-select"
+                    type="button"
+                    [class.renwu-board-group__issue-select--active]="
+                      isIssueSelected(issue)
+                    "
+                    (click)="onIssueSelect(issue, $event)"
+                  >
+                    &#10003;
+                  </button>
+                  @if (isCardLayoutView(config.view.id)) {
+                    <renwu-boards-card
+                      [issue]="issue"
+                      [type]="config.type.id"
+                      [density]="config.density.id"
+                      [colorMode]="config.colorMode.id"
+                      [groups]="config.groups"
+                      [showLogs]="config.showLogs"
+                    />
+                  }
+                </a>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+  }
 }

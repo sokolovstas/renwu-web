@@ -19,12 +19,15 @@ import {
   IssueStatusComponent,
   IssueTypeComponent,
 } from '@renwu/core';
+import { BoardGroupConfig } from '../board.model';
+import { RwDurationToStringPipe } from '@renwu/components';
 import { ITaskCard, RW_BOARD_SETTINGS } from '../board.settings';
 
 @Component({
   selector: 'renwu-boards-card',
   standalone: true,
   imports: [
+    RwDurationToStringPipe,
     IssueAssigneesComponent,
     IssueCardComponent,
     IssuePriorityComponent,
@@ -47,6 +50,23 @@ export class CardComponent implements ITaskCard, AfterViewInit, OnChanges {
 
   @Input()
   colorMode = 'status';
+
+  @Input() showLogs = false;
+  @Input() groups: BoardGroupConfig[] = [];
+
+  grouped(field: string): boolean {
+    return this.groups.some(
+      (group) => group.field.id === field && !group.groupOnly,
+    );
+  }
+
+  get logged(): number {
+    return (
+      this.issue.time_logs?.reduce((sum, log) => sum + log.value, 0) ??
+      this.issue.time_logged ??
+      0
+    );
+  }
 
   private settings = inject(RW_BOARD_SETTINGS);
   private viewContainerRef = inject(ViewContainerRef);
@@ -109,7 +129,8 @@ export class CardComponent implements ITaskCard, AfterViewInit, OnChanges {
       return;
     }
     const component =
-      this.settings.components[this.type] ?? this.settings.components['default'];
+      this.settings.components[this.type] ??
+      this.settings.components['default'];
     if (!component) {
       this.viewContainerRef.clear();
       this.cardRef = undefined;
