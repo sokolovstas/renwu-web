@@ -34,6 +34,14 @@ describe('RwButtonComponent', () => {
     expect(clicked).toHaveBeenCalledTimes(1);
   });
 
+  it('aligns projected labels on request and centers them by default', () => {
+    const button = fixture.nativeElement.querySelector('.button');
+    expect(button.classList.contains('align-start')).toBe(false);
+    fixture.componentRef.setInput('align', 'start');
+    fixture.detectChanges();
+    expect(button.classList.contains('align-start')).toBe(true);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

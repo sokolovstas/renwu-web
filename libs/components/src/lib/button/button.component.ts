@@ -42,6 +42,9 @@ export class RwButtonComponent {
   typeButton: RwButtonType = 'primary';
 
   @Input()
+  align: 'center' | 'start' = 'center';
+
+  @Input()
   iconClass: IconName;
 
   @Input()

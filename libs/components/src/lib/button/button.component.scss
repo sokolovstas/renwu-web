@@ -88,6 +88,16 @@
   outline: none;
   transition: background-color 0.1s ease-in-out;
 
+  &.align-start {
+    width: 100%;
+    justify-content: flex-start;
+    > span {
+      min-width: 0;
+      flex: 1;
+      text-align: start;
+    }
+  }
+
   &-primary {
     padding: $rw-control-default-padding + $component-focus-padding-bottom 1.2em;
     border-radius: $rw-button-primary-radius;
