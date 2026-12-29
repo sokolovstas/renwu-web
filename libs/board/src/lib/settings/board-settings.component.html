@@ -2,24 +2,26 @@
   <header>
     <div class="settings-title">
       <strong>{{ 'boards.editBoard' | transloco }}</strong>
-      <button
-        type="button"
+      <rw-button
+        typeButton="quiet"
+        [timeout]="0"
         class="close"
-        (click)="closed.emit()"
+        (clicked)="closed.emit()"
         [attr.aria-label]="'boards.settings.close' | transloco"
-      >
-        ×
-      </button>
+        iconSize="normal"
+        iconClass="close"
+      />
     </div>
     <nav>
       @for (item of tabs; track item) {
-        <button
-          type="button"
+        <rw-button
+          typeButton="quiet"
+          [timeout]="0"
           [attr.aria-pressed]="tab === item"
-          (click)="tab = item"
+          (clicked)="tab = item"
+          [selected]="tab === item"
+          >{{ 'boards.settings.' + item | transloco }}</rw-button
         >
-          {{ 'boards.settings.' + item | transloco }}
-        </button>
       }
     </nav>
   </header>
@@ -61,9 +63,15 @@
           groupsConfig.groups.length === 2 &&
           groupsConfig.groups[0].view.id !== groupsConfig.groups[1].view.id
         ) {
-          <button type="button" class="swap" (click)="swapAxes()">
-            ⇄ {{ 'boards.settings.swap' | transloco }}
-          </button>
+          <rw-button
+            typeButton="link"
+            [timeout]="0"
+            class="swap"
+            (clicked)="swapAxes()"
+            iconSize="normal"
+            iconClass="keyboard_arrow_left_right"
+            >{{ 'boards.settings.swap' | transloco }}</rw-button
+          >
         }
         @for (
           group of groupsConfig.groups;
@@ -77,29 +85,32 @@
                 {{ groupIndex + 1 }}</strong
               >
               @if (!viewOnly) {
-                <button
-                  type="button"
+                <rw-button
+                  typeButton="quiet"
+                  [timeout]="0"
                   [disabled]="$first"
                   [attr.aria-label]="'boards.settings.moveUp' | transloco"
-                  (click)="moveGroup(groupIndex, -1)"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
+                  (clicked)="moveGroup(groupIndex, -1)"
+                  iconSize="normal"
+                  iconClass="keyboard_arrow_up"
+                />
+                <rw-button
+                  typeButton="quiet"
+                  [timeout]="0"
                   [disabled]="$last"
                   [attr.aria-label]="'boards.settings.moveDown' | transloco"
-                  (click)="moveGroup(groupIndex, 1)"
-                >
-                  ↓
-                </button>
-                <button
-                  type="button"
+                  (clicked)="moveGroup(groupIndex, 1)"
+                  iconSize="normal"
+                  iconClass="keyboard_arrow_down"
+                />
+                <rw-button
+                  typeButton="quiet"
+                  [timeout]="0"
                   [attr.aria-label]="'boards.settings.removeGroup' | transloco"
-                  (click)="removeGroup(group)"
-                >
-                  ×
-                </button>
+                  (clicked)="removeGroup(group)"
+                  iconSize="normal"
+                  iconClass="close"
+                />
               }
             </div>
             <div class="renwu-board-settings__group-settings">
@@ -125,32 +136,16 @@
                   (changed)="onGroupViewChanged(group, $event)"
                 />
               </div>
-              <label class="header-field">
+              <div class="header-field">
                 <span>{{ 'boards.settings.header' | transloco }}</span>
-                <select
+                <rw-select
+                  modelName="BoardHeader"
+                  [attr.aria-label]="'boards.settings.header' | transloco"
                   [(ngModel)]="group.headerRenderer"
                   (ngModelChange)="updateGroupingNext()"
                   [disabled]="viewOnly"
-                >
-                  @for (key of builtins; track key) {
-                    <option [value]="key">
-                      {{ 'boards.settings.renderers.' + key | transloco }}
-                    </option>
-                  }
-                  @for (renderer of headers; track renderer[0]) {
-                    <option [value]="renderer[0]">
-                      {{ renderer[1].label }}
-                    </option>
-                  }
-                  @if (!knownHeaders.has(group.headerRenderer)) {
-                    <option [value]="group.headerRenderer" disabled>
-                      {{ group.headerRenderer }} ({{
-                        'boards.settings.renderers.auto' | transloco
-                      }})
-                    </option>
-                  }
-                </select>
-              </label>
+                />
+              </div>
               <div
                 class="renwu-board-settings__group-field renwu-board-settings__group-field--auto"
               >
@@ -266,10 +261,10 @@
                         <span>{{
                           'boards.settings.wipLimit' | transloco
                         }}</span>
-                        <input
+                        <rw-text-input
                           class="renwu-board-settings__number-input"
                           type="number"
-                          min="0"
+                          [min]="0"
                           [(ngModel)]="column.wipLimit"
                           [disabled]="viewOnly"
                           (ngModelChange)="updateGroupingNext()"
@@ -321,13 +316,15 @@
           </section>
         }
         @if (!viewOnly) {
-          <button
-            type="button"
+          <rw-button
+            typeButton="secondary"
+            [timeout]="0"
             class="renwu-board-settings__new-group"
-            (click)="addGroup()"
+            (clicked)="addGroup()"
+            iconSize="normal"
+            iconClass="add"
+            >{{ 'boards.settings.addGroup' | transloco }}</rw-button
           >
-            + {{ 'boards.settings.addGroup' | transloco }}
-          </button>
         }
       }
       @case ('cards') {
@@ -417,12 +414,16 @@
   </div>
   @if (haveChanges && !viewOnly) {
     <footer>
-      <button type="button" (click)="discard()">
-        {{ 'boards.settings.discard' | transloco }}
-      </button>
-      <button class="save" type="button" (click)="save()">
-        {{ 'boards.settings.save' | transloco }}
-      </button>
+      <rw-button typeButton="quiet" [timeout]="0" (clicked)="discard()">{{
+        'boards.settings.discard' | transloco
+      }}</rw-button>
+      <rw-button
+        typeButton="primary"
+        [timeout]="0"
+        class="save"
+        (clicked)="save()"
+        >{{ 'boards.settings.save' | transloco }}</rw-button
+      >
     </footer>
   }
 }

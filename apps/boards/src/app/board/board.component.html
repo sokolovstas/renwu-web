@@ -8,32 +8,31 @@
         {{ taskCount$ | async }} {{ 'boards.statusTaskCount' | transloco }}
       </span>
       @if (selectedIssues().length) {
-        <button class="selection" type="button" (click)="clearSelection()">
-          {{ selectedIssues().length }}
-          {{ 'boards.selectedTaskCount' | transloco }} ×
-        </button>
-      }
-      <button
-        type="button"
-        class="edit"
-        [attr.aria-expanded]="showSettings()"
-        (click)="toggleSettings()"
-      >
-        <svg
-          viewBox="0 0 20 20"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-          aria-hidden="true"
+        <rw-button
+          class="selection"
+          typeButton="quiet"
+          [selected]="true"
+          iconClass="close"
+          iconSize="small"
+          (clicked)="clearSelection()"
         >
-          <path d="M2 6h3m5 0h8M2 14h8m5 0h3" />
-          <circle cx="7.5" cy="6" r="2.4" />
-          <circle cx="12.5" cy="14" r="2.4" />
-        </svg>
+          {{ selectedIssues().length }}
+          {{ 'boards.selectedTaskCount' | transloco }}
+        </rw-button>
+      }
+      <rw-button
+        typeButton="quiet"
+        class="edit"
+        iconClass="tune"
+        iconSize="normal"
+        [selected]="showSettings()"
+        borderColor="var(--gray-300)"
+        [attr.aria-expanded]="showSettings()"
+        [timeout]="0"
+        (clicked)="toggleSettings()"
+      >
         {{ 'boards.editBoard' | transloco }}
-      </button>
+      </rw-button>
     </div>
     <div class="search-row">
       <renwu-query-builder
@@ -56,29 +55,32 @@
         />
 
         @if (overrides?.view || overrides?.type) {
-          <button
-            type="button"
+          <rw-button
+            typeButton="quiet"
             class="reset"
-            [title]="'boards.resetDisplay' | transloco"
+            padding="4px"
+            iconSize="normal"
+            iconClass="history"
+            [rwTooltip]="'boards.resetDisplay' | transloco"
             [attr.aria-label]="'boards.resetDisplay' | transloco"
-            (click)="resetDisplayOverride()"
-          >
-            ↺
-          </button>
+            (clicked)="resetDisplayOverride()"
+          />
         }
       </div>
     </div>
     <div class="quick-filters">
       @for (filter of filters; track filter) {
         @let value = filterQuery(filter);
-        <button
-          type="button"
+        <rw-button
+          typeButton="quiet"
+          [timeout]="0"
+          [selected]="!!value && query === value"
           [disabled]="!value"
           [attr.aria-pressed]="!!value && query === value"
-          (click)="updateQuery(value)"
+          (clicked)="updateQuery(value)"
         >
           {{ 'boards.quickFilters.' + filter | transloco }}
-        </button>
+        </rw-button>
       }
     </div>
   </header>

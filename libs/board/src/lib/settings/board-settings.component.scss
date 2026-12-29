@@ -30,37 +30,9 @@ footer,
   justify-content: space-between;
   margin-bottom: 8px;
 }
-button {
-  border: 0;
-  color: inherit;
-  font: inherit;
-  background: transparent;
-  cursor: pointer;
-  padding: 6px 10px;
-  border-radius: 6px;
-}
-button:hover:not(:disabled) {
-  background: var(--gray-200);
-}
-button:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-nav button {
+nav rw-button {
   flex: 1;
-  padding: 10px 2px;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-}
-nav button[aria-pressed='true'] {
-  border-color: var(--accent-color);
-  color: var(--accent-color);
-  font-weight: 600;
-}
-.close,
-.level button {
-  font-size: 18px;
-  line-height: 1;
+  min-width: 0;
 }
 .level {
   width: 100%;
@@ -76,15 +48,6 @@ footer {
   justify-content: flex-end;
   border-top: 1px solid var(--gray-200);
   gap: 10px;
-}
-footer .save {
-  background: var(--accent-color);
-  color: #fff;
-  padding: 8px 18px;
-}
-footer .save:hover:not(:disabled) {
-  background: var(--accent-color);
-  filter: brightness(1.1);
 }
 .renwu-board-settings__wrapper {
   display: flex;
@@ -106,15 +69,9 @@ footer .save:hover:not(:disabled) {
   gap: 8px;
   align-items: center;
   flex: 1 1 100%;
-  select {
+  rw-select {
     min-width: 0;
     flex: 1;
-    background: var(--white);
-    color: inherit;
-    border: 1px solid var(--gray-300);
-    border-radius: 6px;
-    padding: 6px 8px;
-    font: inherit;
   }
 }
 .renwu-board-settings__form-title {
@@ -191,20 +148,6 @@ footer .save:hover:not(:disabled) {
   flex: 1 1 260px;
 }
 
-.renwu-board-settings__new-group {
-  display: flex;
-  justify-content: center;
-  padding: 10px;
-  border: 1px dashed var(--gray-400);
-  color: var(--accent-color);
-  cursor: pointer;
-  border-radius: 6px;
-}
-
-.renwu-board-settings__new-group:hover {
-  background-color: var(--gray-300);
-}
-
 .renwu-board-settings__checkbox-value {
   margin-left: 10px;
 }
@@ -250,10 +193,5 @@ footer .save:hover:not(:disabled) {
 }
 
 .renwu-board-settings__number-input {
-  width: 70px;
-  padding: 4px 6px;
-  border: 1px solid var(--gray-400);
-  border-radius: 4px;
-  background-color: var(--gray-100);
-  color: var(--black);
+  width: 80px;
 }

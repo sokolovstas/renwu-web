@@ -2,6 +2,8 @@ import { AsyncPipe } from '@angular/common';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   ISelectItem,
+  RwButtonComponent,
+  RwTooltipDirective,
   RwSelectComponent,
   SelectModelBase,
 } from '@renwu/components';
@@ -87,6 +89,8 @@ type IssueBoardUi = Issue & { __is_selected?: boolean };
     AsyncPipe,
     QueryBuilderComponent,
     RwSelectComponent,
+    RwButtonComponent,
+    RwTooltipDirective,
     TranslocoPipe,
   ],
   templateUrl: './board.component.html',

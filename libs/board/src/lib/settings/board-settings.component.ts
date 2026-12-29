@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   ISelectItem,
+  RW_SELECT_MODELS,
   RwAlertService,
   RwButtonComponent,
   RwCheckboxComponent,
@@ -25,12 +26,13 @@ import {
   BoardSettings,
   BoardStatusColumnConfig,
 } from '../board.model';
-import { RW_BOARD_SETTINGS } from '../board.settings';
+import { boardSelectModels } from './board-select-models';
 import { RwBoardService } from '../board.service';
 import { RwGroupService } from '../group/group.service';
 
 @Component({
   selector: 'renwu-board-settings',
+  providers: [{ provide: RW_SELECT_MODELS, useFactory: boardSelectModels }],
   standalone: true,
   imports: [
     FormsModule,
@@ -62,15 +64,6 @@ export class BoardSettingsComponent {
   @Output() readonly closed = new EventEmitter<void>();
   readonly tabs = ['general', 'grouping', 'cards'] as const;
   tab: (typeof this.tabs)[number] = 'grouping';
-  readonly builtins = ['auto', 'plain', 'estimate'];
-  readonly headers = Object.entries(
-    inject(RW_BOARD_SETTINGS).headers ?? {},
-  ).filter(([key]) => !this.builtins.includes(key));
-  readonly knownHeaders = new Set([
-    ...this.builtins,
-    ...this.headers.map(([key]) => key),
-  ]);
-
   @Input()
   set groupsConfig(value: BoardGroupsConfig) {
     if (!value) {
