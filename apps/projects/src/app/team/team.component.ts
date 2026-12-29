@@ -1,5 +1,10 @@
 import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RwPageComponent } from '@renwu/app-ui';
@@ -40,6 +45,8 @@ import { ProjectService } from '../project.service';
 export class TeamComponent {
   private projectService = inject(ProjectService);
   private userService = inject(RwUserService);
+
+  readonly activeTab = signal<'members' | 'allocations'>('members');
 
   currentProject = this.projectService.currentProject;
   internalTeam = this.currentProject.pipe(

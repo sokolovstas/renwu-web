@@ -1,5 +1,6 @@
 {
-  "participation": "Project allocation",
+  "members": "Members",
+  "participation": "Allocations",
   "planned": "Plan",
   "logged": "Actual",
   "weekly-plan": "Weekly share configured for Workbot. A dash means no explicit allocation or auto-assignment is off.",

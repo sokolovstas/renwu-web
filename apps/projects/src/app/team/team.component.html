@@ -2,134 +2,197 @@
   title="{{ 'projects.team' | transloco }}"
   [breadcrumbs]="[
     { title: 'projects.projects' | transloco, url: '../../' },
-    { title: (currentProject | async).key, url: '../' }
+    { title: (currentProject | async).key, url: '../' },
   ]"
 >
-  <div class="text-lg">{{ 'projects.internal' | transloco }}</div>
-  @for (it of (internalTeam | async) ?? []; track it.user.id) {
-    <div class="member">
-      <button
-        type="button"
-        class="member-toggle"
-        [attr.aria-expanded]="planning.expanded()"
-        [attr.aria-controls]="'planning-' + it.user.id"
-        (click)="planning.toggle()"
+  <div
+    subtitle
+    class="team-tabs"
+    role="tablist"
+    [attr.aria-label]="'projects.team' | transloco"
+    (keydown.home)="
+      $event.preventDefault(); membersTab.click(); membersTab.focus()
+    "
+    (keydown.end)="
+      $event.preventDefault(); allocationsTab.click(); allocationsTab.focus()
+    "
+  >
+    <button
+      #membersTab
+      type="button"
+      role="tab"
+      id="members-tab"
+      aria-controls="members-panel"
+      [attr.aria-selected]="activeTab() === 'members'"
+      [tabIndex]="activeTab() === 'members' ? 0 : -1"
+      (click)="activeTab.set('members')"
+      (keydown.arrowleft)="allocationsTab.click(); allocationsTab.focus()"
+      (keydown.arrowright)="allocationsTab.click(); allocationsTab.focus()"
+    >
+      {{ 'projects.members' | transloco }}
+    </button>
+    <button
+      #allocationsTab
+      type="button"
+      role="tab"
+      id="allocations-tab"
+      aria-controls="allocations-panel"
+      [attr.aria-selected]="activeTab() === 'allocations'"
+      [tabIndex]="activeTab() === 'allocations' ? 0 : -1"
+      (click)="activeTab.set('allocations')"
+      (keydown.arrowleft)="membersTab.click(); membersTab.focus()"
+      (keydown.arrowright)="membersTab.click(); membersTab.focus()"
+    >
+      {{ 'projects.participation' | transloco }}
+    </button>
+  </div>
+  <section
+    role="tabpanel"
+    id="members-panel"
+    aria-labelledby="members-tab"
+    [hidden]="activeTab() !== 'members'"
+  >
+    <div class="text-lg">{{ 'projects.internal' | transloco }}</div>
+    @for (it of (internalTeam | async) ?? []; track it.user.id) {
+      <div class="member">
+        <button
+          type="button"
+          class="member-toggle"
+          [attr.aria-expanded]="planning.expanded()"
+          [attr.aria-controls]="'planning-' + it.user.id"
+          (click)="planning.toggle()"
+        >
+          <renwu-avatar
+            size="36px"
+            [user]="it.user"
+            [showTooltip]="false"
+            aria-hidden="true"
+          />
+          <span>{{ it.user.full_name || it.user.username }}</span>
+          <span class="chevron" aria-hidden="true">{{
+            planning.expanded() ? '▴' : '▾'
+          }}</span>
+        </button>
+        <button
+          type="button"
+          class="remove"
+          (click)="confirmRemove(it.user)"
+          [attr.aria-label]="
+            ('core.capacity-remove' | transloco) +
+            ' ' +
+            (it.user.full_name || it.user.username)
+          "
+          [title]="'core.capacity-remove' | transloco"
+        >
+          ×
+        </button>
+        <renwu-team-planning
+          #planning
+          [attr.id]="'planning-' + it.user.id"
+          [userId]="it.user.id"
+          [projectId]="(currentProject | async).id"
+        />
+      </div>
+    }
+    <div class="flex flex-row">
+      <rw-select
+        [borderless]="true"
+        [model]="internalModelUser"
+        (changed)="addUserTo($event, 'internal')"
       >
-        <renwu-avatar size="36px" [user]="it.user" [showTooltip]="false" aria-hidden="true" />
-        <span>{{ it.user.full_name || it.user.username }}</span>
-        <span class="chevron" aria-hidden="true">{{ planning.expanded() ? '▴' : '▾' }}</span>
-      </button>
-      <button type="button" class="remove" (click)="confirmRemove(it.user)"
-        [attr.aria-label]="('core.capacity-remove' | transloco) + ' ' + (it.user.full_name || it.user.username)"
-        [title]="'core.capacity-remove' | transloco">×</button>
-      <renwu-team-planning
-        #planning
-        [attr.id]="'planning-' + it.user.id"
-        [userId]="it.user.id"
-        [projectId]="(currentProject | async).id"
-      />
+        <ng-template #selectedItemTemplate let-select="select">
+          <div class="summary-user-add-new">
+            <div class="value" (click)="select.switchPopup()">
+              <renwu-avatar [size]="'50px'" class="my-2" [newUser]="true" />
+            </div>
+          </div>
+        </ng-template>
+      </rw-select>
     </div>
-  }
-  <div class="flex flex-row">
-    <rw-select
-      [borderless]="true"
-      [model]="internalModelUser"
-      (changed)="addUserTo($event, 'internal')"
-    >
-      <ng-template #selectedItemTemplate let-select="select">
-        <div class="summary-user-add-new">
-          <div class="value" (click)="select.switchPopup()">
-            <renwu-avatar [size]="'50px'"
-              class="my-2"
-              [newUser]="true"
-             />
+    <div class="text-lg mt-8">{{ 'projects.external' | transloco }}</div>
+    <div class="flex flex-row">
+      @for (et of (externalTeam | async) ?? []; track et.user.id) {
+        <renwu-avatar
+          [size]="'50px'"
+          class="my-2 mr-2"
+          [user]="et.user"
+          (click)="removeUserFrom(et.user, 'external')"
+        />
+      }
+      <rw-select
+        [borderless]="true"
+        [model]="externalModelUser"
+        (changed)="addUserTo($event, 'external')"
+      >
+        <ng-template #selectedItemTemplate let-select="select">
+          <div class="summary-user-add-new">
+            <div class="value" (click)="select.switchPopup()">
+              <renwu-avatar [size]="'50px'" class="my-2" [newUser]="true" />
+            </div>
           </div>
-        </div>
-      </ng-template>
-    </rw-select>
-  </div>
-  @if (currentProject | async; as project) {
-    <renwu-projects-participation
-      [project]="project"
-      [members]="(internalTeam | async) ?? []"
-    />
-  }
-  <div class="text-lg mt-8">{{ 'projects.external' | transloco }}</div>
-  <div class="flex flex-row">
-    @for (et of (externalTeam | async) ?? []; track et.user.id) {
-      <renwu-avatar [size]="'50px'"
-        class="my-2 mr-2"
-        [user]="et.user"
-        (click)="removeUserFrom(et.user, 'external')"
-       />
+        </ng-template>
+      </rw-select>
+    </div>
+    <div class="text-lg mt-8">{{ 'projects.managers' | transloco }}</div>
+    <div class="flex flex-row">
+      @for (mg of (managers | async) ?? []; track mg.id) {
+        <renwu-avatar
+          [size]="'50px'"
+          class="my-2 mr-2"
+          [user]="mg"
+          (click)="removeUserFrom(mg, 'managers')"
+        />
+      }
+      <rw-select
+        [borderless]="true"
+        [model]="managerModelUser"
+        (changed)="addUserTo($event, 'managers')"
+      >
+        <ng-template #selectedItemTemplate let-select="select">
+          <div class="summary-user-add-new">
+            <div class="value" (click)="select.switchPopup()">
+              <renwu-avatar [size]="'50px'" class="my-2" [newUser]="true" />
+            </div>
+          </div>
+        </ng-template>
+      </rw-select>
+    </div>
+    <div class="text-lg mt-8">{{ 'projects.admin' | transloco }}</div>
+    <div class="flex flex-row">
+      @for (ad of (admins | async) ?? []; track ad.id) {
+        <renwu-avatar
+          [size]="'50px'"
+          class="my-2 mr-2"
+          [user]="ad"
+          (click)="removeUserFrom(ad, 'admins')"
+        />
+      }
+      <rw-select
+        [borderless]="true"
+        [model]="adminModelUser"
+        (changed)="addUserTo($event, 'admins')"
+      >
+        <ng-template #selectedItemTemplate let-select="select">
+          <div class="summary-user-add-new">
+            <div class="value" (click)="select.switchPopup()">
+              <renwu-avatar [size]="'50px'" class="my-2" [newUser]="true" />
+            </div>
+          </div>
+        </ng-template>
+      </rw-select>
+    </div>
+  </section>
+  <section
+    role="tabpanel"
+    id="allocations-panel"
+    aria-labelledby="allocations-tab"
+    [hidden]="activeTab() !== 'allocations'"
+  >
+    @if (currentProject | async; as project) {
+      <renwu-projects-participation
+        [project]="project"
+        [members]="(internalTeam | async) ?? []"
+      />
     }
-    <rw-select
-      [borderless]="true"
-      [model]="externalModelUser"
-      (changed)="addUserTo($event, 'external')"
-    >
-      <ng-template #selectedItemTemplate let-select="select">
-        <div class="summary-user-add-new">
-          <div class="value" (click)="select.switchPopup()">
-            <renwu-avatar [size]="'50px'"
-              class="my-2"
-              [newUser]="true"
-             />
-          </div>
-        </div>
-      </ng-template>
-    </rw-select>
-  </div>
-  <div class="text-lg mt-8">{{ 'projects.managers' | transloco }}</div>
-  <div class="flex flex-row">
-    @for (mg of (managers | async) ?? []; track mg.id) {
-      <renwu-avatar [size]="'50px'"
-        class="my-2 mr-2"
-        [user]="mg"
-        (click)="removeUserFrom(mg, 'managers')"
-       />
-    }
-    <rw-select
-      [borderless]="true"
-      [model]="managerModelUser"
-      (changed)="addUserTo($event, 'managers')"
-    >
-      <ng-template #selectedItemTemplate let-select="select">
-        <div class="summary-user-add-new">
-          <div class="value" (click)="select.switchPopup()">
-            <renwu-avatar [size]="'50px'"
-              class="my-2"
-              [newUser]="true"
-             />
-          </div>
-        </div>
-      </ng-template>
-    </rw-select>
-  </div>
-  <div class="text-lg mt-8">{{ 'projects.admin' | transloco }}</div>
-  <div class="flex flex-row">
-    @for (ad of (admins | async) ?? []; track ad.id) {
-      <renwu-avatar [size]="'50px'"
-        class="my-2 mr-2"
-        [user]="ad"
-        (click)="removeUserFrom(ad, 'admins')"
-       />
-    }
-    <rw-select
-      [borderless]="true"
-      [model]="adminModelUser"
-      (changed)="addUserTo($event, 'admins')"
-    >
-      <ng-template #selectedItemTemplate let-select="select">
-        <div class="summary-user-add-new">
-          <div class="value" (click)="select.switchPopup()">
-            <renwu-avatar [size]="'50px'"
-              class="my-2"
-              [newUser]="true"
-             />
-          </div>
-        </div>
-      </ng-template>
-    </rw-select>
-  </div>
+  </section>
 </renwu-page>

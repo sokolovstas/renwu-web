@@ -1,4 +1,5 @@
 {
+  "members": "projects.members",
   "participation": "projects.participation",
   "planned": "projects.planned",
   "logged": "projects.logged",
