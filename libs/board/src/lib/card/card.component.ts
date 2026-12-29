@@ -1,4 +1,3 @@
-import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -12,33 +11,33 @@ import {
   ViewContainerRef,
   inject,
 } from '@angular/core';
-import {
-  Issue,
-  IssueAssigneesComponent,
-  IssueCardComponent,
-  IssuePriorityComponent,
-  IssueStatusComponent,
-  IssueTypeComponent,
-} from '@renwu/core';
+import { Issue } from '@renwu/core';
+import { RwTaskBlockComponent } from '@renwu/app-ui';
 import { BoardGroupConfig } from '../board.model';
-import { RwDurationToStringPipe, WORKDAY_SECONDS } from '@renwu/components';
-import { Color } from '@renwu/utils';
 import { ITaskCard, RW_BOARD_SETTINGS } from '../board.settings';
 
 @Component({
   selector: 'renwu-boards-card',
   standalone: true,
-  imports: [
-    NgTemplateOutlet,
-    RwDurationToStringPipe,
-    IssueAssigneesComponent,
-    IssueCardComponent,
-    IssuePriorityComponent,
-    IssueStatusComponent,
-    IssueTypeComponent,
+  imports: [RwTaskBlockComponent],
+  styles: [
+    `
+      :host {
+        display: block;
+        min-width: 0;
+      }
+      :host(.as-popover) {
+        position: absolute;
+        width: min(320px, calc(100vw - 24px));
+        pointer-events: none;
+      }
+      :host(.as-popover) renwu-task-block.as-popover {
+        position: static;
+        width: 100%;
+      }
+    `,
   ],
   templateUrl: './card.component.html',
-  styleUrl: './card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardComponent implements ITaskCard, AfterViewInit, OnChanges {
@@ -56,22 +55,13 @@ export class CardComponent implements ITaskCard, AfterViewInit, OnChanges {
 
   @Input() showLogs = false;
   @Input() @HostBinding('class.as-popover') asPopover = false;
+
+  @HostBinding('class')
+  get hostClass(): string {
+    return `renwu-boards-card renwu-boards-card--${this.type || 'empty'} renwu-boards-card--${this.density}`;
+  }
   @Input() groups: BoardGroupConfig[] = [];
-
-  grouped(field: string): boolean {
-    return this.groups.some(
-      (group) => group.field.id === field && !group.groupOnly,
-    );
-  }
-
-  get logged(): number {
-    return (
-      this.issue.time_logs?.reduce((sum, log) => sum + log.value, 0) ??
-      this.issue.time_logged ??
-      0
-    );
-  }
-
+  groupedFields: string[] = [];
   private settings = inject(RW_BOARD_SETTINGS);
   private viewContainerRef = inject(ViewContainerRef);
   private cd = inject(ChangeDetectorRef);
@@ -80,44 +70,17 @@ export class CardComponent implements ITaskCard, AfterViewInit, OnChanges {
   private renderedType: string;
   hasCustomComponent = false;
 
-  @HostBinding('class')
-  get hostClass(): string {
-    return `renwu-boards-card renwu-boards-card--${this.type || 'empty'} renwu-boards-card--${this.density}`;
-  }
-
-  @HostBinding('style.--marker')
-  get color(): string {
-    if (this.colorMode === 'priority') {
-      return this.issue?.priority?.color || 'var(--gray-400)';
-    }
-    if (this.colorMode === 'type') {
-      return this.issue?.type?.color || 'var(--gray-400)';
-    }
-    return this.issue?.status?.color || 'var(--gray-400)';
-  }
-
-  readonly estimateLabelThreshold = 9 * WORKDAY_SECONDS;
-
-  get estimateTextColor(): string {
-    if (this.color.startsWith('var(')) return 'var(--black)';
-    return new Color(this.color).getLuminance() > 0.179 ? '#111' : '#fff';
-  }
-
-  get completion(): number {
-    const value = Number(this.issue?.completion ?? 0);
-    return Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
-  }
-
-  get isEmptyType(): boolean {
-    return !this.type;
-  }
-
   ngAfterViewInit(): void {
     this.initialized = true;
     this.renderCard();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['groups']) {
+      this.groupedFields = this.groups
+        .filter((g) => !g.groupOnly)
+        .map((g) => g.field.id);
+    }
     if (!this.initialized) {
       return;
     }

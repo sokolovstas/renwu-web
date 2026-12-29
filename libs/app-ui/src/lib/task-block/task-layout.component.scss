@@ -1,0 +1,106 @@
+// Children are projected so the caller retains its drag and selection handlers.
+renwu-task-layout {
+  display: flex;
+  gap: var(--issue-gap, 10px);
+  min-width: 0;
+  > a {
+    min-width: 0;
+    display: block;
+  }
+  &[data-view='cards-v'] {
+    flex-direction: column;
+  }
+  &[data-view='cards-h'] {
+    align-items: flex-start;
+    > a {
+      flex: 0 0 240px;
+    }
+  }
+  &[data-view='cards-hw'] {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    align-content: flex-start;
+    > a {
+      flex: 0 1 240px;
+      max-width: 100%;
+    }
+    &[data-type='bar-key'] > a {
+      flex: none;
+      width: max-content;
+    }
+  }
+  &[data-density='compact'] {
+    --issue-gap: 6px;
+  }
+  &[data-type='list'],
+  &[data-type='table'],
+  &[data-type='stripe'] {
+    --issue-gap: 5px;
+  }
+  &[data-type='bar-key'],
+  &[data-type='bar-color'],
+  &[data-type='bar-estimate'] {
+    --issue-gap: 4px;
+  }
+
+  &[data-type='bar-color'],
+  &[data-type='bar-estimate'] {
+    --swatch-size: 24px;
+    &[data-density='compact'] {
+      --swatch-size: 20px;
+    }
+    &[data-density='detailed'] {
+      --swatch-size: 30px;
+    }
+    > a {
+      flex: none;
+      width: var(--swatch-size);
+
+      border-radius: 5px;
+      &:hover {
+        filter: brightness(1.12);
+      }
+    }
+  }
+  &[data-type='bar-estimate'] > a {
+    // A large parent must not shrink every other task on the board.
+    width: calc(var(--issue-estimate-days) * 24px);
+    max-width: 100%;
+    container: estimate-bar / inline-size;
+  }
+  &[data-type='bar-estimate'][data-view='cards-hw'] > a {
+    // Each day spans one of ten slots, including its trailing gap.
+    // Reserve one slot for shorter tasks but keep their visible bar shorter.
+    --day: calc((100% + var(--issue-gap)) / 10);
+    width: calc(var(--day) * var(--issue-estimate-days) - var(--issue-gap));
+    margin-inline-end: max(
+      0px,
+      calc(var(--day) * (1 - var(--issue-estimate-days)))
+    );
+  }
+  &[data-type='table'][data-view='cards-v'] {
+    &:not(:empty) {
+      --table-radius: 0;
+      --table-border: 0;
+      gap: 0;
+      border-radius: 9px;
+      background: var(--white);
+      > a {
+        border-radius: 0;
+        overflow: hidden;
+        &:first-child {
+          border-radius: 9px 9px 0 0;
+        }
+        &:last-child {
+          border-radius: 0 0 9px 9px;
+        }
+        &:only-child {
+          border-radius: 9px;
+        }
+        + a {
+          border-top: 1px solid var(--gray-200);
+        }
+      }
+    }
+  }
+}

@@ -14,6 +14,7 @@ import {
   ViewEncapsulation,
   inject,
 } from '@angular/core';
+import { RwTaskLayoutComponent, estimateBarDays } from '@renwu/app-ui';
 import { NgTemplateOutlet } from '@angular/common';
 import { BoardHeaderComponent } from './board-header.component';
 import { BoardAxis, BoardGrid, buildGrid } from './board-grid';
@@ -22,15 +23,12 @@ import {
   RwButtonComponent,
   RwCheckboxComponent,
   RwTooltipDirective,
-  WORKDAY_SECONDS,
 } from '@renwu/components';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Issue, RwSettingsService } from '@renwu/core';
 import { BoardGroup, BoardGroupsConfig } from '../board.model';
 import { CardComponent } from '../card/card.component';
 import { SortListPipe } from '../sort-list/sort-list.pipe';
-
-const MIN_BAR_WORKDAYS = 0.5;
 
 type IssueBoardUi = Issue & { __is_selected?: boolean };
 
@@ -39,6 +37,7 @@ type IssueBoardUi = Issue & { __is_selected?: boolean };
   standalone: true,
   imports: [
     FormsModule,
+    RwTaskLayoutComponent,
     RwButtonComponent,
     RwCheckboxComponent,
     RwTooltipDirective,
@@ -128,13 +127,7 @@ export class BoardGroupComponent implements OnChanges {
     this.layoutColumns();
   }
 
-  // Display only. Tooltips and totals keep the actual issue estimate.
-  estimateBarDays(issue: Issue): number {
-    return Math.max(
-      MIN_BAR_WORKDAYS,
-      (issue.estimated_time || 0) / WORKDAY_SECONDS,
-    );
-  }
+  readonly estimateBarDays = estimateBarDays;
 
   ngOnChanges(changes: SimpleChanges) {
     if (!this.group || (!changes['config'] && !changes['group'])) return;

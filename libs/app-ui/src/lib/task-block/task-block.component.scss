@@ -2,21 +2,21 @@
   display: block;
   min-width: 0;
   color: var(--black);
-  container: board-card / inline-size;
+  container: task-block / inline-size;
   --muted: color-mix(in srgb, var(--black) 72%, var(--white));
   --row-padding: 8px;
   --bar-height: 29px;
   --title-lines: 2;
 }
-:host(.renwu-boards-card--empty) {
+:host(.rw-task-block--empty) {
   display: none;
 }
-:host(.renwu-boards-card--compact) {
+:host(.rw-task-block--compact) {
   --row-padding: 5px;
   --bar-height: 25px;
   --title-lines: 1;
 }
-:host(.renwu-boards-card--detailed) {
+:host(.rw-task-block--detailed) {
   --row-padding: 10px;
   --bar-height: 34px;
   --title-lines: 3;
@@ -187,10 +187,10 @@
   border: 1px solid color-mix(in srgb, var(--marker) 35%, var(--white));
 }
 // Key-only bars need intrinsic sizing in a wrapping row.
-:host(.renwu-boards-card--bar-key) {
+:host(.rw-task-block--bar-key) {
   container-type: normal;
 }
-:host-context(.renwu-board-group__issues-cards-hw) {
+:host-context(renwu-task-layout[data-view='cards-hw']) {
   .tinted {
     padding-left: 5px;
     .key {
@@ -230,7 +230,7 @@
     padding-right: 0;
   }
 }
-@container board-card (max-width: 265px) {
+@container task-block (max-width: 265px) {
   .rw-table .key,
   .rw-stripe .key {
     font:
@@ -242,12 +242,12 @@
     width: 21px;
   }
 }
-@container board-card (max-width: 235px) {
+@container task-block (max-width: 235px) {
   .completion .track {
     display: none;
   }
 }
-@container board-card (max-width: 210px) {
+@container task-block (max-width: 210px) {
   .rw-stripe {
     flex-direction: column;
     align-items: stretch;
@@ -257,7 +257,7 @@
     max-width: 100%;
   }
 }
-@container board-card (min-width: 520px) {
+@container task-block (min-width: 520px) {
   .rw-table {
     grid-template-columns: 118px minmax(0, 1fr) 34px auto 82px;
     grid-template-areas: 'key title symbols context progress';
@@ -326,9 +326,9 @@
 .rw-meta:not(:empty) {
   margin-top: 8px;
 }
-:host(.renwu-boards-card--compact) .rw-task {
+:host(.rw-task-block--compact) .rw-task {
   padding: 6px 9px;
 }
-:host(.renwu-boards-card--compact) .rw-title {
+:host(.rw-task-block--compact) .rw-title {
   font-size: 13px;
 }

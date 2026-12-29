@@ -1,0 +1,117 @@
+@if (type) {
+  <ng-template #symbols>
+    @if (!grouped('type') && issue.type?.symbol) {
+      <renwu-issue-type [value]="issue.type" [tooltipDisabled]="true" />
+    }
+    @if (!grouped('priority') && issue.priority?.symbol) {
+      <renwu-issue-priority [value]="issue.priority" [tooltipDisabled]="true" />
+    }
+  </ng-template>
+  <ng-template #context>
+    @if (!grouped('status') && issue.status) {
+      <span class="status" [style.--status]="issue.status.color">{{
+        issue.status.label
+      }}</span>
+    }
+    @if (!grouped('assignee')) {
+      <renwu-issue-assignees [issue]="issue" avatarSize="18px" />
+    }
+  </ng-template>
+  @switch (type) {
+    @case ('card') {
+      <article class="rw-task">
+        <div class="rw-id">
+          <renwu-issue-priority [value]="issue.priority" />
+          {{ issue.key }}
+          @if (issue.estimated_time) {
+            <span>{{
+              issue.estimated_time | rwDurationToString: 'workdays'
+            }}</span>
+          }
+        </div>
+        <div class="rw-title">{{ issue.title }}</div>
+        <div class="rw-meta">
+          @if (!grouped('status') && issue.status) {
+            <renwu-issue-status [value]="issue.status" [fontSizePx]="11" />
+          }
+          @if (!grouped('assignee')) {
+            <renwu-issue-assignees [issue]="issue" avatarSize="20px" />
+          }
+          @if (showLogs) {
+            <span>◷ {{ logged | rwDurationToString: 'hh:mm' }}</span>
+          }
+          @if (density === 'detailed') {
+            <renwu-issue-type [value]="issue.type" />
+            @for (label of issue.labels; track $index) {
+              <span>{{ label }}</span>
+            }
+            <span>{{ completion }}%</span>
+          }
+        </div>
+      </article>
+    }
+    @case ('list') {
+      <article class="rw-line rw-list">
+        <div class="summary">{{ issue.title }}</div>
+        <div class="details">
+          <span class="key">{{ issue.key }}</span>
+          <ng-container *ngTemplateOutlet="symbols" />
+          <ng-container *ngTemplateOutlet="context" />
+          @if (issue.estimated_time) {
+            <span class="duration">{{
+              issue.estimated_time | rwDurationToString: 'workdays'
+            }}</span>
+          }
+          @if (showLogs) {
+            <span>◷ {{ logged | rwDurationToString: 'hh:mm' }}</span>
+          }
+        </div>
+      </article>
+    }
+    @case ('table') {
+      <div class="rw-line rw-table">
+        <span class="key">{{ issue.key }}</span>
+        <span class="summary">{{ issue.title }}</span>
+        <div class="symbols"><ng-container *ngTemplateOutlet="symbols" /></div>
+        <div class="context"><ng-container *ngTemplateOutlet="context" /></div>
+        <span class="completion">
+          <span class="track"><i [style.width.%]="completion"></i></span>
+          {{ completion }}%
+        </span>
+      </div>
+    }
+    @case ('stripe') {
+      <div class="rw-line rw-stripe">
+        <span class="key">{{ issue.key }}</span>
+        <span class="summary">{{ issue.title }}</span>
+      </div>
+    }
+    @case ('bar-key') {
+      <div class="rw-line rw-bar tinted">
+        <span class="key">{{ issue.key }}</span>
+      </div>
+    }
+    @case ('bar-color') {
+      <div
+        class="swatch"
+        role="img"
+        [attr.aria-label]="issue.key + ' ' + issue.title"
+      ></div>
+    }
+    @case ('bar-estimate') {
+      @let effort = issue.estimated_time | rwDurationToString: 'workdays';
+      <div
+        class="estimate"
+        role="img"
+        [attr.aria-label]="issue.key + ' ' + issue.title + ' ' + effort"
+      >
+        @if (issue.estimated_time > estimateLabelThreshold) {
+          <span [style.color]="estimateTextColor">{{ effort }}</span>
+        }
+      </div>
+    }
+    @default {
+      <renwu-issue-card [issue]="issue" [density]="density" />
+    }
+  }
+}

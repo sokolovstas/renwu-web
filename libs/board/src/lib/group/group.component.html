@@ -225,7 +225,10 @@
           (drop)="onDrop(group, $event)"
         >
           @if (!collapsed || groupOnly) {
-            <div
+            <renwu-task-layout
+              [type]="config.type.id"
+              [view]="config.view.id"
+              [density]="config.density.id"
               class="renwu-board-group__issues renwu-board-group__issues-{{
                 config.view.id
               }}"
@@ -285,7 +288,7 @@
                   }
                 </a>
               }
-            </div>
+            </renwu-task-layout>
           }
         </div>
       }
