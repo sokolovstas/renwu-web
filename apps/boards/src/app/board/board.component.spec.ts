@@ -5,6 +5,8 @@ import {
   BoardGroup,
   BoardGroupConfig,
   BoardGroupsConfig,
+  BoardSettings,
+  BoardStatusColumnConfig,
   RwBoardService,
   RwGroupService,
 } from '@renwu/board';
@@ -16,6 +18,7 @@ import {
   RwSearchService,
   RwUserService,
   RwWebsocketService,
+  Status,
 } from '@renwu/core';
 import { BehaviorSubject, of, Subject } from 'rxjs';
 import { BoardComponent } from './board.component';
@@ -117,6 +120,57 @@ describe('BoardComponent', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(BoardComponent);
+  });
+
+  it('loads column queries by level and reuses results for header changes', () => {
+    const board = fixture.componentInstance;
+    const config = new BoardGroupsConfig();
+    config.id = '1';
+    for (const id of ['review', 'ready']) {
+      const group = new BoardGroupConfig();
+      group.field = BoardSettings.groupFields.find(
+        (f) => f.id === 'status-buckets',
+      );
+      const column = new BoardStatusColumnConfig(id);
+      column.id = id;
+      column.query = 'status = ' + id;
+      group.statusColumns = [column];
+      config.groups.push(group);
+    }
+    const getBoardBuckets = jest.fn(({ columns }) =>
+      of({ issues: [], columns }),
+    );
+    TestBed.inject(RwDataService).getBoardBuckets = getBoardBuckets;
+    board.onSettingsUpdateGrouping(config);
+    const sub = board.rootGroup$.subscribe();
+    config.groups[1].headerRenderer = 'estimate';
+    board.onSettingsUpdateGrouping(config);
+    expect(getBoardBuckets).toHaveBeenCalledTimes(2);
+    const group = TestBed.inject(RwGroupService).group as jest.Mock;
+    const [, displayed, buckets] = group.mock.calls.at(-1);
+    expect(displayed.groups[1].headerRenderer).toBe('estimate');
+    expect(buckets.get(1).columns[0].id).toBe('review');
+    expect(buckets.get(2).columns[0].id).toBe('ready');
+    sub.unsubscribe();
+  });
+
+  it('selects a whole partially selected lane and writes both axes on drop', () => {
+    const board = fixture.componentInstance;
+    const group = new BoardGroup(new BoardGroupConfig());
+    group.items = [{ id: '1' }, { id: '2' }];
+    group.issue = { assignes_calc: [], status: { id: 'done' } as Status };
+    const issue = group.items[0];
+    board.onSelected({ group, issue });
+    board.onSelected({ group, issue, all: true });
+    expect(board.selectedIssues()).toHaveLength(2);
+    board.onIssueDropped({ issueId: '1', targetGroup: group });
+    const save = TestBed.inject(RwDataService).saveIssue;
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save).toHaveBeenCalledWith('2', {
+      assignes: [],
+      status: { id: 'done' },
+    });
+    expect(board.selectedIssues()).toHaveLength(0);
   });
 
   it('should create', () => {

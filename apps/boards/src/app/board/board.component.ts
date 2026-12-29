@@ -31,6 +31,7 @@ import {
   RwGroupService,
 } from '@renwu/board';
 import {
+  BoardBucketColumnRequest,
   BoardBucketsResponse,
   Issue,
   ListOptions,
@@ -56,6 +57,24 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+
+type BucketLevel = { depth: number; columns: BoardBucketColumnRequest[] };
+
+function bucketLevels(config: BoardGroupsConfig): BucketLevel[] {
+  return config.groups.flatMap((group, depth) =>
+    group.field.id === 'status-buckets' && group.statusColumns.length
+      ? [
+          {
+            depth,
+            columns: group.statusColumns.map(({ id, query }) => ({
+              id,
+              query: query || '',
+            })),
+          },
+        ]
+      : [],
+  );
+}
 
 /** Board UI selection flag (legacy pattern; not persisted on the server). */
 type IssueBoardUi = Issue & { __is_selected?: boolean };
@@ -102,7 +121,13 @@ export class BoardComponent {
   );
 
   readonly board$ = this.routeBoardId$.pipe(
+    tap(() => {
+      this.showSettings.set(false);
+      this.previewBoard$.next(null);
+      this.resetDisplayOverride();
+    }),
     switchMap((id) => this.boardService.getBoard(id)),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   /** Live config while board settings are edited; otherwise null. */
@@ -125,8 +150,15 @@ export class BoardComponent {
   );
 
   readonly listOptions$ = merge(
-    this.searchService.listOptions,
-    this.refreshTasks$.pipe(map(() => this.searchService.listOptions.getValue())),
+    this.searchService.listOptions.pipe(
+      map(({ queryString, hash }) => ({ queryString, hash })),
+      distinctUntilChanged(
+        (a, b) => a.queryString === b.queryString && a.hash === b.hash,
+      ),
+    ),
+    this.refreshTasks$.pipe(
+      map(() => this.searchService.listOptions.getValue()),
+    ),
   );
 
   readonly effectiveBoard$ = combineLatest([
@@ -141,11 +173,23 @@ export class BoardComponent {
       return config;
     }),
     tap((config) => this.syncStatusBarModels(config)),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly boardData$ = combineLatest([this.effectiveBoard$, this.listOptions$]).pipe(
-    switchMap(([config, options]) => this.loadBoardData(config, options)),
-    tap(() => this.selectedIssues.set([])),
+  // Only changes to column predicates, the search or the board itself require a new request.
+  readonly boardData$ = combineLatest([
+    this.effectiveBoard$.pipe(
+      map((config) => ({ id: config.id, levels: bucketLevels(config) })),
+      distinctUntilChanged(
+        (a, b) =>
+          a.id === b.id &&
+          JSON.stringify(a.levels) === JSON.stringify(b.levels),
+      ),
+    ),
+    this.listOptions$,
+  ]).pipe(
+    switchMap(([{ levels }, options]) => this.loadBoardData(levels, options)),
+    tap(() => this.clearSelection()),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
@@ -158,33 +202,25 @@ export class BoardComponent {
     this.boardData$,
     this.containerService.containers,
   ]).pipe(
-    tap(([data, containers]) => {
-      const issues = data.issues;
+    switchMap(([data, containers]) => {
       const cid =
-        issues.find((i) => i.container?.id)?.container?.id ??
+        data.issues.find((i) => i.container?.id)?.container?.id ??
         containers[0]?.id ??
         null;
       this.latestContainerId.set(cid);
+      return cid
+        ? this.groupService
+            .loadDictionaries(cid, data.issues)
+            .pipe(map(() => data))
+        : of(data);
     }),
-    switchMap(([data, containers]) => {
-      const issues = data.issues;
-      const config = data.config;
-      const cid =
-        issues.find((i) => i.container?.id)?.container?.id ??
-        containers[0]?.id ??
-        null;
-      if (!config) {
-        return of(null);
-      }
-      if (cid) {
-        return this.groupService.loadDictionaries(cid, issues).pipe(
-          switchMap(() =>
-            this.groupService.group(issues, config, data.buckets),
-          ),
-        );
-      }
-      return this.groupService.group(issues, config, data.buckets);
-    }),
+    switchMap((data) =>
+      this.effectiveBoard$.pipe(
+        switchMap((config) =>
+          this.groupService.group(data.issues, config, data.buckets),
+        ),
+      ),
+    ),
   );
 
   private readonly groupCmps = viewChildren(BoardGroupComponent);
@@ -219,51 +255,35 @@ export class BoardComponent {
       });
   }
 
-  private loadBoardData(config: BoardGroupsConfig, options: ListOptions) {
-    if (!config) {
-      return of({
-        config,
-        issues: [] as Issue[],
-        buckets: null as BoardBucketsResponse | null,
-      });
-    }
-
-    if (this.shouldUseBoardBuckets(config)) {
-      return this.dataService
-        .getBoardBuckets({
-          query: options.hash ? '' : options.queryString || 'closed="false"',
-          query_hash: options.hash || undefined,
-          columns: config.groups[0].statusColumns.map((column) => ({
-            id: column.id,
-            query: column.query || '',
-          })),
-          page_size: 99999,
-        })
-        .pipe(
-          map((buckets) => ({
-            config,
-            issues: buckets.issues ?? [],
-            buckets,
-          })),
-        );
-    }
-
-    return this.searchService
-      .search(options.queryString || 'closed="false"', '', options.hash)
-      .pipe(
-        map((tasks) => ({
-          config,
-          issues: tasks.issues ?? [],
-          buckets: null as BoardBucketsResponse | null,
+  private loadBoardData(
+    levels: BucketLevel[],
+    options: Pick<ListOptions, 'queryString' | 'hash'>,
+  ) {
+    const query = options.queryString || (options.hash ? '' : 'closed="false"');
+    if (levels.length) {
+      return forkJoin(
+        levels.map(({ depth, columns }) =>
+          this.dataService
+            .getBoardBuckets({
+              query,
+              query_hash: query ? undefined : options.hash,
+              columns,
+              page_size: 99999,
+            })
+            .pipe(map((response) => [depth, response] as const)),
+        ),
+      ).pipe(
+        map((results) => ({
+          issues: results[0][1].issues ?? [],
+          buckets: new Map<number, BoardBucketsResponse>(results),
         })),
       );
-  }
-
-  private shouldUseBoardBuckets(config: BoardGroupsConfig): boolean {
-    const firstGroup = config.groups?.[0];
-    return (
-      firstGroup?.field?.id === 'status-buckets' &&
-      Boolean(firstGroup.statusColumns?.length)
+    }
+    return this.searchService.search(query, '', options.hash).pipe(
+      map((tasks) => ({
+        issues: tasks.issues ?? [],
+        buckets: new Map<number, BoardBucketsResponse>(),
+      })),
     );
   }
 
@@ -297,18 +317,24 @@ export class BoardComponent {
     issue: IssueBoardUi;
     all?: boolean;
   }): void {
-    if (event.all) {
-      const group = event.group;
-      if (group) {
-        const initial = event.issue.__is_selected;
-        for (const issue of group.items) {
-          this.setSelection(issue as IssueBoardUi, !initial);
-        }
-      }
-    } else {
-      const issue = event.issue as IssueBoardUi;
-      this.setSelection(issue, !issue.__is_selected);
+    const issues: IssueBoardUi[] = event.all
+      ? event.group.items
+      : [event.issue];
+    const value = !issues.every((issue) => issue.__is_selected);
+    const selected = new Set(this.selectedIssues());
+    for (const issue of issues) {
+      issue.__is_selected = value;
+      if (value) selected.add(issue);
+      else selected.delete(issue);
     }
+    this.selectedIssues.set([...selected]);
+    this.markGroupTreeForCheck();
+  }
+
+  clearSelection(): void {
+    if (!this.selectedIssues().length) return;
+    for (const issue of this.selectedIssues()) issue.__is_selected = false;
+    this.selectedIssues.set([]);
     this.markGroupTreeForCheck();
   }
 
@@ -342,7 +368,9 @@ export class BoardComponent {
     if (filter === 'my') {
       const username = this.userService.getUsername();
       this.updateQuery(
-        username ? `closed="false" and assignee="${username}"` : 'closed="false"',
+        username
+          ? `closed="false" and assignee="${username}"`
+          : 'closed="false"',
       );
       return;
     }
@@ -383,7 +411,9 @@ export class BoardComponent {
   onIssueDropped(event: { issueId: string; targetGroup: BoardGroup }): void {
     const patch = this.getIssuePatchFromGroup(event.targetGroup);
     const selected = this.selectedIssues();
-    const draggedSelected = selected.some((issue) => issue.id === event.issueId);
+    const draggedSelected = selected.some(
+      (issue) => issue.id === event.issueId,
+    );
     const ids =
       draggedSelected && selected.length > 0
         ? new Set(selected.map((issue) => issue.id).filter((id) => !!id))
@@ -395,20 +425,9 @@ export class BoardComponent {
       return;
     }
     forkJoin(requests).subscribe(() => {
-      this.selectedIssues.set([]);
+      this.clearSelection();
       this.refreshTasks$.next();
     });
-  }
-
-  private setSelection(issue: IssueBoardUi, value: boolean): void {
-    issue.__is_selected = value;
-    this.selectedIssues.update((selected) => {
-      if (value) {
-        return selected.includes(issue) ? selected : [...selected, issue];
-      }
-      return selected.filter((i) => i !== issue);
-    });
-    this.cd.markForCheck();
   }
 
   private markGroupTreeForCheck(): void {
@@ -455,6 +474,10 @@ export class BoardComponent {
       patch.milestones[0].id === 'null'
     ) {
       patch.milestones = [];
+    }
+    if (patch.assignes_calc) {
+      patch.assignes = patch.assignes_calc;
+      delete patch.assignes_calc;
     }
     return patch;
   }
