@@ -9,6 +9,7 @@ const noop = (): void => {
 
 @Component({
   selector: 'rw-checkbox',
+  host: { role: 'checkbox', '[attr.aria-checked]': '!!value' },
   standalone: true,
   imports: [RwIconComponent],
   templateUrl: './checkbox.component.html',
@@ -39,6 +40,10 @@ export class RwCheckboxComponent implements ControlValueAccessor {
   value: boolean;
 
   @Input()
+  @HostBinding('class.compact')
+  compact = false;
+
+  @Input()
   label: string;
 
   @Input()
@@ -51,6 +56,7 @@ export class RwCheckboxComponent implements ControlValueAccessor {
   @HostListener('keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
       this.onClickCheckbox(event);
     }
   }

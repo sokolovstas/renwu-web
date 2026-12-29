@@ -18,6 +18,16 @@ describe('RwCheckboxComponent', () => {
     fixture.detectChanges();
   });
 
+  it('keeps compact checkboxes accessible when toggled with Space', () => {
+    fixture.componentRef.setInput('compact', true);
+    fixture.detectChanges();
+    const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    fixture.nativeElement.dispatchEvent(event);
+    fixture.detectChanges();
+    expect(event.defaultPrevented).toBe(true);
+    expect(fixture.nativeElement.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

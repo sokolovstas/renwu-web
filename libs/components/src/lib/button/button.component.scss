@@ -257,3 +257,45 @@
 :host.link {
   display: inline-block;
 }
+
+// Compact toolbar and disclosure actions, including projected labels.
+:host(.quiet) {
+  min-width: 0;
+  font-weight: inherit;
+  border-radius: 7px;
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: -2px;
+  }
+  .button-quiet {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 28px;
+    gap: 6px;
+    padding: 5px 9px;
+    line-height: 1.35;
+    border-radius: inherit;
+    border: 1px solid transparent;
+    &:not(.disabled):hover {
+      background: var(--gray-100);
+      color: var(--accent-color);
+    }
+    &.button-tab-selected {
+      background: color-mix(in srgb, var(--accent-color) 13%, transparent);
+      color: var(--accent-color);
+    }
+    &.disabled {
+      cursor: default;
+      opacity: 0.38;
+    }
+    > span {
+      min-width: 0;
+    }
+    > span:empty {
+      display: none;
+    }
+    > .icon {
+      flex: none;
+    }
+  }
+}

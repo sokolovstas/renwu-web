@@ -3,6 +3,7 @@ import { IconSize, RwIconComponent } from '../icon/icon.component';
 import { IconName } from '../icon/list';
 
 export type RwButtonType =
+  | 'quiet'
   | 'tab'
   | 'link'
   | 'type'
@@ -11,6 +12,7 @@ export type RwButtonType =
   | 'secondary';
 @Component({
   selector: 'rw-button',
+  host: { role: 'button', '[attr.aria-disabled]': '!!disabled || !!inProgress' },
   standalone: true,
   imports: [RwIconComponent],
   templateUrl: './button.component.html',
@@ -77,11 +79,9 @@ export class RwButtonComponent {
 
   @HostListener('keydown', ['$event'])
   onKeyDownListener(event: KeyboardEvent): void {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      if (!this.disabled) {
-        this.onClick();
-      }
+      this.onClickButton();
     }
   }
 
