@@ -7,6 +7,8 @@ export type DashboardWidgetCols = 1 | 2;
 export type DashboardWidgetDensity = 'compact' | 'normal' | 'detailed';
 export type DashboardWidgetGroupBy =
   | 'none'
+  | 'agenda'
+  | 'brief'
   | 'schedule'
   | 'day'
   | 'status'

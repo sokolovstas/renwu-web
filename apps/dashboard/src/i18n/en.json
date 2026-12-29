@@ -89,5 +89,15 @@
   "refresh": "Refresh milestones",
   "delete-dashboard": "Delete dashboard",
   "delete-warning": "Delete “{{title}}”? This cannot be undone. Tasks will be kept.",
-  "delete-error": "Could not delete the dashboard. Try again."
+  "delete-error": "Could not delete the dashboard. Try again.",
+  "group-agenda": "Week overview",
+  "group-brief": "First five",
+  "tomorrow": "Tomorrow",
+  "rest": "Rest of this week",
+  "open": "Open",
+  "active": "In progress",
+  "show-all": "Show all",
+  "collapse": "Show less",
+  "back-to-plan": "Back to the plan",
+  "no-plans": "Nothing planned"
 }

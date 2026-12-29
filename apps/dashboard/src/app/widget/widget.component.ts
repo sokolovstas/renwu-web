@@ -43,7 +43,12 @@ import {
   startWith,
   switchMap,
 } from 'rxjs';
-import { groupIssues } from '../dashboard-groups';
+import {
+  AgendaMetric,
+  DashboardIssueGroup,
+  groupIssues,
+  weekOverview,
+} from '../dashboard-groups';
 import { DashboardIssuesService } from '../dashboard-issues.service';
 import { preferredView } from '../dashboard.defaults';
 import { MilestonesComponent } from '../milestones/milestones.component';
@@ -124,12 +129,54 @@ export class DashboardWidgetComponent {
       ? issues.filter((issue) => !issue.have_childs)
       : issues;
   });
-  readonly groups = computed(() =>
-    groupIssues(this.issues(), this.widget().groupBy).map((group) => ({
-      ...group,
-      effort: group.issues.reduce((sum, i) => sum + (i.estimated_time || 0), 0),
-    })),
+  readonly metricKeys: AgendaMetric[] = [
+    'open',
+    'active',
+    'overdue',
+    'undated',
+  ];
+  readonly filter = signal<AgendaMetric | null>(null);
+  readonly expanded = signal<Record<string, boolean>>({});
+  readonly agenda = computed(() =>
+    this.widget().groupBy === 'agenda'
+      ? weekOverview(this.issues(), this.data.today())
+      : null,
   );
+  readonly groups = computed(() => {
+    const mode = this.widget().groupBy;
+    const agenda = this.agenda();
+    const filter = this.filter();
+    const groups: DashboardIssueGroup[] = agenda
+      ? filter
+        ? [{ id: filter, kind: 'all', issues: agenda.metrics[filter] }]
+        : agenda.groups
+      : groupIssues(this.issues(), mode, this.data.today());
+    return groups.map((group) => {
+      const expandable =
+        (mode === 'brief' || mode === 'agenda') && group.issues.length > 5;
+      return {
+        ...group,
+        expandable,
+        visible:
+          expandable && !this.expanded()[group.id]
+            ? group.issues.slice(0, 5)
+            : group.issues,
+        effort: group.issues.reduce(
+          (sum, i) => sum + (i.estimated_time || 0),
+          0,
+        ),
+      };
+    });
+  });
+
+  toggleGroup(id: string) {
+    this.expanded.update((state) => ({ ...state, [id]: !state[id] }));
+  }
+
+  toggleMetric(key: AgendaMetric) {
+    this.filter.update((current) => (current === key ? null : key));
+  }
+
   readonly groupedFields = computed(() => [this.widget().groupBy]);
 
   toggleSettings() {
@@ -142,6 +189,8 @@ export class DashboardWidgetComponent {
   apply() {
     const w = this.draft();
     if (!this.editable() || !w) return;
+    this.filter.set(null);
+    this.expanded.set({});
     this.changed.emit({ ...w, title: w.title.trim() });
     this.draft.set(null);
   }

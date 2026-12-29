@@ -25,6 +25,8 @@ export const DENSITIES: DashboardWidgetDensity[] = [
 ];
 export const GROUPS: DashboardWidgetGroupBy[] = [
   'none',
+  'agenda',
+  'brief',
   'schedule',
   'day',
   'status',

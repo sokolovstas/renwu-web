@@ -89,5 +89,15 @@
   "refresh": "dashboard.refresh",
   "delete-dashboard": "dashboard.delete-dashboard",
   "delete-warning": "dashboard.delete-warning",
-  "delete-error": "dashboard.delete-error"
+  "delete-error": "dashboard.delete-error",
+  "group-agenda": "dashboard.group-agenda",
+  "group-brief": "dashboard.group-brief",
+  "tomorrow": "dashboard.tomorrow",
+  "rest": "dashboard.rest",
+  "open": "dashboard.open",
+  "active": "dashboard.active",
+  "show-all": "dashboard.show-all",
+  "collapse": "dashboard.collapse",
+  "back-to-plan": "dashboard.back-to-plan",
+  "no-plans": "dashboard.no-plans"
 }

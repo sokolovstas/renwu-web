@@ -30,7 +30,7 @@
         [attr.aria-label]="'dashboard.refresh' | transloco"
         (clicked)="milestones()?.refresh()"
       />
-    } @else if (result() && !result().error) {
+    } @else if (result() && !result().error && !agenda()) {
       <span class="count">{{ issues().length }}</span>
     }
     @if (editable()) {
@@ -200,10 +200,38 @@
         'dashboard.retry' | transloco
       }}</rw-button>
     </div>
-  } @else if (!issues().length) {
+  } @else if (!issues().length && !agenda()) {
     <div class="placeholder">{{ 'dashboard.empty' | transloco }}</div>
   } @else {
-    <div class="groups">
+    @if (agenda(); as plan) {
+      <div class="metrics">
+        @for (key of metricKeys; track key) {
+          <rw-button
+            typeButton="quiet"
+            align="start"
+            padding="10px 12px"
+            [attr.data-kind]="key"
+            [attr.aria-pressed]="filter() === key"
+            [selected]="filter() === key"
+            (clicked)="toggleMetric(key)"
+          >
+            <span class="metric-label">{{
+              'dashboard.' + key | transloco
+            }}</span>
+            <strong>{{ plan.metrics[key].length }}</strong>
+          </rw-button>
+        }
+      </div>
+      @if (filter()) {
+        <rw-button
+          typeButton="quiet"
+          class="back"
+          (clicked)="filter.set(null)"
+          >{{ 'dashboard.back-to-plan' | transloco }}</rw-button
+        >
+      }
+    }
+    <div class="groups" [class.plan]="agenda() && !filter()">
       @for (group of groups(); track group.id) {
         <div class="group" [attr.data-kind]="group.kind">
           @if (group.kind !== 'all') {
@@ -217,6 +245,9 @@
                 }
               </span>
               <span class="qty">{{ group.issues.length }}</span>
+              @if (agenda() && group.date) {
+                <span class="date">{{ group.date | rwDate: 'd MMM' }}</span>
+              }
               @if (w.type === 'bar-estimate') {
                 <span class="effort">{{
                   group.effort | rwDurationToString: 'workdays'
@@ -224,46 +255,73 @@
               }
             </div>
           }
-          <renwu-task-layout
-            [type]="w.type"
-            [view]="w.view"
-            [density]="w.density"
-          >
-            @for (issue of group.issues; track issue.id || issue.key) {
-              <a
-                role="button"
-                tabindex="0"
-                [attr.aria-label]="issue.key + ' ' + issue.title"
-                (click)="issueClick.emit(issue)"
-                (keydown.enter)="issueClick.emit(issue)"
-                (keydown.space)="
-                  $event.preventDefault(); issueClick.emit(issue)
-                "
-                [style.--issue-estimate-days]="
-                  w.type === 'bar-estimate' ? days(issue) : null
-                "
-                rwTooltip
-                [tooltipType]="w.type !== 'card' ? previewCard : undefined"
-                [tooltipData]="{
-                  issue,
-                  type: 'card',
-                  asPopover: true,
-                  colorMode: w.colorMode,
-                  showLogs: w.showLogs,
-                }"
-                [tooltipTimeout]="220"
+          @if (!group.issues.length) {
+            <div class="empty-day">
+              {{
+                (filter() ? 'dashboard.empty' : 'dashboard.no-plans')
+                  | transloco
+              }}
+            </div>
+          } @else {
+            <renwu-task-layout
+              [type]="w.type"
+              [view]="w.view"
+              [density]="w.density"
+            >
+              @for (issue of group.visible; track issue.id || issue.key) {
+                <a
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="issue.key + ' ' + issue.title"
+                  (click)="issueClick.emit(issue)"
+                  (keydown.enter)="issueClick.emit(issue)"
+                  (keydown.space)="
+                    $event.preventDefault(); issueClick.emit(issue)
+                  "
+                  [style.--issue-estimate-days]="
+                    w.type === 'bar-estimate' ? days(issue) : null
+                  "
+                  rwTooltip
+                  [tooltipType]="w.type !== 'card' ? previewCard : undefined"
+                  [tooltipData]="{
+                    issue,
+                    type: 'card',
+                    asPopover: true,
+                    colorMode: w.colorMode,
+                    showLogs: w.showLogs,
+                  }"
+                  [tooltipTimeout]="220"
+                >
+                  <renwu-task-block
+                    [issue]="issue"
+                    [type]="w.type"
+                    [density]="w.density"
+                    [colorMode]="w.colorMode"
+                    [showLogs]="w.showLogs"
+                    [groupedFields]="groupedFields()"
+                  />
+                </a>
+              }
+            </renwu-task-layout>
+            @if (group.expandable) {
+              <rw-button
+                class="more"
+                typeButton="quiet"
+                [attr.aria-expanded]="!!expanded()[group.id]"
+                (clicked)="toggleGroup(group.id)"
               >
-                <renwu-task-block
-                  [issue]="issue"
-                  [type]="w.type"
-                  [density]="w.density"
-                  [colorMode]="w.colorMode"
-                  [showLogs]="w.showLogs"
-                  [groupedFields]="groupedFields()"
-                />
-              </a>
+                {{
+                  (expanded()[group.id]
+                    ? 'dashboard.collapse'
+                    : 'dashboard.show-all'
+                  ) | transloco
+                }}
+                @if (!expanded()[group.id]) {
+                  ({{ group.issues.length }})
+                }
+              </rw-button>
             }
-          </renwu-task-layout>
+          }
         </div>
       }
     </div>

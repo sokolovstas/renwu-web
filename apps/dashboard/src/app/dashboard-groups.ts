@@ -1,6 +1,8 @@
 import { DashboardWidgetGroupBy, Issue } from '@renwu/core';
 import { parseUtcLike } from '@renwu/utils';
 import {
+  addDays,
+  isSameDay,
   endOfDay,
   endOfWeek,
   format,
@@ -15,6 +17,8 @@ export type DashboardGroupKind =
   | 'all'
   | 'overdue'
   | 'today'
+  | 'tomorrow'
+  | 'rest'
   | 'week'
   | 'day'
   | 'undated';
@@ -146,18 +150,66 @@ function groupByField(
   return [...groups.values()].sort((a, b) => b.issues.length - a.issues.length);
 }
 
+export type AgendaMetric = 'open' | 'active' | 'overdue' | 'undated';
+
+export function weekOverview(issues: Issue[], now: Date) {
+  const tomorrow = addDays(now, 1);
+  const metrics: Record<AgendaMetric, Issue[]> = {
+    open: [],
+    active: [],
+    overdue: [],
+    undated: [],
+  };
+  const today: Issue[] = [];
+  const next: Issue[] = [];
+  const rest: Issue[] = [];
+  for (const issue of issues) {
+    if (issue.status?.closed || issue.status?.completed) continue;
+    metrics.open.push(issue);
+    if (issue.status?.in_progress) metrics.active.push(issue);
+    const { kind } = classifyIssueSchedule(issue, now);
+    if (kind === 'overdue' || kind === 'undated') metrics[kind].push(issue);
+    else if (kind === 'today') today.push(issue);
+    else {
+      const { start, end } = issueScheduleRange(issue);
+      // On Sunday tomorrow is already outside this calendar week.
+      if (isSameDay(start ?? end, tomorrow)) next.push(issue);
+      else if (kind === 'week') rest.push(issue);
+    }
+  }
+  today.sort(
+    (a, b) =>
+      Number(!!b.status?.in_progress) - Number(!!a.status?.in_progress) ||
+      (issueScheduleRange(a).end?.getTime() ?? Infinity) -
+        (issueScheduleRange(b).end?.getTime() ?? Infinity) ||
+      sortByStart(a, b),
+  );
+  const groups: DashboardIssueGroup[] = [
+    { id: 'today', kind: 'today', date: now, issues: today },
+    {
+      id: 'tomorrow',
+      kind: 'tomorrow',
+      date: tomorrow,
+      issues: next.sort(sortByStart),
+    },
+    { id: 'rest', kind: 'rest', issues: rest.sort(sortByStart) },
+  ];
+  return { metrics, groups };
+}
+
 export function groupIssues(
   issues: Issue[] | null | undefined,
   groupBy: DashboardWidgetGroupBy,
   now: Date = new Date(),
 ): DashboardIssueGroup[] {
   const list = issues || [];
+  if (groupBy === 'agenda') return weekOverview(list, now).groups;
   if (groupBy === 'status' || groupBy === 'assignee')
     return groupByField(list, groupBy);
   if (!list.length) {
     return [];
   }
-  if (groupBy === 'none') {
+  if (groupBy === 'none' || groupBy === 'brief') {
     return [{ id: 'all', kind: 'all', issues: list }];
   }
 

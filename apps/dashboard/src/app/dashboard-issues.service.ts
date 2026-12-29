@@ -1,3 +1,5 @@
+import { toSignal } from '@angular/core/rxjs-interop';
+import { startOfDay, isSameDay } from 'date-fns';
 import { Injectable, inject } from '@angular/core';
 import {
   DashboardWidget,
@@ -15,6 +17,9 @@ import {
   repeat,
   shareReplay,
   tap,
+  timer,
+  distinctUntilChanged,
+  throwIfEmpty,
 } from 'rxjs';
 import { MY_WORK_QUERY } from './dashboard.defaults';
 
@@ -22,6 +27,13 @@ import { MY_WORK_QUERY } from './dashboard.defaults';
 // projects so finishing a widget load doesn't unsubscribe its neighbours.
 @Injectable()
 export class DashboardIssuesService {
+  readonly today = toSignal(
+    timer(60000, 60000).pipe(
+      map(() => startOfDay(new Date())),
+      distinctUntilChanged((a, b) => isSameDay(a, b)),
+    ),
+    { initialValue: startOfDay(new Date()) },
+  );
   private search = inject(RwSearchService);
   private data = inject(RwDataService);
   private socket = inject(RwWebsocketService);
@@ -38,6 +50,7 @@ export class DashboardIssuesService {
         ? this.data.getUserTasks(source)
         : this.search.search(filter, '').pipe(map((result) => result.issues)),
     ).pipe(
+      throwIfEmpty(),
       map((issues) => issues || []),
       tap((issues) => {
         this.projects.set(

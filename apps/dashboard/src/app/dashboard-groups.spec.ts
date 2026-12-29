@@ -1,5 +1,9 @@
 import { Issue } from '@renwu/core';
-import { classifyIssueSchedule, groupIssues } from './dashboard-groups';
+import {
+  classifyIssueSchedule,
+  groupIssues,
+  weekOverview,
+} from './dashboard-groups';
 
 function issue(partial: Partial<Issue> & Pick<Issue, 'id' | 'title'>): Issue {
   return partial as Issue;
@@ -205,5 +209,56 @@ describe('dashboard breakdowns', () => {
     const groups = groupIssues([...list, {}], 'status');
     expect(groups.map((g) => g.issues.length)).toEqual([2, 1, 1]);
     expect(groups[0].color).toBe('#abc');
+  });
+});
+
+describe('Weekly agenda', () => {
+  const now = new Date(2026, 7, 20, 12);
+  const at = (day: number) => new Date(2026, 7, day, 12).toISOString();
+  it('uses the closest period once, prefers calculated dates and counts all open work', () => {
+    const { groups, metrics } = weekOverview(
+      [
+        { id: 'late', date_end: at(19) },
+        { id: 'span', date_start: at(19), date_end: at(23) },
+        { id: 'active', date_start: at(18), status: { in_progress: true } },
+        { id: 'next', date_start: at(20), date_start_calc: at(21) },
+        { id: 'sun', date_end: at(23), date_end_calc: '0001-01-01T00:00:00Z' },
+        { id: 'sat', date_start: at(22) },
+        { id: 'later', date_start: at(24) },
+        { id: 'no-date', status: { label: 'Closed' } },
+        { id: 'closed', date_end: at(20), status: { closed: true } },
+        { id: 'done', date_end: at(20), status: { completed: true } },
+      ] as Issue[],
+      now,
+    );
+    expect(groups.map((g) => [g.kind, g.issues.map((i) => i.id)])).toEqual([
+      ['today', ['active', 'span']],
+      ['tomorrow', ['next']],
+      ['rest', ['sat', 'sun']],
+    ]);
+    expect(metrics.open).toHaveLength(8);
+    expect(metrics.active.map((i) => i.id)).toEqual(['active']);
+    expect(metrics.overdue.map((i) => i.id)).toEqual(['late']);
+    expect(metrics.undated.map((i) => i.id)).toEqual(['no-date']);
+  });
+  it('keeps Monday visible on Sunday even across years, without including Tuesday', () => {
+    const groups = groupIssues(
+      [
+        { id: 'mon', date_end: new Date(2024, 0, 1, 0).toISOString() },
+        { id: 'tue', date_start: new Date(2024, 0, 2, 0).toISOString() },
+      ],
+      'agenda',
+      new Date(2023, 11, 31, 23, 59),
+    );
+    expect(groups.map((g) => g.issues.map((i) => i.id))).toEqual([
+      [],
+      ['mon'],
+      [],
+    ]);
+    expect(groupIssues([], 'agenda', now)).toHaveLength(3);
+  });
+  it('keeps the full source order available for a brief list', () => {
+    const list = Array.from({ length: 7 }, (_, i) => ({ id: String(7 - i) }));
+    expect(groupIssues(list, 'brief', now)[0].issues).toEqual(list);
   });
 });

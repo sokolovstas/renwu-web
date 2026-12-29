@@ -177,3 +177,83 @@ renwu-query-builder {
 .reload + .settings {
   margin-inline-start: 0;
 }
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+  rw-button {
+    min-width: 0;
+    background: var(--white);
+    border: 1px solid var(--gray-200);
+    border-radius: 10px;
+    &:hover,
+    &[aria-pressed='true'] {
+      border-color: var(--accent-color);
+    }
+  }
+  strong {
+    display: block;
+    font-size: 24px;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    margin-top: 4px;
+  }
+  [data-kind='active'] strong {
+    color: var(--accent-color);
+  }
+  [data-kind='overdue'] strong {
+    color: var(--error-color, #d45353);
+  }
+}
+.metric-label,
+.date,
+.empty-day,
+.more,
+.back {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 450;
+}
+.metric-label {
+  white-space: normal;
+}
+.date {
+  margin-inline-start: auto;
+}
+.empty-day {
+  border: 1px dashed var(--gray-300);
+  border-radius: 9px;
+  padding: 16px 8px;
+  text-align: center;
+}
+.more {
+  margin-top: 6px;
+}
+.back {
+  margin-bottom: 8px;
+}
+.plan .group-title {
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+[data-kind='tomorrow'] i {
+  background: #9c80db;
+}
+[data-kind='rest'] i {
+  background: #46b493;
+}
+@container widget (min-width: 860px) {
+  .plan {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container widget (max-width: 560px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .metrics strong {
+    font-size: 20px;
+  }
+}

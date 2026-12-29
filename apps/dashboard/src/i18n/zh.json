@@ -89,5 +89,15 @@
   "refresh": "刷新里程碑",
   "delete-dashboard": "删除仪表板",
   "delete-warning": "确定要删除“{{title}}”吗？此操作无法撤消。任务将保留。",
-  "delete-error": "删除仪表板失败，请重试。"
+  "delete-error": "删除仪表板失败，请重试。",
+  "group-agenda": "本周概览",
+  "group-brief": "前五项",
+  "tomorrow": "明天",
+  "rest": "本周其余时间",
+  "open": "未完成",
+  "active": "进行中",
+  "show-all": "显示全部",
+  "collapse": "收起",
+  "back-to-plan": "返回计划",
+  "no-plans": "暂无计划"
 }
