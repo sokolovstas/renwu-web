@@ -5,9 +5,6 @@
     { title: (currentProject | async).key, url: '../' }
   ]"
 >
-  @if(currentProject | async; as project){
-    <renwu-projects-participation [project]="project" [members]="(internalTeam | async) ?? []" />
-  }
   <div class="text-lg">{{ 'projects.internal' | transloco }}</div>
   @for (it of (internalTeam | async) ?? []; track it.user.id) {
     <div class="member">
@@ -37,6 +34,12 @@
       </ng-template>
     </rw-select>
   </div>
+  @if (currentProject | async; as project) {
+    <renwu-projects-participation
+      [project]="project"
+      [members]="(internalTeam | async) ?? []"
+    />
+  }
   <div class="text-lg mt-8">{{ 'projects.external' | transloco }}</div>
   <div class="flex flex-row">
     @for (et of (externalTeam | async) ?? []; track et.user.id) {
