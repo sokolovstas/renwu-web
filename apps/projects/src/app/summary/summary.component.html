@@ -1,55 +1,52 @@
-<renwu-page
-  title="{{ (currentProject | async).title }} ({{
-  (currentProject | async).key
-  }})"
-  [breadcrumbs]="[{ title: 'projects.projects' | transloco, url: '../../' }]"
+@if (currentProject | async; as project) {
+  <renwu-page
+    [title]="project.title + ' (' + project.key + ')'"
+    [breadcrumbs]="[{ title: 'projects.projects' | transloco, url: '../../' }]"
   >
-  <div class="">
-    <div
-      class="text-xl font-extralight mb-4 cursor-pointer"
-      [routerLink]="['../milestone']"
-      >
-      {{ 'projects.milestones' | transloco }}
-    </div>
-    @if ((milestones | async)?.length === 0) {
-      <div>
-        {{ 'projects.no-milestones' | transloco }}
-      </div>
-    }
-    <div class="flex flex-row mb-4 overflow-auto">
-      @for (m of milestones | async; track m) {
-        <div
-          class="w-40 mr-5 flex flex-col flex-shrink-0 pb-4 cursor-pointer"
-          [routerLink]="['..', 'milestone', m.id]"
-          >
-          {{ m.title }}
-          <rw-range [max]="m.childs_estimated_total"
-            [ngModel]="m.childs_estimated_resolved"
-            [disabled]="true"
-            [filled]="true"
-           />
-          <div>
-            {{
-            'projects.%resolved%-from-%total%'
-            | transloco
-            : {
-            resolved: m.childs_resolved,
-            total: m.childs_total
+    <div class="dashboard">
+      <renwu-projects-backlog />
+      @if (milestones | async; as items) {
+        <section>
+          <a class="heading" routerLink="../milestone">
+            <h2>{{ 'projects.milestones' | transloco }}</h2>
+            @if (!items.length) {
+              <span>{{ 'projects.no-milestones' | transloco }}</span>
+            }
+            <rw-icon icon="keyboard_arrow_right" />
+          </a>
+          @if (items.length) {
+            <div class="grid-list">
+              @for (m of items; track m.id) {
+                <a class="milestone" [routerLink]="['..', 'milestone', m.id]">
+                  <strong>{{ m.title }}</strong>
+                  <span>{{
+                    'projects.%resolved%-from-%total%'
+                      | transloco
+                        : { resolved: m.childs_resolved, total: m.childs_total }
+                  }}</span>
+                  <progress
+                    [attr.aria-label]="m.title"
+                    [max]="m.childs_estimated_total || m.childs_total || 1"
+                    [value]="
+                      m.childs_estimated_total
+                        ? m.childs_estimated_resolved
+                        : m.childs_resolved
+                    "
+                  ></progress>
+                  <div [class.late]="m.isDue">
+                    <span>{{ 'projects.date-estimated' | transloco }}</span>
+                    {{ m.date | rwDate: 'PP' }}
+                  </div>
+                  <div>
+                    <span>{{ 'projects.date-calculated' | transloco }}</span>
+                    {{ m.date_calc | rwDate: 'PP' }}
+                  </div>
+                </a>
+              }
+            </div>
           }
-          }}
-        </div>
-        <div [class.text-warn]="m.isDue">
-          {{ m.date | rwDate: 'PPP' }}
-        </div>
-        <div class="opacity-50">
-          {{ m.date_calc | rwDate: 'PPP' }}
-        </div>
-      </div>
-    }
-  </div>
-  <div class="text-xl font-extralight mb-4">
-    {{ 'projects.tasks' | transloco }}
-  </div>
-  <renwu-projects-backlog />
-</div>
-</renwu-page>
+        </section>
+      }
+    </div>
+  </renwu-page>
+}

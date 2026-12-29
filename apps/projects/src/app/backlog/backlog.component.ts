@@ -1,14 +1,86 @@
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RwDurationToStringPipe } from '@renwu/components';
-import { RwDataService } from '@renwu/core';
-import { switchMap } from 'rxjs';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { BacklogStat, RwDataService } from '@renwu/core';
+import { combineLatest, map, switchMap } from 'rxjs';
 import { ProjectService } from '../project.service';
+
+const colors = [
+  '#37b9a2',
+  '#629df6',
+  '#ac8df0',
+  '#e9ab53',
+  '#64c5df',
+  '#e58398',
+  '#9fc565',
+  '#df9165',
+];
+
+function durationFormatter(locale: string) {
+  const units = ['day', 'hour', 'minute', 'second'].map(
+    (unit) =>
+      new Intl.NumberFormat(locale, {
+        style: 'unit',
+        unit,
+        unitDisplay: 'narrow',
+      }),
+  );
+  return (seconds: number) => {
+    const values = [
+      Math.floor(seconds / 86400),
+      Math.floor(seconds / 3600) % 24,
+      Math.floor(seconds / 60) % 60,
+      seconds % 60,
+    ];
+    return (
+      values
+        .map((n, i) => (n ? units[i].format(n) : ''))
+        .filter(Boolean)
+        .join(' ') || '—'
+    );
+  };
+}
+
+function distribution(
+  { summary, total_estimation }: BacklogStat,
+  locale: string,
+) {
+  const duration = durationFormatter(locale);
+  const percent = new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  });
+  const total = summary.reduce((sum, row) => sum + row.count, 0);
+  let offset = 0;
+  const rows = summary
+    .filter((row) => row.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .map((row, index) => {
+      const start = offset;
+      const share = row.count / total;
+      offset += share * 100;
+      return {
+        ...row,
+        share,
+        start,
+        color: colors[index % colors.length],
+        percentage:
+          share < 0.001 ? '<' + percent.format(0.001) : percent.format(share),
+        duration: duration(row.estimate),
+      };
+    });
+  return {
+    rows,
+    total,
+    remaining: duration(Number(total_estimation)),
+    empty: summary.filter((row) => !row.count),
+  };
+}
 
 @Component({
   selector: 'renwu-projects-backlog',
   standalone: true,
-  imports: [AsyncPipe, RwDurationToStringPipe],
+  imports: [AsyncPipe, TranslocoPipe],
   templateUrl: './backlog.component.html',
   styleUrl: './backlog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,7 +89,10 @@ export class BacklogComponent {
   private dataService = inject(RwDataService);
   private projectService = inject(ProjectService);
 
-  backlog = this.projectService.currentProject.pipe(
-    switchMap((c) => this.dataService.getBacklogStat(c.id)),
-  );
+  readonly backlog = combineLatest([
+    this.projectService.currentProject.pipe(
+      switchMap((c) => this.dataService.getBacklogStat(c.id)),
+    ),
+    inject(TranslocoService).langChanges$,
+  ]).pipe(map(([stats, locale]) => distribution(stats, locale)));
 }

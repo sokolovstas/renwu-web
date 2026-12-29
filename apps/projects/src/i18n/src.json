@@ -1,4 +1,10 @@
 {
+  "backlog-tasks": "projects.backlog-tasks",
+  "remaining": "projects.remaining",
+  "share": "projects.share",
+  "estimate": "projects.estimate",
+  "empty-statuses": "projects.empty-statuses",
+  "no-tasks": "projects.no-tasks",
   "members": "projects.members",
   "participation": "projects.participation",
   "planned": "projects.planned",

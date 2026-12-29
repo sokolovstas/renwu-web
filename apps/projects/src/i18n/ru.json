@@ -1,4 +1,10 @@
 {
+  "backlog-tasks": "Задачи бэклога",
+  "remaining": "Осталось работы",
+  "share": "Доля",
+  "estimate": "Оценка",
+  "empty-statuses": "Статусы без задач",
+  "no-tasks": "В бэклоге пока нет задач",
   "members": "Участники",
   "participation": "Аллокации",
   "planned": "План",

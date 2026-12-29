@@ -1,4 +1,10 @@
 {
+  "backlog-tasks": "Backlog tasks",
+  "remaining": "Remaining work",
+  "share": "Share",
+  "estimate": "Estimate",
+  "empty-statuses": "Statuses without tasks",
+  "no-tasks": "No tasks in the backlog",
   "members": "Members",
   "participation": "Allocations",
   "planned": "Plan",

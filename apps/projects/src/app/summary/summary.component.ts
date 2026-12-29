@@ -1,10 +1,9 @@
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwPageComponent } from '@renwu/app-ui';
-import { RwDatePipe, RwRangeComponent } from '@renwu/components';
+import { RwDatePipe, RwIconComponent } from '@renwu/components';
 import { RwContainerService } from '@renwu/core';
 import { map, switchMap } from 'rxjs';
 import { BacklogComponent } from '../backlog/backlog.component';
@@ -17,8 +16,7 @@ import { ProjectService } from '../project.service';
     RwPageComponent,
     AsyncPipe,
     BacklogComponent,
-    RwRangeComponent,
-    FormsModule,
+    RwIconComponent,
     RouterLink,
     TranslocoPipe,
     RwDatePipe,
@@ -41,8 +39,7 @@ export class SummaryComponent {
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
         .map((v) => ({
           ...v,
-          isDue:
-            new Date(v.date).getTime() - new Date(v.date_calc).getTime() > 0,
+          isDue: this.containerService.isMilestoneExceededDeadline(v),
         })),
     ),
   );
