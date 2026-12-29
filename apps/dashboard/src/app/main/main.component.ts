@@ -15,6 +15,8 @@ import {
   RwButtonComponent,
   RwCheckboxComponent,
   RwTextInputComponent,
+  RW_SELECT_MODELS,
+  RwSelectComponent,
 } from '@renwu/components';
 import {
   Dashboard,
@@ -22,10 +24,13 @@ import {
   Issue,
   RwSearchService,
 } from '@renwu/core';
+import { DashboardMilestonesService } from '../milestones/dashboard-milestones.service';
+import { milestoneSelectModels } from '../milestones/milestone-select-model';
 import { DashboardIssuesService } from '../dashboard-issues.service';
 import { Subject, catchError, startWith, of, switchMap } from 'rxjs';
 import {
   createPreset,
+  createQueryWidget,
   PRESETS,
   widgetsFromSettings,
   defaultWidgets,
@@ -43,10 +48,16 @@ import { DashboardWidgetComponent } from '../widget/widget.component';
     RwButtonComponent,
     RwCheckboxComponent,
     RwTextInputComponent,
+    RwSelectComponent,
     TranslocoPipe,
     DashboardWidgetComponent,
   ],
-  providers: [DashboardIssuesService, RwSearchService],
+  providers: [
+    DashboardIssuesService,
+    RwSearchService,
+    DashboardMilestonesService,
+    { provide: RW_SELECT_MODELS, useFactory: milestoneSelectModels },
+  ],
   templateUrl: './main.component.html',
   styleUrl: './main.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,7 +74,8 @@ export class MainComponent implements AfterViewInit {
   dropOver = signal<number | null>(null);
   canEdit = computed(() => this.dashboardService.isOwner(this.dashboard()));
 
-  readonly panel = signal<'settings' | 'add' | null>(null);
+  milestoneIds: string[] = [];
+  readonly panel = signal<'settings' | 'add' | 'milestones' | null>(null);
   readonly resetConfirm = signal(false);
   readonly status = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly retry = new Subject<void>();
@@ -140,6 +152,23 @@ export class MainComponent implements AfterViewInit {
       return;
     }
     this.persist([createPreset(key), ...this.widgets()]);
+    this.panel.set(null);
+  }
+
+  chooseMilestones() {
+    this.milestoneIds = [];
+    this.panel.set('milestones');
+  }
+  addMilestones() {
+    if (!this.canEdit() || !this.milestoneIds.length) return;
+    const widget = createQueryWidget({
+      source: 'milestones',
+      cols: this.milestoneIds.length > 1 ? 2 : 1,
+      titleKey: 'milestones',
+      milestoneIds: this.milestoneIds,
+      query: '',
+    });
+    this.persist([widget, ...this.widgets()]);
     this.panel.set(null);
   }
 

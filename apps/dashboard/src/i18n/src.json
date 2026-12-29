@@ -77,5 +77,14 @@
   "density-detailed": "dashboard.density-detailed",
   "color-status": "dashboard.color-status",
   "color-type": "dashboard.color-type",
-  "color-priority": "dashboard.color-priority"
+  "color-priority": "dashboard.color-priority",
+  "milestones": "dashboard.milestones",
+  "pick-milestones": "dashboard.pick-milestones",
+  "target": "dashboard.target",
+  "forecast": "dashboard.forecast",
+  "past-due": "dashboard.past-due",
+  "at-risk": "dashboard.at-risk",
+  "archived": "dashboard.archived",
+  "unavailable": "dashboard.unavailable",
+  "refresh": "dashboard.refresh"
 }

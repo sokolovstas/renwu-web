@@ -85,3 +85,8 @@
     flex-direction: column;
   }
 }
+
+.milestone-picker rw-select {
+  flex: 1 1 300px;
+  min-width: 0;
+}

@@ -76,7 +76,26 @@
             }
           </div>
         }
-        @if (panel() === 'add' || !widgets().length) {
+        @if (panel() === 'milestones') {
+          <div class="tools milestone-picker">
+            <rw-select
+              modelName="TrackedMilestones"
+              [(ngModel)]="milestoneIds"
+              [prompt]="'dashboard.pick-milestones' | transloco"
+              manyLayout="vertical"
+            />
+            <rw-button typeButton="quiet" (clicked)="panel.set('add')">{{
+              'dashboard.cancel' | transloco
+            }}</rw-button>
+            <rw-button
+              typeButton="quiet"
+              [selected]="true"
+              [disabled]="!milestoneIds.length"
+              (clicked)="addMilestones()"
+              >{{ 'dashboard.add-widget' | transloco }}</rw-button
+            >
+          </div>
+        } @else if (panel() === 'add' || !widgets().length) {
           <div class="tools presets">
             <rw-button
               typeButton="quiet"
@@ -95,6 +114,12 @@
               iconClass="s-board"
               (clicked)="addWidget('statuses')"
               >{{ 'dashboard.statuses' | transloco }}</rw-button
+            >
+            <rw-button
+              typeButton="quiet"
+              iconClass="timelapse"
+              (clicked)="chooseMilestones()"
+              >{{ 'dashboard.milestones' | transloco }}</rw-button
             >
           </div>
         }

@@ -1,0 +1,56 @@
+@if (!rows()) {
+  <div role="status">{{ 'dashboard.loading' | transloco }}</div>
+} @else {
+  @for (row of rows(); track row.m.id) {
+    @let m = row.m;
+    <a
+      [routerLink]="['/project', m.container.key, 'milestone', m.id]"
+      [class.warning]="row.late || row.slip"
+    >
+      <div class="heading">
+        <span class="project">{{ m.container.key }}</span>
+        <strong>{{ m.title }}</strong>
+        <rw-icon icon="keyboard_arrow_right" size="small" />
+      </div>
+      <div class="dates">
+        <span [class.alert]="row.late"
+          >{{ 'dashboard.target' | transloco }}
+          {{ row.target ? (row.target | rwDate: 'P') : '—' }}</span
+        >
+        <span [class.alert]="row.slip"
+          >{{ 'dashboard.forecast' | transloco }}
+          {{ row.forecast ? (row.forecast | rwDate: 'P') : '—' }}</span
+        >
+        @if (m.archived) {
+          <span>{{ 'dashboard.archived' | transloco }}</span>
+        } @else if (row.late) {
+          <span class="alert">{{ 'dashboard.past-due' | transloco }}</span>
+        } @else if (row.slip) {
+          <span class="alert">{{ 'dashboard.at-risk' | transloco }}</span>
+        }
+      </div>
+      @if (row.total) {
+        <div class="progress">
+          <progress
+            [attr.aria-label]="m.title"
+            [value]="row.resolved"
+            [max]="row.total"
+          ></progress>
+          <span>{{ row.resolved }} / {{ row.total }}</span>
+          <b>{{ row.percent }}%</b>
+        </div>
+      } @else {
+        <span class="empty">{{ 'dashboard.empty' | transloco }}</span>
+      }
+    </a>
+  }
+  @if (ids().length > rows().length) {
+    <div role="status">
+      {{ 'dashboard.unavailable' | transloco }} ·
+      {{ ids().length - rows().length }}
+      <rw-button typeButton="quiet" (clicked)="refresh()">{{
+        'dashboard.retry' | transloco
+      }}</rw-button>
+    </div>
+  }
+}

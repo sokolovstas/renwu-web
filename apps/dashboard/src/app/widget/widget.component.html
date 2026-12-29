@@ -19,7 +19,18 @@
       </div>
     }
     <h2 [attr.title]="title">{{ title }}</h2>
-    @if (result() && !result().error) {
+    @if (w.source === 'milestones') {
+      <span class="count">{{ w.milestoneIds.length }}</span>
+      <rw-button
+        class="reload"
+        typeButton="quiet"
+        iconClass="history"
+        iconSize="normal"
+        [attr.title]="'dashboard.refresh' | transloco"
+        [attr.aria-label]="'dashboard.refresh' | transloco"
+        (clicked)="milestones()?.refresh()"
+      />
+    } @else if (result() && !result().error) {
       <span class="count">{{ issues().length }}</span>
     }
     @if (editable()) {
@@ -43,48 +54,57 @@
         [(ngModel)]="edit.title"
         [live]="true"
       />
-      <div class="fields">
+      @if (edit.source === 'milestones') {
         <rw-select
-          modelName="WidgetSource"
-          [prompt]="'dashboard.source' | transloco"
-          [(ngModel)]="edit.source"
+          modelName="TrackedMilestones"
+          [prompt]="'dashboard.pick-milestones' | transloco"
+          [(ngModel)]="edit.milestoneIds"
+          manyLayout="vertical"
         />
-        <rw-select
-          modelName="WidgetGroup"
-          [prompt]="'dashboard.group' | transloco"
-          [(ngModel)]="edit.groupBy"
-        />
-      </div>
-      @if (edit.source === 'query') {
-        <renwu-query-builder
-          [query]="edit.query"
-          [emitOnChange]="true"
-          (queryChange)="edit.query = $event"
-        />
+      } @else {
+        <div class="fields">
+          <rw-select
+            modelName="WidgetSource"
+            [prompt]="'dashboard.source' | transloco"
+            [(ngModel)]="edit.source"
+          />
+          <rw-select
+            modelName="WidgetGroup"
+            [prompt]="'dashboard.group' | transloco"
+            [(ngModel)]="edit.groupBy"
+          />
+        </div>
+        @if (edit.source === 'query') {
+          <renwu-query-builder
+            [query]="edit.query"
+            [emitOnChange]="true"
+            (queryChange)="edit.query = $event"
+          />
+        }
+        <div class="fields">
+          <rw-select
+            modelName="WidgetType"
+            [prompt]="'dashboard.appearance' | transloco"
+            [ngModel]="edit.type"
+            (ngModelChange)="setType($event)"
+          />
+          <rw-select
+            modelName="WidgetView"
+            [prompt]="'dashboard.layout' | transloco"
+            [(ngModel)]="edit.view"
+          />
+          <rw-select
+            modelName="WidgetColor"
+            [prompt]="'dashboard.color' | transloco"
+            [(ngModel)]="edit.colorMode"
+          />
+          <rw-select
+            modelName="WidgetDensity"
+            [prompt]="'dashboard.density' | transloco"
+            [(ngModel)]="edit.density"
+          />
+        </div>
       }
-      <div class="fields">
-        <rw-select
-          modelName="WidgetType"
-          [prompt]="'dashboard.appearance' | transloco"
-          [ngModel]="edit.type"
-          (ngModelChange)="setType($event)"
-        />
-        <rw-select
-          modelName="WidgetView"
-          [prompt]="'dashboard.layout' | transloco"
-          [(ngModel)]="edit.view"
-        />
-        <rw-select
-          modelName="WidgetColor"
-          [prompt]="'dashboard.color' | transloco"
-          [(ngModel)]="edit.colorMode"
-        />
-        <rw-select
-          modelName="WidgetDensity"
-          [prompt]="'dashboard.density' | transloco"
-          [(ngModel)]="edit.density"
-        />
-      </div>
       <div class="options">
         <rw-checkbox
           [compact]="true"
@@ -92,17 +112,19 @@
           [ngModel]="edit.cols === 2"
           (ngModelChange)="edit.cols = $event ? 2 : 1"
         />
-        <rw-checkbox
-          [compact]="true"
-          [label]="'dashboard.leaf' | transloco"
-          [(ngModel)]="edit.hideParents"
-        />
-        @if (edit.type === 'card' || edit.type === 'list') {
+        @if (edit.source !== 'milestones') {
           <rw-checkbox
             [compact]="true"
-            [label]="'dashboard.logs' | transloco"
-            [(ngModel)]="edit.showLogs"
+            [label]="'dashboard.leaf' | transloco"
+            [(ngModel)]="edit.hideParents"
           />
+          @if (edit.type === 'card' || edit.type === 'list') {
+            <rw-checkbox
+              [compact]="true"
+              [label]="'dashboard.logs' | transloco"
+              [(ngModel)]="edit.showLogs"
+            />
+          }
         }
       </div>
       <div class="options actions">
@@ -155,6 +177,9 @@
             [selected]="true"
             iconClass="check"
             iconSize="small"
+            [disabled]="
+              edit.source === 'milestones' && !edit.milestoneIds.length
+            "
             (clicked)="apply()"
             >{{ 'dashboard.apply' | transloco }}</rw-button
           >
@@ -162,7 +187,9 @@
       </div>
     </div>
   }
-  @if (!result()) {
+  @if (w.source === 'milestones') {
+    <renwu-dashboard-milestones [ids]="w.milestoneIds" />
+  } @else if (!result()) {
     <div class="placeholder" role="status">
       {{ 'dashboard.loading' | transloco }}
     </div>

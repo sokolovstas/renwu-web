@@ -77,5 +77,14 @@
   "density-detailed": "Detailed",
   "color-status": "By status",
   "color-type": "By type",
-  "color-priority": "By priority"
+  "color-priority": "By priority",
+  "milestones": "Tracked milestones",
+  "pick-milestones": "Choose milestones",
+  "target": "Target",
+  "forecast": "Forecast",
+  "past-due": "Past due",
+  "at-risk": "At risk",
+  "archived": "Archived",
+  "unavailable": "Unavailable milestones",
+  "refresh": "Refresh milestones"
 }

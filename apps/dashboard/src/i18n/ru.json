@@ -77,5 +77,14 @@
   "density-detailed": "Подробная",
   "color-status": "По статусу",
   "color-type": "По типу",
-  "color-priority": "По приоритету"
+  "color-priority": "По приоритету",
+  "milestones": "Отслеживаемые вехи",
+  "pick-milestones": "Выберите вехи",
+  "target": "План",
+  "forecast": "Прогноз",
+  "past-due": "Просрочено",
+  "at-risk": "Риск срыва срока",
+  "archived": "В архиве",
+  "unavailable": "Недоступные вехи",
+  "refresh": "Обновить вехи"
 }

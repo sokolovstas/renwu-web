@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -45,6 +46,7 @@ import {
 import { groupIssues } from '../dashboard-groups';
 import { DashboardIssuesService } from '../dashboard-issues.service';
 import { preferredView } from '../dashboard.defaults';
+import { MilestonesComponent } from '../milestones/milestones.component';
 import { widgetSelectModels } from './widget-select-models';
 
 @Component({
@@ -64,6 +66,7 @@ import { widgetSelectModels } from './widget-select-models';
     RwTaskBlockComponent,
     RwTaskLayoutComponent,
     QueryBuilderComponent,
+    MilestonesComponent,
   ],
   providers: [
     RwQueryBuilderService,
@@ -88,6 +91,7 @@ export class DashboardWidgetComponent {
   dragHandleStart = output<DragEvent>();
   dragHandleEnd = output<void>();
 
+  readonly milestones = viewChild(MilestonesComponent);
   readonly previewCard = RwTaskBlockComponent;
   readonly days = estimateBarDays;
   readonly retry = new Subject<void>();
@@ -99,16 +103,18 @@ export class DashboardWidgetComponent {
         (a, b) => a.source === b.source && a.query === b.query,
       ),
       switchMap((widget) =>
-        this.retry.pipe(
-          startWith(undefined),
-          switchMap(() =>
-            this.data.issues(widget).pipe(
-              map((issues) => ({ issues, error: false })),
-              catchError(() => of({ issues: [] as Issue[], error: true })),
-              startWith(null),
+        widget.source === 'milestones'
+          ? of(null)
+          : this.retry.pipe(
+              startWith(undefined),
+              switchMap(() =>
+                this.data.issues(widget).pipe(
+                  map((issues) => ({ issues, error: false })),
+                  catchError(() => of({ issues: [] as Issue[], error: true })),
+                  startWith(null),
+                ),
+              ),
             ),
-          ),
-        ),
       ),
     ),
   );

@@ -1,4 +1,8 @@
-export type DashboardWidgetSource = 'query' | 'recent' | 'watcher';
+export type DashboardWidgetSource =
+  | 'query'
+  | 'recent'
+  | 'watcher'
+  | 'milestones';
 export type DashboardWidgetCols = 1 | 2;
 export type DashboardWidgetDensity = 'compact' | 'normal' | 'detailed';
 export type DashboardWidgetGroupBy =
@@ -26,6 +30,7 @@ export interface DashboardWidget {
   titleKey?: string;
   source: DashboardWidgetSource;
   query: string;
+  milestoneIds?: string[];
   cols: DashboardWidgetCols;
   density: DashboardWidgetDensity;
   groupBy: DashboardWidgetGroupBy;

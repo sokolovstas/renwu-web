@@ -120,6 +120,7 @@ export function createQueryWidget(
 }
 
 function asSource(value: unknown): DashboardWidgetSource {
+  if (value === 'milestones') return value;
   return SOURCES.includes(value as DashboardWidgetSource)
     ? (value as DashboardWidgetSource)
     : 'query';
@@ -159,6 +160,19 @@ export function sanitizeWidget(
     title: typeof raw.title === 'string' ? raw.title : '',
     titleKey: typeof raw.titleKey === 'string' ? raw.titleKey : undefined,
     source: asSource(raw.source),
+    ...(raw.source === 'milestones'
+      ? {
+          milestoneIds: Array.isArray(raw.milestoneIds)
+            ? [
+                ...new Set(
+                  raw.milestoneIds.filter(
+                    (id) => typeof id === 'string' && !!id.trim(),
+                  ),
+                ),
+              ]
+            : [],
+        }
+      : {}),
     query: typeof raw.query === 'string' ? raw.query : MY_WORK_QUERY,
     cols: asCols(raw.cols),
     density: asDensity(raw.density),

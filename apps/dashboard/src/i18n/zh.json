@@ -77,5 +77,14 @@
   "density-detailed": "详细",
   "color-status": "按状态",
   "color-type": "按类型",
-  "color-priority": "按优先级"
+  "color-priority": "按优先级",
+  "milestones": "跟踪的里程碑",
+  "pick-milestones": "选择里程碑",
+  "target": "计划",
+  "forecast": "预测",
+  "past-due": "已逾期",
+  "at-risk": "存在延期风险",
+  "archived": "已归档",
+  "unavailable": "不可用的里程碑",
+  "refresh": "刷新里程碑"
 }
