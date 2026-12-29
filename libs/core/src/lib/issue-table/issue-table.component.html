@@ -91,7 +91,7 @@
           {{ issue.resolution?.label }}
         </div>
         <div rwSortTableColumn="estimated_time">
-          {{ issue.estimated_time | rwDurationToString: ['hours'] }}
+          {{ issue.estimated_time | rwDurationToString: 'workdays' }}
         </div>
         <div rwSortTableColumn="completion">{{ issue.completion }}</div>
         <div rwSortTableColumn="status">

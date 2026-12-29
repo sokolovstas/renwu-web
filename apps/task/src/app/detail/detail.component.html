@@ -211,7 +211,7 @@
                  />
               }
               @if (taskLayout.isVisible('estimated_time')) {
-                <rw-time-picker [required]="true"
+                <rw-time-picker defaultInputUnit="days" [required]="true"
                   formControlName="estimated_time"
                   [prompt]="'task.estimated-time' | transloco"
                  />

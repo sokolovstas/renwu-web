@@ -6,9 +6,9 @@
 <div class="tooltip-label">
   <span [innerHTML]="'core.estimated-time-remaining-nbsp' | transloco"></span>
   <span
-    >{{ data.estimateRemaining | rwDurationToString: ['hours'] }}
+    >{{ data.estimateRemaining | rwDurationToString: 'workdays' }}
     <span>{{ 'core.of' | transloco }}</span>
-    {{ data.estimatedTotal | rwDurationToString: ['hours'] }}
+    {{ data.estimatedTotal | rwDurationToString: 'workdays' }}
   </span>
 </div>
 <div class="tooltip-label">

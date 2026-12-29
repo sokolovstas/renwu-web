@@ -15,7 +15,7 @@
         [style.background-color]="child.value.color || '#777'"
         (click)="itemClick.next(child.value)"
         rwTooltip="{{ child.value.label }}: {{ child.count }} ({{
-        child.duration | rwDurationToString: ['hours']
+        child.duration | rwDurationToString: 'workdays'
         }})"
         [tooltipTimeout]="1000"
         tooltipDirection="bottom"
