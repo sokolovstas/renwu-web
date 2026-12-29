@@ -44,7 +44,7 @@ import { BoardHeaderContext, RW_BOARD_SETTINGS } from '../board.settings';
           : group().label
       }}</span>
       @if (config().headerRenderer === 'estimate' && estimate()) {
-        <small>{{ estimate() | rwDurationToString: 'hh:mm' }}</small>
+        <small>{{ estimate() | rwDurationToString: 'workdays' }}</small>
       }
     }
     <span

@@ -13,12 +13,49 @@ describe('CardComponent', () => {
 
     fixture = TestBed.createComponent(CardComponent);
     component = fixture.componentInstance;
-    component.issue = { id: '1', key: 'T-1' } as Issue;
+    component.issue = {
+      id: '1',
+      key: 'T-1',
+      title: 'Video',
+      estimated_time: 3600,
+    } as Issue;
     component.type = 'default';
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  function render(type: string): HTMLElement {
+    fixture.componentRef.setInput('type', type);
+    fixture.detectChanges();
+    return fixture.nativeElement;
+  }
+
+  it.each(['list', 'table', 'stripe'])('shows key and title in %s', (type) => {
+    const card = render(type);
+    expect(card.querySelector('.key')?.textContent).toBe('T-1');
+    expect(card.querySelector('.summary')?.textContent).toBe('Video');
+  });
+
+  it('shows the key only in the tinted key block', () => {
+    expect(render('bar-key').textContent.trim()).toBe('T-1');
+  });
+
+  it.each(['bar-color', 'bar-estimate'])(
+    'keeps the %s label accessible without printing a key',
+    (type) => {
+      const card = render(type);
+      expect(card.textContent.trim()).toBe('');
+      expect(
+        card.querySelector('[role="img"]')?.getAttribute('aria-label'),
+      ).toContain('T-1 Video');
+    },
+  );
+
+  it('renders the ordinary card inside a popover', () => {
+    fixture.componentRef.setInput('asPopover', true);
+    const card = render('card');
+    expect(card.classList.contains('as-popover')).toBe(true);
+    expect(card.querySelector('.rw-title')?.textContent).toBe('Video');
+    expect(card.querySelector('.rw-id')?.textContent).toContain('T-1');
+    expect(card.querySelector('.rw-id')?.textContent).toContain('0.125d');
   });
 });

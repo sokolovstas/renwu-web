@@ -1,47 +1,44 @@
 @if (group) {
   <ng-template #heading let-g let-cfg="cfg">
-    <button
+    <rw-button
+      typeButton="quiet"
       class="rw-fold"
-      type="button"
-      (click)="toggleAxis(g)"
+      iconSize="normal"
+      padding="3px 4px"
+      [iconClass]="
+        axisClosed(g) ? 'keyboard_arrow_right' : 'keyboard_arrow_down'
+      "
+      [timeout]="0"
+      (clicked)="toggleAxis(g)"
       [attr.aria-expanded]="!axisClosed(g)"
       [attr.aria-label]="axisClosed(g) ? g.label : null"
-      [attr.title]="axisClosed(g) ? g.label : null"
+      [rwTooltip]="axisClosed(g) ? g.label : ''"
     >
-      <svg
-        class="rw-chevron"
-        width="14"
-        height="14"
-        viewBox="0 0 16 16"
-        aria-hidden="true"
-      >
-        <path d="m6 4 4 4-4 4" />
-      </svg>
       <renwu-board-header [group]="g" [config]="cfg" />
-    </button>
+    </rw-button>
     @if (g.items.length) {
-      <button
-        type="button"
+      <rw-button
+        typeButton="quiet"
+        iconClass="check"
+        iconSize="normal"
+        padding="2px"
         class="rw-pick"
         [attr.aria-label]="('boards.selectGroup' | transloco) + ' ' + g.label"
-        (click)="onGroupSelect($event, g)"
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="m3 8 3.5 3.5L13 4.5" />
-        </svg>
-      </button>
+        [timeout]="0"
+        (clicked)="onGroupSelect(g)"
+      />
     }
     @if (g.issue) {
-      <button
-        type="button"
+      <rw-button
+        typeButton="quiet"
+        iconClass="add"
+        iconSize="normal"
+        padding="2px"
         class="rw-plus"
         [attr.aria-label]="('boards.add-task' | transloco) + ' ' + g.label"
-        (click)="onAddTask(g)"
-      >
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M3 8h10M8 3v10" />
-        </svg>
-      </button>
+        [timeout]="0"
+        (clicked)="onAddTask(g)"
+      />
     }
   </ng-template>
   @if (!rootGroup && !matrixCell && !groupOnly) {
@@ -98,8 +95,11 @@
                     (openIssue)="onOpenIssue($event)"
                   />
                   @if (!cell.items.length && cell.issue) {
-                    <button
-                      type="button"
+                    <rw-button
+                      typeButton="quiet"
+                      iconClass="add"
+                      iconSize="normal"
+                      padding="2px"
                       class="rw-cell-add"
                       [attr.aria-label]="
                         ('boards.add-task' | transloco) +
@@ -108,10 +108,8 @@
                         ' ' +
                         column.label
                       "
-                      (click)="onAddTask(cell)"
-                    >
-                      +
-                    </button>
+                      (clicked)="onAddTask(cell)"
+                    />
                   }
                 }
               </div>
@@ -215,6 +213,8 @@
           class="renwu-board-group__issues-container renwu-board-group__issues-container-{{
             config.type.id
           }}"
+          [class.rw-selecting]="selectedCount > 0"
+          [attr.data-density]="config.density.id"
           [class.renwu-board-group__issues-container--drop-target]="
             dropTargetActive
           "
@@ -236,6 +236,25 @@
               ) {
                 <a
                   class="renwu-board-group__issue"
+                  [style.--issue-estimate-days]="
+                    config.type.id === 'bar-estimate'
+                      ? estimateBarDays(issue)
+                      : null
+                  "
+                  rwTooltip
+                  [tooltipType]="
+                    config.type.id && config.type.id !== 'card'
+                      ? previewCard
+                      : undefined
+                  "
+                  [tooltipData]="{
+                    issue,
+                    type: 'card',
+                    asPopover: true,
+                    colorMode: config.colorMode.id,
+                    showLogs: config.showLogs,
+                  }"
+                  [tooltipTimeout]="220"
                   draggable="true"
                   [class.renwu-board-group__issue--selected]="
                     isIssueSelected(issue)
@@ -244,20 +263,15 @@
                   (dragend)="onIssueDragEnd($event)"
                   (click)="onIssueOpen(issue, $event)"
                 >
-                  <button
+                  <rw-checkbox
                     [attr.aria-label]="
                       ('boards.selectGroup' | transloco) + ' ' + issue.key
                     "
-                    [attr.aria-pressed]="isIssueSelected(issue)"
                     class="renwu-board-group__issue-select"
-                    type="button"
-                    [class.renwu-board-group__issue-select--active]="
-                      isIssueSelected(issue)
-                    "
-                    (click)="onIssueSelect(issue, $event)"
-                  >
-                    &#10003;
-                  </button>
+                    [compact]="true"
+                    [ngModel]="isIssueSelected(issue)"
+                    (ngModelChange)="onIssueSelect(issue)"
+                  />
                   @if (isCardLayoutView(config.view.id)) {
                     <renwu-boards-card
                       [issue]="issue"

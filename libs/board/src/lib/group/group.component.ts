@@ -17,11 +17,20 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { BoardHeaderComponent } from './board-header.component';
 import { BoardAxis, BoardGrid, buildGrid } from './board-grid';
+import { FormsModule } from '@angular/forms';
+import {
+  RwButtonComponent,
+  RwCheckboxComponent,
+  RwTooltipDirective,
+  WORKDAY_SECONDS,
+} from '@renwu/components';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Issue, RwSettingsService } from '@renwu/core';
 import { BoardGroup, BoardGroupsConfig } from '../board.model';
 import { CardComponent } from '../card/card.component';
 import { SortListPipe } from '../sort-list/sort-list.pipe';
+
+const MIN_BAR_WORKDAYS = 0.5;
 
 type IssueBoardUi = Issue & { __is_selected?: boolean };
 
@@ -29,6 +38,10 @@ type IssueBoardUi = Issue & { __is_selected?: boolean };
   selector: 'renwu-board-group',
   standalone: true,
   imports: [
+    FormsModule,
+    RwButtonComponent,
+    RwCheckboxComponent,
+    RwTooltipDirective,
     SortListPipe,
     BoardHeaderComponent,
     NgTemplateOutlet,
@@ -45,7 +58,9 @@ export class BoardGroupComponent implements OnChanges {
   private settingsService = inject(RwSettingsService);
 
   private readonly sorter = new SortListPipe<Issue & { entry: BoardGroup }>();
+  readonly previewCard = CardComponent;
   @Input() matrixCell = false;
+
   grid: BoardGrid | null;
   tracks = '';
   fixedOffsets = new Map<BoardGroup, number>();
@@ -105,6 +120,14 @@ export class BoardGroupComponent implements OnChanges {
       [group.uid]: !this.axisClosed(group),
     };
     this.layoutColumns();
+  }
+
+  // Display only. Tooltips and totals keep the actual issue estimate.
+  estimateBarDays(issue: Issue): number {
+    return Math.max(
+      MIN_BAR_WORKDAYS,
+      (issue.estimated_time || 0) / WORKDAY_SECONDS,
+    );
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -328,9 +351,7 @@ export class BoardGroupComponent implements OnChanges {
   onIssueCheck(select: { group: BoardGroup; issue: Issue; all: boolean }) {
     this.check.next(select);
   }
-  onIssueSelect(issue: Issue, event: Event) {
-    event.preventDefault();
-    event.stopPropagation();
+  onIssueSelect(issue: Issue) {
     this.check.next({ group: this.group, issue, all: false });
   }
   onIssueOpen(issue: Issue, event: MouseEvent) {
@@ -338,6 +359,16 @@ export class BoardGroupComponent implements OnChanges {
       return;
     }
     event.preventDefault();
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      (this.selectedCount > 0 &&
+        (this.config.type.id === 'bar-color' ||
+          this.config.type.id === 'bar-estimate'))
+    ) {
+      this.onIssueSelect(issue);
+      return;
+    }
     this.openIssue.next(issue);
   }
   onIssueDragStart(issue: Issue, event: DragEvent) {
@@ -494,9 +525,7 @@ export class BoardGroupComponent implements OnChanges {
     this.dragPreviewEl?.remove();
     this.dragPreviewEl = null;
   }
-  onGroupSelect(event: Event, group = this.group) {
-    event.preventDefault();
-    event.stopPropagation();
+  onGroupSelect(group = this.group) {
     const issue = group.items[0];
     if (issue) {
       this.check.next({ group, issue, all: true });

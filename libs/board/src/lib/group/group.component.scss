@@ -200,8 +200,10 @@ renwu-board-group {
   }
   &__issues {
     min-height: 20px;
+    gap: var(--issue-gap, 10px);
 
     & > a {
+      min-width: 0;
       position: relative;
       display: block;
       cursor: grab;
@@ -214,9 +216,9 @@ renwu-board-group {
   }
 
   &__issue--selected {
-    outline: 2px solid $rw-button-primary-background;
-    outline-offset: 2px;
-    border-radius: $rw-card-border-radius;
+    outline: 2px solid var(--accent-color);
+    outline-offset: -2px;
+    z-index: 1;
   }
 
   &__issue--dragging {
@@ -226,18 +228,16 @@ renwu-board-group {
   &__issues-cards-hw {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 10px;
+    align-items: flex-start;
+    align-content: flex-start;
   }
   &__issues-cards-h {
     display: flex;
-    align-items: flex-end;
-    gap: 10px;
+    align-items: flex-start;
   }
   &__issues-cards-v {
     display: flex;
     flex-direction: column;
-    gap: 10px;
   }
   &__issues-list {
     flex-direction: column;
@@ -249,41 +249,128 @@ renwu-board-group {
     opacity: 0.2;
   }
 
-  &__select-all,
-  &__issue-select {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    border: 1px solid $rw-button-primary-background;
-    border-radius: 4px;
-    color: transparent;
-    background: transparent;
-    cursor: pointer;
-  }
+  &__issues-container {
+    --select-space: 32px;
+    --select-inset: 8px;
 
-  &__select-all {
-    flex: 0 0 auto;
+    &[data-density='compact'] {
+      --issue-gap: 6px;
+    }
+    &-list,
+    &-table,
+    &-stripe {
+      --issue-gap: 5px;
+    }
+    &-bar-key,
+    &-bar-color,
+    &-bar-estimate {
+      --issue-gap: 4px;
+    }
+    &-list,
+    &-table,
+    &-stripe,
+    &-bar-key,
+    &-bar-color,
+    &-bar-estimate {
+      .renwu-board-group__issue-select {
+        top: 50%;
+        transform: translateY(-50%);
+      }
+    }
+    &-bar-key {
+      .renwu-board-group__issues-cards-hw > a {
+        --select-inset: 3px;
+        --select-space: 22px;
+        flex: none;
+        width: max-content;
+        max-width: 100%;
+      }
+    }
+    &-bar-color,
+    &-bar-estimate {
+      --swatch-size: 24px;
+      &[data-density='compact'] {
+        --swatch-size: 20px;
+      }
+      &[data-density='detailed'] {
+        --swatch-size: 30px;
+      }
+      .renwu-board-group__issues > a {
+        flex: none;
+        width: var(--swatch-size);
+        --select-inset: 2px;
+        border-radius: 5px;
+        &:hover {
+          filter: brightness(1.12);
+        }
+      }
+      // A swatch is itself a small click and drag target. Reveal the
+      // checkbox only in selection mode or on keyboard focus.
+      .renwu-board-group__issue:not(:focus-within)
+        .renwu-board-group__issue-select {
+        pointer-events: none;
+        opacity: 0;
+      }
+      &.rw-selecting
+        .renwu-board-group__issue
+        .renwu-board-group__issue-select {
+        pointer-events: auto;
+        opacity: 1;
+      }
+    }
+    &-bar-estimate .renwu-board-group__issues > a {
+      // A large parent must not shrink every other task on the board.
+      width: calc(var(--issue-estimate-days) * 24px);
+      max-width: 100%;
+      container: estimate-bar / inline-size;
+    }
+    @container estimate-bar (max-width: 19px) {
+      .renwu-board-group__issue-select {
+        display: none;
+      }
+    }
+    &-table {
+      .renwu-board-group__issues-cards-v:not(:empty) {
+        --table-radius: 0;
+        --table-border: 0;
+        gap: 0;
+        border-radius: 9px;
+        background: var(--white);
+        > a {
+          border-radius: 0;
+          overflow: hidden;
+          &:first-child {
+            border-radius: 9px 9px 0 0;
+          }
+          &:last-child {
+            border-radius: 0 0 9px 9px;
+          }
+          &:only-child {
+            border-radius: 9px;
+          }
+          + a {
+            border-top: 1px solid var(--gray-200);
+          }
+        }
+      }
+    }
   }
 
   &__issue-select {
     position: absolute;
     z-index: 2;
-    top: 4px;
-    right: 4px;
-    opacity: 0.25;
+    top: var(--select-inset);
+    right: var(--select-inset);
+    opacity: 0;
   }
-
-  &__issue-select:hover,
-  &__issue-select--active {
-    color: $rw-button-primary-background;
-    background: rgba($rw-button-primary-background, 0.08);
+  &__issue:is(:hover, :focus-within) &__issue-select,
+  .rw-selecting &__issue-select {
     opacity: 1;
   }
-
-  &__issues-container-table {
-    padding: 0;
+  @media (hover: none) {
+    &__issue-select {
+      opacity: 1;
+    }
   }
 }
 
@@ -419,61 +506,15 @@ renwu-board-group {
     box-shadow: 1px 0 var(--gray-300);
   }
   .rw-fold {
-    display: flex;
     flex: 1;
-    gap: 6px;
-    align-items: center;
     min-width: 0;
-    cursor: pointer;
-    padding: 3px 5px;
-    border-radius: 6px;
-    min-height: 30px;
-  }
-  :is(.rw-fold, .rw-plus, .rw-pick) {
-    box-sizing: border-box;
-    line-height: 1;
-    &:focus:not(:focus-visible) {
-      outline: none;
-    }
-    &:focus-visible {
-      outline: 2px solid var(--accent-color);
-      outline-offset: -2px;
-    }
-    > svg {
-      display: block;
-      flex: none;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-  }
-  .rw-chevron {
-    color: var(--gray-600);
-  }
-  .rw-fold[aria-expanded='true'] .rw-chevron {
-    transform: rotate(90deg);
   }
   .rw-plus,
   .rw-pick,
   .rw-cell-add {
     flex: none;
     width: 24px;
-    height: 28px;
-    cursor: pointer;
-    border-radius: 6px;
     color: var(--gray-600);
-  }
-  .rw-cell-add {
-    font-size: 19px;
-  }
-  .rw-plus,
-  .rw-pick {
-    display: grid;
-    place-items: center;
-    height: 30px;
-    padding: 0;
   }
   .rw-axis-label:not(.rw-col) .rw-plus,
   .rw-axis-label:not(.rw-col) .rw-pick {
@@ -486,13 +527,6 @@ renwu-board-group {
   .rw-axis-label:not(.rw-col) renwu-board-header .name {
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  .rw-fold:hover,
-  .rw-plus:hover,
-  .rw-pick:hover,
-  .rw-cell-add:hover {
-    color: var(--accent-color);
-    background: color-mix(in srgb, var(--accent-color) 10%, transparent);
   }
   .rw-cell-add {
     position: absolute;
@@ -521,16 +555,6 @@ renwu-board-group {
       max-height: 460px;
     }
   }
-  .renwu-board-group__issue-select {
-    top: 7px;
-    right: 7px;
-    width: 16px;
-    height: 16px;
-    font-size: 11px;
-  }
-  .renwu-board-group__issue:hover .renwu-board-group__issue-select {
-    opacity: 1;
-  }
   @container (max-width: 680px) {
     .rw-grid-body {
       --lane-width: 148px;
@@ -557,11 +581,11 @@ renwu-board-group {
       opacity: 1;
     }
   }
-  .renwu-board-group__issues-cards-h > a {
+  :where(.renwu-board-group__issues-cards-h) > a {
     flex: 0 0 240px;
   }
-  .renwu-board-group__issues-cards-hw > a {
-    flex: 1 1 220px;
-    max-width: 340px;
+  :where(.renwu-board-group__issues-cards-hw) > a {
+    flex: 0 1 240px;
+    max-width: 100%;
   }
 }

@@ -1,145 +1,276 @@
-@use '../../../styles/variables.scss' as *;
-
 :host {
   display: block;
+  min-width: 0;
   color: var(--black);
+  container: board-card / inline-size;
+  --muted: color-mix(in srgb, var(--black) 72%, var(--white));
+  --row-padding: 8px;
+  --bar-height: 29px;
+  --title-lines: 2;
 }
-
-:host(.renwu-boards-card--card),
-:host(.renwu-boards-card--list) {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-:host(.renwu-boards-card--table),
-:host(.renwu-boards-card--stripe) {
-  padding: 8px 10px;
-  border: $rw-card-border;
-  border-radius: $rw-card-border-radius;
-  background-color: $rw-card-background;
-}
-
-:host(.renwu-boards-card--compact) {
-  font-size: 12px;
-}
-
-:host(.renwu-boards-card--table) {
-  padding: 0;
-  border-radius: 0;
-  border-width: 0 0 $rw-card-border-width;
-}
-
-:host(.renwu-boards-card--bar-key),
-:host(.renwu-boards-card--bar-color),
-:host(.renwu-boards-card--bar-estimate) {
-  padding: 0;
-}
-
 :host(.renwu-boards-card--empty) {
   display: none;
 }
+:host(.renwu-boards-card--compact) {
+  --row-padding: 5px;
+  --bar-height: 25px;
+  --title-lines: 1;
+}
+:host(.renwu-boards-card--detailed) {
+  --row-padding: 10px;
+  --bar-height: 34px;
+  --title-lines: 3;
+}
 
-.renwu-boards-card {
-  &__title-line,
-  &__stripe {
-    display: flex;
-    gap: 6px;
-    min-width: 0;
+.rw-line {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--row-padding) var(--select-space, 32px) var(--row-padding) 10px;
+  border-radius: 8px;
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  &:hover {
+    box-shadow: inset 0 0 0 1px var(--accent-color);
   }
-
-  &__key {
-    flex: 0 0 auto;
-    font-weight: 600;
+}
+.key,
+.summary,
+.status,
+.duration {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.key,
+.duration,
+.details,
+.completion,
+.context {
+  color: var(--muted);
+  font-size: 12px;
+}
+.key {
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+.details,
+.context,
+.symbols,
+.completion,
+.duration {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.details {
+  margin-top: 4px;
+  flex-wrap: wrap;
+  .duration {
+    margin-left: auto;
   }
-
-  &__title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+}
+.symbols,
+.context {
+  overflow: hidden;
+}
+.status {
+  background: color-mix(in srgb, var(--status) 16%, var(--white));
+  border-radius: 5px;
+  padding: 1px 6px;
+  color: var(--black);
+  font-size: 11px;
+  max-width: 110px;
+}
+.rw-list .summary {
+  display: -webkit-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--title-lines);
+}
+.rw-list .key,
+.tinted .key {
+  &::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--marker);
+    vertical-align: 1px;
   }
-
-  &__meta-slot {
-    display: inline-flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    overflow: hidden;
+}
+.rw-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'key symbols progress' 'title title title' 'context context context';
+  align-items: center;
+  column-gap: 6px;
+  border-radius: var(--table-radius, 8px);
+  border-width: var(--table-border, 1px);
+  .key {
+    grid-area: key;
   }
-
-  &__meta-slot--icon {
-    width: 14px;
+  .summary {
+    grid-area: title;
+    margin-top: 3px;
   }
-
-  &__meta-slot--status {
-    width: 68px;
-    justify-content: flex-start;
+  .symbols {
+    grid-area: symbols;
   }
-
-  &__meta-slot--assignee {
-    width: 24px;
+  .context {
+    grid-area: context;
+    margin-top: 4px;
   }
-
-  &__meta-slot--status renwu-issue-status {
-    max-width: 100%;
+  .context:empty,
+  .symbols:empty {
+    display: none;
   }
-
-  &__meta-slot--status ::ng-deep .status {
-    max-width: 100%;
-    padding: 2px 5px;
+  .completion {
+    grid-area: progress;
+    justify-content: flex-end;
   }
-
-  &__table {
-    display: grid;
-    grid-template-columns: 80px minmax(160px, 1fr) 16px 16px 72px 24px 70px;
-    gap: 8px;
-    align-items: center;
-    min-height: 32px;
-    padding: 4px 8px;
+}
+.track {
+  display: block;
+  background: var(--gray-200);
+  border-radius: 4px;
+  overflow: hidden;
+  width: 36px;
+  height: 4px;
+  i {
+    display: block;
+    height: 100%;
+    background: var(--marker);
   }
-
-  &__stripe {
-    border-left: 4px solid var(--gray-400);
-    flex-direction: row;
-    align-items: center;
-    min-width: 0;
-    white-space: nowrap;
+}
+.rw-stripe {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  padding-left: 13px;
+  .key {
+    flex: none;
+    max-width: 60%;
   }
-
-  &__bar {
-    position: relative;
-    display: flex;
-    align-items: center;
-    min-height: 18px;
-    padding: 1px 6px;
-    border-radius: 4px;
-    background-color: var(--gray-300);
-    color: var(--black);
-    font-size: 12px;
-    font-weight: 600;
-    overflow: hidden;
-  }
-
-  &__bar--key {
-    justify-content: center;
-  }
-
-  &__bar--estimate {
-    background-color: $rw-card-background;
-    border: $rw-card-border;
-  }
-
-  &__bar-progress {
+  &::before {
+    content: '';
     position: absolute;
-    inset: 0 auto 0 0;
-    opacity: 0.65;
+    inset: 6px auto 6px 5px;
+    width: 3px;
+    border-radius: 4px;
+    background: var(--marker);
   }
-
-  &__bar span {
-    position: relative;
-    z-index: 1;
+}
+.rw-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--bar-height);
+  padding-block: 3px;
+  border-radius: 7px;
+  .key {
+    color: inherit;
+    font-weight: 600;
+  }
+}
+.tinted {
+  background: color-mix(in srgb, var(--marker) 20%, var(--white));
+  border: 1px solid color-mix(in srgb, var(--marker) 35%, var(--white));
+}
+// Key-only bars need intrinsic sizing in a wrapping row.
+:host(.renwu-boards-card--bar-key) {
+  container-type: normal;
+}
+:host-context(.renwu-board-group__issues-cards-hw) {
+  .tinted {
+    padding-left: 5px;
+    .key {
+      font:
+        550 11px/1.45 ui-monospace,
+        monospace;
+      letter-spacing: -0.025em;
+    }
+  }
+  .tinted .key::before {
+    display: none;
+  }
+}
+.swatch,
+.estimate {
+  background: var(--marker);
+  border-radius: 5px;
+  height: var(--swatch-size, 24px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--black) 9%, transparent);
+}
+:host(.as-popover) {
+  position: absolute;
+  width: min(320px, calc(100vw - 24px));
+  box-shadow: 0 6px 24px rgb(0 0 0 / 22%);
+  border-radius: 10px;
+  pointer-events: none;
+  .rw-id {
+    padding-right: 0;
+  }
+}
+@container board-card (max-width: 265px) {
+  .rw-table .key,
+  .rw-stripe .key {
+    font:
+      550 11px/1.45 ui-monospace,
+      monospace;
+    letter-spacing: -0.025em;
+  }
+  .completion .track {
+    width: 21px;
+  }
+}
+@container board-card (max-width: 235px) {
+  .completion .track {
+    display: none;
+  }
+}
+@container board-card (max-width: 210px) {
+  .rw-stripe {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1px;
+  }
+  .rw-stripe .key {
+    max-width: 100%;
+  }
+}
+@container board-card (min-width: 520px) {
+  .rw-table {
+    grid-template-columns: 118px minmax(0, 1fr) 34px auto 82px;
+    grid-template-areas: 'key title symbols context progress';
+    column-gap: 10px;
+    .context,
+    .summary {
+      margin-top: 0;
+    }
+    .context:not(:empty) {
+      justify-content: space-between;
+      width: 132px;
+    }
+  }
+  .rw-list {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .details {
+    margin: 0 0 0 auto;
+    flex-shrink: 0;
+    max-width: 55%;
   }
 }
 .rw-task {
@@ -164,7 +295,7 @@
   color: color-mix(in srgb, currentColor 75%, transparent);
 }
 .rw-id {
-  padding-right: 18px;
+  padding-right: calc(var(--select-space, 32px) - 9px);
   margin-bottom: 5px;
 }
 .rw-id::before {

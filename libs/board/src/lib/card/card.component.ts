@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -27,6 +28,7 @@ import { ITaskCard, RW_BOARD_SETTINGS } from '../board.settings';
   selector: 'renwu-boards-card',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     RwDurationToStringPipe,
     IssueAssigneesComponent,
     IssueCardComponent,
@@ -52,6 +54,7 @@ export class CardComponent implements ITaskCard, AfterViewInit, OnChanges {
   colorMode = 'status';
 
   @Input() showLogs = false;
+  @Input() @HostBinding('class.as-popover') asPopover = false;
   @Input() groups: BoardGroupConfig[] = [];
 
   grouped(field: string): boolean {
@@ -81,6 +84,7 @@ export class CardComponent implements ITaskCard, AfterViewInit, OnChanges {
     return `renwu-boards-card renwu-boards-card--${this.type || 'empty'} renwu-boards-card--${this.density}`;
   }
 
+  @HostBinding('style.--marker')
   get color(): string {
     if (this.colorMode === 'priority') {
       return this.issue?.priority?.color || 'var(--gray-400)';

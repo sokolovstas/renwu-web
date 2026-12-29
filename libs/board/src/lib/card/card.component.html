@@ -1,13 +1,31 @@
 @if (!hasCustomComponent && !isEmptyType) {
+  <ng-template #symbols>
+    @if (!grouped('type') && issue.type?.symbol) {
+      <renwu-issue-type [value]="issue.type" [tooltipDisabled]="true" />
+    }
+    @if (!grouped('priority') && issue.priority?.symbol) {
+      <renwu-issue-priority [value]="issue.priority" [tooltipDisabled]="true" />
+    }
+  </ng-template>
+  <ng-template #context>
+    @if (!grouped('status') && issue.status) {
+      <span class="status" [style.--status]="issue.status.color">{{
+        issue.status.label
+      }}</span>
+    }
+    @if (!grouped('assignee')) {
+      <renwu-issue-assignees [issue]="issue" avatarSize="18px" />
+    }
+  </ng-template>
   @switch (type) {
     @case ('card') {
-      <article class="rw-task" [style.--marker]="color">
+      <article class="rw-task">
         <div class="rw-id">
           <renwu-issue-priority [value]="issue.priority" />
           {{ issue.key }}
           @if (issue.estimated_time) {
             <span>{{
-              issue.estimated_time | rwDurationToString: 'hh:mm'
+              issue.estimated_time | rwDurationToString: 'workdays'
             }}</span>
           }
         </div>
@@ -32,58 +50,66 @@
         </div>
       </article>
     }
+    @case ('list') {
+      <article class="rw-line rw-list">
+        <div class="summary">{{ issue.title }}</div>
+        <div class="details">
+          <span class="key">{{ issue.key }}</span>
+          <ng-container *ngTemplateOutlet="symbols" />
+          <ng-container *ngTemplateOutlet="context" />
+          @if (issue.estimated_time) {
+            <span class="duration">{{
+              issue.estimated_time | rwDurationToString: 'workdays'
+            }}</span>
+          }
+          @if (showLogs) {
+            <span>◷ {{ logged | rwDurationToString: 'hh:mm' }}</span>
+          }
+        </div>
+      </article>
+    }
     @case ('table') {
-      <div class="renwu-boards-card__table">
-        <span class="renwu-boards-card__key">{{ issue.key }}</span>
-        <span class="renwu-boards-card__title">{{ issue.title }}</span>
-        <span
-          class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--icon"
-        >
-          <renwu-issue-priority [value]="issue.priority" />
+      <div class="rw-line rw-table">
+        <span class="key">{{ issue.key }}</span>
+        <span class="summary">{{ issue.title }}</span>
+        <div class="symbols"><ng-container *ngTemplateOutlet="symbols" /></div>
+        <div class="context"><ng-container *ngTemplateOutlet="context" /></div>
+        <span class="completion">
+          <span class="track"><i [style.width.%]="completion"></i></span>
+          {{ completion }}%
         </span>
-        <span
-          class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--icon"
-        >
-          <renwu-issue-type [value]="issue.type" />
-        </span>
-        <span
-          class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--status"
-        >
-          <renwu-issue-status [value]="issue.status" [fontSizePx]="11" />
-        </span>
-        <span
-          class="renwu-boards-card__meta-slot renwu-boards-card__meta-slot--assignee"
-        >
-          <renwu-issue-assignees [issue]="issue" avatarSize="22px" />
-        </span>
-        <span>{{ completion }}%</span>
       </div>
     }
     @case ('stripe') {
-      <div class="renwu-boards-card__stripe" [style.border-left-color]="color">
-        <span class="renwu-boards-card__key">{{ issue.key }}</span>
-        <span class="renwu-boards-card__title">{{ issue.title }}</span>
+      <div class="rw-line rw-stripe">
+        <span class="key">{{ issue.key }}</span>
+        <span class="summary">{{ issue.title }}</span>
       </div>
     }
     @case ('bar-key') {
-      <div class="renwu-boards-card__bar renwu-boards-card__bar--key">
-        {{ issue.key }}
+      <div class="rw-line rw-bar tinted">
+        <span class="key">{{ issue.key }}</span>
       </div>
     }
     @case ('bar-color') {
-      <div class="renwu-boards-card__bar" [style.background-color]="color">
-        {{ issue.key }}
-      </div>
+      <div
+        class="swatch"
+        role="img"
+        [attr.aria-label]="issue.key + ' ' + issue.title"
+      ></div>
     }
     @case ('bar-estimate') {
-      <div class="renwu-boards-card__bar renwu-boards-card__bar--estimate">
-        <div
-          class="renwu-boards-card__bar-progress"
-          [style.width.%]="completion"
-          [style.background-color]="color"
-        ></div>
-        <span>{{ issue.key }}</span>
-      </div>
+      <div
+        class="estimate"
+        role="img"
+        [attr.aria-label]="
+          issue.key +
+          ' ' +
+          issue.title +
+          ' ' +
+          (issue.estimated_time | rwDurationToString: 'workdays')
+        "
+      ></div>
     }
     @default {
       <renwu-issue-card [issue]="issue" [density]="density" />
