@@ -182,7 +182,7 @@ export class BoardComponent {
         return of(null);
       }
       if (cid) {
-        return this.groupService.loadDictionaries(cid).pipe(
+        return this.groupService.loadDictionaries(cid, issues).pipe(
           switchMap(() =>
             this.groupService.group(issues, config, data.buckets),
           ),

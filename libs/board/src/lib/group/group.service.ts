@@ -8,6 +8,7 @@ import {
   RwDataService,
   Status,
   Type,
+  UserD,
 } from '@renwu/core';
 import { Observable, forkJoin } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
@@ -29,16 +30,14 @@ export class RwGroupService {
 
   dictionaries: Map<
     DictKeys,
-    (Status | Priority | Type | Milestone | string)[]
+    (Status | Priority | Type | Milestone | UserD | string)[]
   >;
   groupMap = new Map<string, BoardGroup>();
   loadDictionaries(
     containerId: string,
+    issues: Issue[] = [],
   ): Observable<[Milestone[], string[], string[]]> {
-    this.dictionaries = new Map<
-      DictKeys,
-      (Status | Priority | Type | Milestone)[]
-    >();
+    this.dictionaries = new Map();
     this.dictionaries.set(
       'statuses',
       Array.from(this.containerService.statusMap.values()),
@@ -55,12 +54,18 @@ export class RwGroupService {
       'resolutions',
       Array.from(this.containerService.resolutionMap.values()),
     );
-    // if (this.containerService.currentContainer.team) {
-    //   this.dictionaries.set(
-    //     'users',
-    //     this.containerService.currentContainer.team.map((team) => team.user)
-    //   );
-    // }
+    const projects = this.containerService.containersIDMap.getValue();
+    const projectIds = new Set([containerId]);
+    for (const issue of issues) {
+      if (issue.container?.id) projectIds.add(issue.container.id);
+    }
+    const members = new Map<string, UserD>();
+    for (const id of projectIds) {
+      for (const { user } of projects.get(id)?.team ?? []) {
+        if (user?.id) members.set(user.id, user);
+      }
+    }
+    this.dictionaries.set('users', Array.from(members.values()));
 
     return forkJoin([
       this.containerService.getMilestones(containerId, false),
@@ -74,7 +79,7 @@ export class RwGroupService {
       ),
     ]).pipe(
       map(([milestones, skills, labels]) => {
-        return [milestones || [], skills.results || [], labels || []] as [
+        return [milestones || [], skills.results || [], labels.results || []] as [
           Milestone[],
           string[],
           string[],

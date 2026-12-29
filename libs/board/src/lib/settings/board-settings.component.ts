@@ -430,10 +430,16 @@ export class BoardSettingsComponent {
           label: entry,
         };
       }
-      const e = entry as { id?: string; title?: string; label?: string };
+      const e = entry as {
+        id?: string;
+        title?: string;
+        label?: string;
+        full_name?: string;
+        username?: string;
+      };
       return {
         id: e.id ?? e.title ?? e.label,
-        label: e.title || e.label || String(e.id),
+        label: e.title || e.label || e.full_name || e.username || String(e.id),
       };
     }) as ISelectItem<string>[];
     void model.setData(group.fixed?.length ? [...group.fixed] : []);

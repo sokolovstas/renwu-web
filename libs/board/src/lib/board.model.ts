@@ -139,7 +139,7 @@ const init = (issueF: issueFunction, dict: DictKeys): initFunction => {
   return (dicts) => {
     if (!dicts) return [];
     const initials: Issue[] = [];
-    for (const item of dicts.get(dict)) {
+    for (const item of dicts.get(dict) ?? []) {
       initials.push(issueF(item));
     }
     return initials;
@@ -281,6 +281,11 @@ const smartLabelGroup = (index: number) => {
     },
   );
 };
+function boardAssignees(issue: Issue) {
+  const users = issue.assignes_calc?.length ? issue.assignes_calc : issue.assignes;
+  return users?.length ? users : [null];
+}
+
 export class BoardSettings {
   static groupFields: BoardGroupsField[] = [
     {
@@ -381,11 +386,12 @@ export class BoardSettings {
       dict: 'users',
       init: init((user) => ({ assignes_calc: [user] }), 'users'),
       group: group(
-        (issue) => issue.assignes_calc.map((item) => item.id),
-        (issue) => issue.assignes_calc.map((item) => item),
-        (field) => field.full_name || field.username,
+        (issue) => boardAssignees(issue).map((user) => user?.id ?? '__unassigned'),
+        boardAssignees,
+        (user) => user?.full_name || user?.username || user?.id || 'Unassigned',
         (issue) => issue,
         (field) => (field ? { assignes_calc: [field] } : { assignes_calc: [] }),
+        (issue) => issue,
       ),
     },
     {
@@ -396,12 +402,11 @@ export class BoardSettings {
       init: init((user) => ({ reporter: user }), 'users'),
       group: group(
         (issue) => [issue.reporter ? issue.reporter.id : null],
-        (issue) => [issue.reporter],
-        (field) => field.full_name || field.username,
+        (issue) => [issue.reporter ?? null],
+        (user) => user?.full_name || user?.username || user?.id || 'Unset',
         (issue) => issue,
-        () => {
-          return null;
-        },
+        () => null,
+        (issue) => issue,
       ),
     },
     {

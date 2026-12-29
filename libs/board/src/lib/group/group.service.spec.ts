@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { RwContainerService, RwDataService } from '@renwu/core';
-import { firstValueFrom, of } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
 import {
   BoardGroupConfig,
   BoardGroupsConfig,
@@ -17,6 +17,21 @@ describe('RwGroupService', () => {
         {
           provide: RwContainerService,
           useValue: {
+            containersIDMap: new BehaviorSubject(
+              new Map([
+                ['c1', { team: [{ user: { id: 'a', full_name: 'Ada' } }, {}] }],
+                [
+                  'c2',
+                  {
+                    team: [
+                      { user: { id: 'a', full_name: 'Ada' } },
+                      { user: { id: 'b', username: 'Ben' } },
+                    ],
+                  },
+                ],
+                ['c3', { team: [{ user: { id: 'outside' } }] }],
+              ]),
+            ),
             statusMap: new Map([
               ['open', { id: 'open', label: 'Open', sort: 1 }],
               ['reopened', { id: 'reopened', label: 'Reopened', sort: 2 }],
@@ -40,6 +55,64 @@ describe('RwGroupService', () => {
 
   it('should be created', () => {
     expect(TestBed.inject(RwGroupService)).toBeTruthy();
+  });
+
+  it('builds assignee rows and empty status columns across matching projects', async () => {
+    const service = TestBed.inject(RwGroupService);
+    const status = TestBed.inject(RwContainerService).statusMap.get('open');
+    const issues = [
+      {
+        id: 'i1',
+        container: { id: 'c1' },
+        status,
+        assignes_calc: [{ id: 'a' }],
+      },
+      { id: 'i2', container: { id: 'c2' }, status, assignes_calc: [] },
+      { id: 'i3', status, assignes: [{ id: 'other', username: 'Vic' }] },
+      { id: 'i4', status },
+    ];
+    await firstValueFrom(service.loadDictionaries('c1', issues));
+    const config = new BoardGroupsConfig('Board');
+    const rows = new BoardGroupConfig();
+    rows.field = BoardSettings.groupFields.find((f) => f.id === 'assignee');
+    rows.view = BoardSettings.groupViews.find((v) => v.id === 'rows');
+    config.groups = [rows, new BoardGroupConfig()];
+    const root = await firstValueFrom(service.group(issues, config));
+    expect(root.groups.map((g) => g.label)).toEqual([
+      'Ada',
+      'Ben',
+      'Unassigned',
+      'Vic',
+    ]);
+    for (const row of root.groups) {
+      expect(row.groups.map((g) => g.id)).toEqual(['open', 'reopened', 'done']);
+    }
+    expect(root.groups.map((g) => g.groups[0].items.length)).toEqual([
+      1, 0, 2, 1,
+    ]);
+    rows.showEmpty = false;
+    const filtered = await firstValueFrom(service.group(issues, config));
+    expect(filtered.groups.map((g) => g.id)).toEqual([
+      'a',
+      '__unassigned',
+      'other',
+    ]);
+  });
+
+  it('retains actual groups if the board has no cached team', async () => {
+    const service = TestBed.inject(RwGroupService);
+    await firstValueFrom(service.loadDictionaries('unknown'));
+    const config = new BoardGroupsConfig();
+    config.groups[0].field = BoardSettings.groupFields.find(
+      (f) => f.id === 'reporter',
+    );
+    const root = await firstValueFrom(
+      service.group(
+        [{ id: 'i1', reporter: { id: 'r', username: 'R' } }],
+        config,
+      ),
+    );
+    expect(root.groups.map((g) => g.label)).toEqual(['R']);
   });
 
   it('groups several statuses into one custom status column', async () => {
