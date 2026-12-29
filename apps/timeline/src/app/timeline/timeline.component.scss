@@ -23,6 +23,8 @@
 }
 
 .timeline-layout {
+  // Keep the table, ruler and resize handles below the query suggestions.
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   flex: 1;
