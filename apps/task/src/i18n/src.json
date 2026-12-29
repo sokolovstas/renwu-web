@@ -1,4 +1,5 @@
 {
+  "new-document": "task.new-document",
   "add_new_task": "task.add_new_task",
   "title": "task.title",
   "container": "task.container",

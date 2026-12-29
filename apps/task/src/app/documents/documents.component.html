@@ -1,35 +1,38 @@
 @let docs = documents$ | async;
-<div class="mt-4 mx-2">
-  <div class="font-extralight text-2xl mb-2">
-    <span>{{ 'task.documents' | transloco }}</span>
-  </div>
-  @if (docs === null) {
-    <span class="text-sm opacity-50 px-1">{{ 'task.documents-error' | transloco }}</span>
-  } @else if (docs.length === 0) {
-    <span class="text-sm opacity-50 px-1">{{ 'task.documents-empty' | transloco }}</span>
-  } @else {
-    <div class="flex flex-col gap-2 px-1 text-sm">
-      @for (doc of docs; track doc.id) {
-        <div
-          class="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-1"
-          >
-          <button type="button"
-            class="truncate text-blue-600 hover:underline min-w-0 flex-1 text-left"
-            (click)="openDocument(doc)"
-            >{{ doc.title || ('task.documents-open' | transloco) }}</button
-            >
-          <div class="flex flex-row flex-wrap items-center gap-1 shrink-0 opacity-80 text-xs">
-            <span class="whitespace-nowrap">{{ doc.updated_at | rwDate: 'PPp' }}</span>
-            <rw-icon size="small"
-              cursor="pointer"
-              class="opacity-70 hover:opacity-100"
-              icon="external"
-              [rwTooltip]="'task.documents-open' | transloco"
-              (click)="openDocument(doc)"
-             />
-          </div>
-        </div>
-      }
-    </div>
+@let issueId = issueId$ | async;
+<header>
+  <h2>{{ 'task.documents' | transloco }}</h2>
+  @if (issueId && issueId !== 'new') {
+    <rw-button
+      typeButton="quiet"
+      iconClass="add-bold"
+      iconSize="normal"
+      [timeout]="0"
+      (clicked)="createDocument(issueId)"
+      >{{ 'task.new-document' | transloco }}</rw-button
+    >
   }
-</div>
+</header>
+@if (docs === null) {
+  <p>{{ 'task.documents-error' | transloco }}</p>
+} @else {
+  @for (doc of docs; track doc.id) {
+    <a [href]="'/document/' + doc.id" target="_blank" rel="noopener noreferrer">
+      <rw-icon icon="document" size="normal" />
+      <span class="details">
+        <span class="title">{{
+          doc.title || ('task.documents-open' | transloco)
+        }}</span>
+        <span class="meta"
+          >{{ doc.updated_at | rwDate: 'd MMM yyyy, HH:mm' }}
+          @if (doc.revision > 1) {
+            · v{{ doc.revision }}
+          }
+        </span>
+      </span>
+      <rw-icon icon="external" size="small" />
+    </a>
+  } @empty {
+    <p>{{ 'task.documents-empty' | transloco }}</p>
+  }
+}

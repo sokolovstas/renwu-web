@@ -59,12 +59,21 @@ describe('TaskDocumentsComponent', () => {
     });
   });
 
-  it('opens the document in a new tab', () => {
+  it('links the document in a new tab', () => {
     setup();
-    const openSpy = jest.spyOn(globalThis, 'open').mockImplementation(() => null);
-    component.openDocument(sampleDoc);
+    const link = fixture.nativeElement.querySelector('a');
+    expect(link.getAttribute('href')).toBe('/document/doc-1');
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+  });
+  it('preselects this task for a new document', () => {
+    setup();
+    const openSpy = jest
+      .spyOn(globalThis, 'open')
+      .mockImplementation(() => null);
+    fixture.nativeElement.querySelector('rw-button .button').click();
     expect(openSpy).toHaveBeenCalledWith(
-      '/document/doc-1',
+      '/document?issue=1',
       '_blank',
       'noopener,noreferrer',
     );
