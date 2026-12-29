@@ -635,6 +635,7 @@ export class BoardGroupsField {
 }
 
 export class BoardGroupsConfigOverride {
+  hideParents?: boolean;
   view?: BoardGroupsCardView;
   type?: BoardGroupsCardType;
   density?: BoardGroupsCardDensity;

@@ -1,8 +1,10 @@
 import { AsyncPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   ISelectItem,
   RwButtonComponent,
+  RwCheckboxComponent,
   RwTooltipDirective,
   RwSelectComponent,
   SelectModelBase,
@@ -87,6 +89,8 @@ type IssueBoardUi = Issue & { __is_selected?: boolean };
     BoardGroupComponent,
     BoardSettingsComponent,
     AsyncPipe,
+    FormsModule,
+    RwCheckboxComponent,
     QueryBuilderComponent,
     RwSelectComponent,
     RwButtonComponent,
@@ -173,6 +177,7 @@ export class BoardComponent {
       const config = (preview ?? b).clone();
       config.view = override.view ?? config.view;
       config.type = override.type ?? config.type;
+      config.hideParents = override.hideParents ?? config.hideParents;
       return config;
     }),
     tap((config) => this.syncDisplayModels(config)),
@@ -196,11 +201,6 @@ export class BoardComponent {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly taskCount$ = this.boardData$.pipe(
-    map((data) => data.issues.length),
-    distinctUntilChanged(),
-  );
-
   readonly rootGroup$ = combineLatest([
     this.boardData$,
     this.containerService.containers,
@@ -219,11 +219,20 @@ export class BoardComponent {
     }),
     switchMap((data) =>
       this.effectiveBoard$.pipe(
-        switchMap((config) =>
-          this.groupService.group(data.issues, config, data.buckets),
-        ),
+        switchMap((config) => {
+          if (config.hideParents && this.selectedIssues().some((i) => i.have_childs)) {
+            this.clearSelection();
+          }
+          return this.groupService.group(data.issues, config, data.buckets);
+        }),
       ),
     ),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  readonly taskCount$ = this.rootGroup$.pipe(
+    map((root) => root.items.length),
+    distinctUntilChanged(),
   );
 
   private readonly groupCmps = viewChildren(BoardGroupComponent);
@@ -304,8 +313,8 @@ export class BoardComponent {
   }
 
   onSettingsUpdateGrouping(cfg: BoardGroupsConfig): void {
-    const { view, type } = this.viewOverride$.value;
-    if (view || type) this.resetDisplayOverride();
+    const { view, type, hideParents } = this.viewOverride$.value;
+    if (view || type || hideParents != null) this.resetDisplayOverride();
     this.previewBoard$.next(cfg);
     this.cd.markForCheck();
   }
@@ -340,6 +349,12 @@ export class BoardComponent {
     for (const issue of this.selectedIssues()) issue.__is_selected = false;
     this.selectedIssues.set([]);
     this.markGroupTreeForCheck();
+  }
+
+  onLeafOnlyChanged(hideParents: boolean, saved: boolean): void {
+    this.patchDisplayOverride({
+      hideParents: hideParents === !!saved ? undefined : hideParents,
+    });
   }
 
   onBoardViewOverrideChanged(items: ISelectItem<unknown>[]): void {
@@ -435,6 +450,7 @@ export class BoardComponent {
   }
 
   private patchDisplayOverride(patch: {
+    hideParents?: boolean;
     view?: BoardGroupsCardView;
     type?: BoardGroupsCardType;
   }): void {

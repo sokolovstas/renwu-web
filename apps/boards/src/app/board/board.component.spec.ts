@@ -190,6 +190,18 @@ describe('BoardComponent', () => {
     });
   });
 
+  it('allows overriding a saved leaf filter in both directions', () => {
+    const board = fixture.componentInstance;
+    board.onLeafOnlyChanged(false, true);
+    expect(board.viewOverride$.value.hideParents).toBe(false);
+    board.onLeafOnlyChanged(true, true);
+    expect(board.viewOverride$.value.hideParents).toBeUndefined();
+    board.onLeafOnlyChanged(true, false);
+    expect(board.viewOverride$.value.hideParents).toBe(true);
+    board.resetDisplayOverride();
+    expect(board.viewOverride$.value.hideParents).toBeUndefined();
+  });
+
   it('should create', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });

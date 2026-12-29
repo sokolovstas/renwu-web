@@ -5,6 +5,7 @@
   "statusTaskCount": "tasks",
   "selectedTaskCount": "selected",
   "resetDisplay": "Reset display",
+  "leafOnly": "Leaf tasks only",
   "listTitle": "Boards",
   "name": "Name",
   "shared": "Shared",

@@ -5,6 +5,7 @@
   "statusTaskCount": "个任务",
   "selectedTaskCount": "已选择",
   "resetDisplay": "重置显示",
+  "leafOnly": "仅显示无子任务的任务",
   "listTitle": "看板",
   "name": "名称",
   "shared": "共享",

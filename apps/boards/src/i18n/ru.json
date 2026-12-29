@@ -5,6 +5,7 @@
   "statusTaskCount": "задач",
   "selectedTaskCount": "выбрано",
   "resetDisplay": "Сбросить вид",
+  "leafOnly": "Только задачи без подзадач",
   "listTitle": "Доски",
   "name": "Название",
   "shared": "Общая",

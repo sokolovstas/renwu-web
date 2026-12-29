@@ -54,7 +54,12 @@
           (changed)="onBoardTypeOverrideChanged($event)"
         />
 
-        @if (overrides?.view || overrides?.type) {
+        @if (
+          overrides &&
+          (overrides.view ||
+            overrides.type ||
+            overrides.hideParents !== undefined)
+        ) {
           <rw-button
             typeButton="quiet"
             class="reset"
@@ -81,6 +86,15 @@
         >
           {{ 'boards.quickFilters.' + filter | transloco }}
         </rw-button>
+      }
+      @if (board$ | async; as saved) {
+        <rw-checkbox
+          class="leaf-only"
+          [compact]="true"
+          [label]="'boards.leafOnly' | transloco"
+          [ngModel]="!!(effectiveBoard$ | async)?.hideParents"
+          (ngModelChange)="onLeafOnlyChanged($event, saved.hideParents)"
+        />
       }
     </div>
   </header>

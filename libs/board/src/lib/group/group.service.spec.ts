@@ -53,6 +53,21 @@ describe('RwGroupService', () => {
     });
   });
 
+  it('excludes parents from groups and counts without changing source issues', async () => {
+    const config = new BoardGroupsConfig();
+    config.groups = [];
+    config.hideParents = true;
+    const issues = [
+      { id: 'parent', have_childs: true },
+      { id: 'leaf', have_childs: false },
+      { id: 'standalone' },
+    ];
+    const service = TestBed.inject(RwGroupService);
+    const root = await firstValueFrom(service.group(issues, config));
+    expect(root.items.map((issue) => issue.id)).toEqual(['leaf', 'standalone']);
+    expect(issues).toHaveLength(3);
+  });
+
   it('should be created', () => {
     expect(TestBed.inject(RwGroupService)).toBeTruthy();
   });
