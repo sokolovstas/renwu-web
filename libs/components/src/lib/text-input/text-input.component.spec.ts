@@ -18,6 +18,27 @@ describe('RwTextInputComponent', () => {
     fixture.detectChanges();
   });
 
+  it('reports text input without a keyboard event in live mode', async () => {
+    fixture.componentRef.setInput('live', true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const change = jest.fn();
+    component.registerOnChange(change);
+    const control = fixture.nativeElement.querySelector('input');
+    control.value = 'VO-7';
+    control.dispatchEvent(new Event('input'));
+    expect(change).toHaveBeenCalledWith('VO-7');
+    expect(change).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps non-live input local until commit', () => {
+    const change = jest.fn();
+    component.registerOnChange(change);
+    component.onInput('Draft');
+    expect(change).not.toHaveBeenCalled();
+    expect(component.value).toBe('Draft');
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

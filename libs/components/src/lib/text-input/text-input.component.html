@@ -39,15 +39,14 @@
       [class.rw-text-input-container-active]="opened"
       [class.uppercase]="uppercase"
       [type]="inputType"
-      [(ngModel)]="value"
+      [ngModel]="value"
       [maxlength]="maxlength"
       [disabled]="disabled"
-      (keydown)="onKeyDown()"
+      (ngModelChange)="onInput($event)"
       (focusin)="onFocusIn()"
       (focus)="focused.next()"
       (click)="switchPopup(true)"
       (blur)="blured.next()"
-      (paste)="onPaste()"
       autocomplete="off"
       #container
       />
@@ -59,14 +58,13 @@
       [class.rw-text-input-container-borderless]="borderless"
       [class.rw-text-input-container-active]="opened"
       [class.uppercase]="uppercase"
-      [(ngModel)]="value"
+      [ngModel]="value"
       [maxlength]="maxlength"
       [disabled]="disabled"
-      (keydown)="onKeyDown()"
+      (ngModelChange)="onInput($event)"
       (focusin)="onFocusIn()"
       (focus)="focused.next()"
       (blur)="blured.next()"
-      (paste)="onPaste()"
       #container
     ></textarea>
   }

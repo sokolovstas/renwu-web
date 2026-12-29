@@ -338,23 +338,17 @@ export class RwTextInputComponent
     this.cd.markForCheck();
   }
 
-  onKeyDown(): void {
-    if (this.live) {
-      globalThis.setTimeout(() => {
-        this.parseValue();
-        if (this.filterFunction) {
-          this.value = this.filterFunction(this.value);
-        }
-        if (this.liveDebounce > 0) {
-          this.onModelChanged.next(this.value);
-        } else {
-          this.onChangeCallback(this.value);
-        }
-      });
+  onInput(value: string): void {
+    this.value = value;
+    this.parseValue();
+    if (!this.live) return;
+    if (this.filterFunction) {
+      this.value = this.filterFunction(this.value);
+    }
+    if (this.liveDebounce > 0) {
+      this.onModelChanged.next(this.value);
     } else {
-      globalThis.setTimeout(() => {
-        this.parseValue();
-      });
+      this.onChangeCallback(this.value);
     }
   }
 
@@ -377,25 +371,6 @@ export class RwTextInputComponent
     this.value = '';
     this.onChangeCallback(this.value);
     this.clear.next();
-  }
-  onPaste(): void {
-    if (this.live) {
-      globalThis.setTimeout(() => {
-        this.parseValue();
-        if (this.filterFunction) {
-          this.value = this.filterFunction(this.value);
-        }
-        if (this.liveDebounce > 0) {
-          this.onModelChanged.next(this.value);
-        } else {
-          this.onChangeCallback(this.value);
-        }
-      });
-    } else {
-      globalThis.setTimeout(() => {
-        this.parseValue();
-      });
-    }
   }
   setFocus(): void {
     globalThis.setTimeout(() => {
