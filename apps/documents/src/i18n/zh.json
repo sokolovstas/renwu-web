@@ -11,5 +11,12 @@
   "list-error": "无法加载文档。",
   "history": "历史",
   "version": "版本",
-  "history-readonly": "只读"
+  "history-readonly": "只读",
+  "search": "搜索文档或任务",
+  "by-task": "按任务",
+  "recent": "最近",
+  "linked": "关联任务",
+  "no-task": "未关联任务",
+  "no-match": "未找到匹配项",
+  "retry": "重试"
 }

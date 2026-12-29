@@ -1,42 +1,77 @@
-import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import {
-  NavigationEnd,
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  computed,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import {
   Router,
+  ActivatedRoute,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { RwDataService, RwDocument } from '@renwu/core';
-import { catchError, filter, map, of, startWith, switchMap } from 'rxjs';
+import {
+  RwButtonComponent,
+  RwTextInputComponent,
+  RwDatePipe,
+  RwIconComponent,
+} from '@renwu/components';
+import { RwPageWithSidebarComponent, RwSidebarService } from '@renwu/app-ui';
+import { DocumentLibrary, documentGroups } from '../document-library';
 
 @Component({
   selector: 'renwu-documents-main',
   standalone: true,
   imports: [
-    AsyncPipe,
+    FormsModule,
+    RwPageWithSidebarComponent,
+    RwTextInputComponent,
+    RwButtonComponent,
+    RwDatePipe,
+    RwIconComponent,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
     TranslocoPipe,
   ],
+  providers: [DocumentLibrary],
   templateUrl: './main.component.html',
   styleUrl: './main.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainComponent {
-  private readonly data = inject(RwDataService);
-  private readonly router = inject(Router);
-
-  readonly documents$ = this.router.events.pipe(
-    filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-    startWith(null),
-    switchMap(() =>
-      this.data.docsListDocuments().pipe(
-        map((docs) => ({ error: false, docs })),
-        catchError(() => of({ error: true, docs: [] as RwDocument[] })),
-      ),
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  readonly library = inject(DocumentLibrary);
+  readonly sidebar = inject(RwSidebarService);
+  readonly query = signal('');
+  readonly grouped = signal(true);
+  readonly collapsed = signal(new Set<string>());
+  readonly groups = computed(() =>
+    documentGroups(
+      this.library.docs(),
+      this.library.issues(),
+      this.query(),
+      this.grouped(),
     ),
   );
+  constructor() {
+    this.library.load();
+  }
+  create() {
+    void this.router.navigate(['./'], { relativeTo: this.route });
+    this.sidebar.scrollToMain();
+  }
+  toggle(id: string) {
+    this.collapsed.update((old) => {
+      const next = new Set(old);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 }

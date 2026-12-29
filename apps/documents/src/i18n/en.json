@@ -11,5 +11,12 @@
   "list-error": "Could not load documents.",
   "history": "History",
   "version": "Version",
-  "history-readonly": "Read only"
+  "history-readonly": "Read only",
+  "search": "Find a document or task",
+  "by-task": "By task",
+  "recent": "Recent",
+  "linked": "Linked task",
+  "no-task": "No task",
+  "no-match": "No matches",
+  "retry": "Retry"
 }

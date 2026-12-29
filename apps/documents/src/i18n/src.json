@@ -1,5 +1,12 @@
 {
   "list-title": "documents.list-title",
   "empty": "documents.empty",
-  "list-error": "documents.list-error"
+  "list-error": "documents.list-error",
+  "search": "documents.search",
+  "by-task": "documents.by-task",
+  "recent": "documents.recent",
+  "linked": "documents.linked",
+  "no-task": "documents.no-task",
+  "no-match": "documents.no-match",
+  "retry": "documents.retry"
 }
