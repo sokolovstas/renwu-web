@@ -1,173 +1,244 @@
-<div
-  class="dashboard-widget"
-  [class.dashboard-widget--dragging]="dragging()"
-  [class.dashboard-widget--drop-target]="dropTarget()"
+@let w = widget();
+@let title =
+  w.title || ('dashboard.' + (w.titleKey || 'new-widget') | transloco);
+<section
+  [class.dragging]="dragging()"
+  [class.drop-target]="dropTarget()"
+  [class.editing]="!!draft()"
 >
-  <div class="dashboard-widget__header">
+  <header>
     @if (editable()) {
       <div
-        class="dashboard-widget__drag"
+        class="drag"
         draggable="true"
-        (dragstart)="onDragHandleStart($event)"
+        (dragstart)="dragHandleStart.emit($event)"
         (dragend)="dragHandleEnd.emit()"
         [attr.title]="'dashboard.drag-widget' | transloco"
       >
         <rw-icon icon="menu" size="normal" />
       </div>
     }
-    @if (settingsOpen() && editable()) {
-      <input
-        class="dashboard-widget__title-input"
-        [ngModel]="titleDraft()"
-        (ngModelChange)="titleDraft.set($event)"
-        (blur)="commitTitle(titleDraft())"
-        (keydown.enter)="onTitleEnter($event)"
-      />
-    } @else if (editable()) {
-      <button
-        type="button"
-        class="dashboard-widget__title"
-        (click)="startEditTitle()"
-      >
-        {{ displayTitle() }}
-      </button>
-    } @else {
-      <div class="dashboard-widget__title">{{ displayTitle() }}</div>
+    <h2 [attr.title]="title">{{ title }}</h2>
+    @if (result() && !result().error) {
+      <span class="count">{{ issues().length }}</span>
     }
     @if (editable()) {
-      <div class="dashboard-widget__actions">
-        <rw-icon
-          class="dashboard-widget__action"
-          icon="pen"
-          size="normal"
-          cursor="pointer"
-          [attr.title]="'dashboard.edit-widget' | transloco"
-          (click)="toggleSettings()"
-        />
-        <rw-icon
-          class="dashboard-widget__action"
-          icon="trash"
-          size="normal"
-          cursor="pointer"
-          [attr.title]="'dashboard.delete-widget' | transloco"
-          (click)="removed.emit()"
-        />
-      </div>
+      <rw-button
+        class="settings"
+        typeButton="quiet"
+        iconClass="tune"
+        iconSize="normal"
+        [selected]="!!draft()"
+        [attr.aria-expanded]="!!draft()"
+        [attr.title]="'dashboard.edit-widget' | transloco"
+        [attr.aria-label]="'dashboard.edit-widget' | transloco"
+        (clicked)="toggleSettings()"
+      />
     }
-  </div>
-
-  @if (settingsOpen() && editable()) {
-    <div class="dashboard-widget__settings">
-      <div class="dashboard-widget__chips">
-        <rw-button
-          typeButton="link"
-          [selected]="widget().source === 'query'"
-          (clicked)="patch({ source: 'query' })"
-          >{{ 'dashboard.source-query' | transloco }}</rw-button
-        >
-        <rw-button
-          typeButton="link"
-          [selected]="widget().source === 'recent'"
-          (clicked)="patch({ source: 'recent' })"
-          >{{ 'dashboard.source-recent' | transloco }}</rw-button
-        >
-        <rw-button
-          typeButton="link"
-          [selected]="widget().source === 'watcher'"
-          (clicked)="patch({ source: 'watcher' })"
-          >{{ 'dashboard.source-watched' | transloco }}</rw-button
-        >
+  </header>
+  @if (editable() && draft(); as edit) {
+    <div class="editor">
+      <rw-text-input
+        [prompt]="'dashboard.name' | transloco"
+        [(ngModel)]="edit.title"
+        [live]="true"
+      />
+      <div class="fields">
+        <rw-select
+          modelName="WidgetSource"
+          [prompt]="'dashboard.source' | transloco"
+          [(ngModel)]="edit.source"
+        />
+        <rw-select
+          modelName="WidgetGroup"
+          [prompt]="'dashboard.group' | transloco"
+          [(ngModel)]="edit.groupBy"
+        />
       </div>
-      @if (widget().source === 'query') {
+      @if (edit.source === 'query') {
         <renwu-query-builder
-          class="dashboard-widget__query"
-          [query]="widget().query"
+          [query]="edit.query"
           [emitOnChange]="true"
-          (queryChange)="onQueryChange($event)"
+          (queryChange)="edit.query = $event"
         />
       }
-      <div class="dashboard-widget__chips">
-        <rw-button
-          typeButton="link"
-          [selected]="widget().cols === 1"
-          (clicked)="patch({ cols: 1 })"
-          >{{ 'dashboard.half-width' | transloco }}</rw-button
-        >
-        <rw-button
-          typeButton="link"
-          [selected]="widget().cols === 2"
-          (clicked)="patch({ cols: 2 })"
-          >{{ 'dashboard.full-width' | transloco }}</rw-button
-        >
-        <rw-button
-          typeButton="link"
-          [selected]="widget().density === 'compact'"
-          (clicked)="patch({ density: 'compact' })"
-          >{{ 'dashboard.compact' | transloco }}</rw-button
-        >
-        <rw-button
-          typeButton="link"
-          [selected]="widget().density === 'normal'"
-          (clicked)="patch({ density: 'normal' })"
-          >{{ 'dashboard.comfortable' | transloco }}</rw-button
-        >
+      <div class="fields">
+        <rw-select
+          modelName="WidgetType"
+          [prompt]="'dashboard.appearance' | transloco"
+          [ngModel]="edit.type"
+          (ngModelChange)="setType($event)"
+        />
+        <rw-select
+          modelName="WidgetView"
+          [prompt]="'dashboard.layout' | transloco"
+          [(ngModel)]="edit.view"
+        />
+        <rw-select
+          modelName="WidgetColor"
+          [prompt]="'dashboard.color' | transloco"
+          [(ngModel)]="edit.colorMode"
+        />
+        <rw-select
+          modelName="WidgetDensity"
+          [prompt]="'dashboard.density' | transloco"
+          [(ngModel)]="edit.density"
+        />
       </div>
-      <div class="dashboard-widget__chips">
-        <rw-button
-          typeButton="link"
-          [selected]="widget().groupBy === 'none'"
-          (clicked)="setGroupBy('none')"
-          >{{ 'dashboard.group-none' | transloco }}</rw-button
-        >
-        <rw-button
-          typeButton="link"
-          [selected]="widget().groupBy === 'schedule'"
-          (clicked)="setGroupBy('schedule')"
-          >{{ 'dashboard.group-schedule' | transloco }}</rw-button
-        >
-        <rw-button
-          typeButton="link"
-          [selected]="widget().groupBy === 'day'"
-          (clicked)="setGroupBy('day')"
-          >{{ 'dashboard.group-day' | transloco }}</rw-button
-        >
+      <div class="options">
+        <rw-checkbox
+          [compact]="true"
+          [label]="'dashboard.full-width' | transloco"
+          [ngModel]="edit.cols === 2"
+          (ngModelChange)="edit.cols = $event ? 2 : 1"
+        />
+        <rw-checkbox
+          [compact]="true"
+          [label]="'dashboard.leaf' | transloco"
+          [(ngModel)]="edit.hideParents"
+        />
+        @if (edit.type === 'card' || edit.type === 'list') {
+          <rw-checkbox
+            [compact]="true"
+            [label]="'dashboard.logs' | transloco"
+            [(ngModel)]="edit.showLogs"
+          />
+        }
+      </div>
+      <div class="options actions">
+        @if (confirmDelete()) {
+          <rw-button
+            typeButton="quiet"
+            iconClass="trash"
+            iconSize="normal"
+            (clicked)="removed.emit()"
+            >{{ 'dashboard.delete-widget' | transloco }}</rw-button
+          >
+          <rw-button typeButton="quiet" (clicked)="confirmDelete.set(false)">{{
+            'dashboard.cancel' | transloco
+          }}</rw-button>
+        } @else {
+          <rw-button
+            typeButton="quiet"
+            iconClass="trash"
+            iconSize="normal"
+            [attr.aria-label]="'dashboard.delete-widget' | transloco"
+            [attr.title]="'dashboard.delete-widget' | transloco"
+            (clicked)="confirmDelete.set(true)"
+          />
+          @if (!first() || !last()) {
+            <rw-button
+              typeButton="quiet"
+              iconClass="keyboard_arrow_up"
+              iconSize="normal"
+              [disabled]="first()"
+              [attr.aria-label]="'dashboard.up' | transloco"
+              (clicked)="move.emit(-1)"
+            />
+            <rw-button
+              typeButton="quiet"
+              iconClass="keyboard_arrow_down"
+              iconSize="normal"
+              [disabled]="last()"
+              [attr.aria-label]="'dashboard.down' | transloco"
+              (clicked)="move.emit(1)"
+            />
+          }
+          <rw-button
+            class="right"
+            typeButton="quiet"
+            (clicked)="toggleSettings()"
+            >{{ 'dashboard.cancel' | transloco }}</rw-button
+          >
+          <rw-button
+            typeButton="quiet"
+            [selected]="true"
+            iconClass="check"
+            iconSize="small"
+            (clicked)="apply()"
+            >{{ 'dashboard.apply' | transloco }}</rw-button
+          >
+        }
       </div>
     </div>
   }
-
-  @if (groups$ | async; as groups) {
-    @if (!groups.length) {
-      <div class="dashboard-widget__empty">
-        {{ 'dashboard.empty' | transloco }}
-      </div>
-    } @else {
-      <div class="dashboard-widget__groups">
-        @for (group of groups; track group.id) {
+  @if (!result()) {
+    <div class="placeholder" role="status">
+      {{ 'dashboard.loading' | transloco }}
+    </div>
+  } @else if (result().error) {
+    <div class="placeholder" role="alert">
+      {{ 'dashboard.load-error' | transloco }}
+      <rw-button typeButton="quiet" (clicked)="retry.next()">{{
+        'dashboard.retry' | transloco
+      }}</rw-button>
+    </div>
+  } @else if (!issues().length) {
+    <div class="placeholder">{{ 'dashboard.empty' | transloco }}</div>
+  } @else {
+    <div class="groups">
+      @for (group of groups(); track group.id) {
+        <div class="group" [attr.data-kind]="group.kind">
           @if (group.kind !== 'all') {
-            <div class="dashboard-widget__group-title">
-              @if (group.kind === 'day' && group.date) {
-                {{ group.date | rwDate: 'P' }}
-              } @else {
-                {{ groupLabel(group) }}
+            <div class="group-title">
+              <i [style.background]="group.color"></i>
+              <span class="label">
+                @if (group.kind === 'day') {
+                  {{ group.date | rwDate: 'P' }}
+                } @else {
+                  {{ group.label || ('dashboard.' + group.kind | transloco) }}
+                }
+              </span>
+              <span class="qty">{{ group.issues.length }}</span>
+              @if (w.type === 'bar-estimate') {
+                <span class="effort">{{
+                  group.effort | rwDurationToString: 'workdays'
+                }}</span>
               }
-              <span class="dashboard-widget__count">{{ group.issues.length }}</span>
             </div>
           }
-          <div class="dashboard-widget__issues">
+          <renwu-task-layout
+            [type]="w.type"
+            [view]="w.view"
+            [density]="w.density"
+          >
             @for (issue of group.issues; track issue.id || issue.key) {
-              <div
-                class="dashboard-widget__issue"
+              <a
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="issue.key + ' ' + issue.title"
                 (click)="issueClick.emit(issue)"
+                (keydown.enter)="issueClick.emit(issue)"
+                (keydown.space)="
+                  $event.preventDefault(); issueClick.emit(issue)
+                "
+                [style.--issue-estimate-days]="
+                  w.type === 'bar-estimate' ? days(issue) : null
+                "
+                rwTooltip
+                [tooltipType]="w.type !== 'card' ? previewCard : undefined"
+                [tooltipData]="{
+                  issue,
+                  type: 'card',
+                  asPopover: true,
+                  colorMode: w.colorMode,
+                  showLogs: w.showLogs,
+                }"
+                [tooltipTimeout]="220"
               >
-                <renwu-issue-card
+                <renwu-task-block
                   [issue]="issue"
-                  [density]="widget().density"
+                  [type]="w.type"
+                  [density]="w.density"
+                  [colorMode]="w.colorMode"
+                  [showLogs]="w.showLogs"
+                  [groupedFields]="groupedFields()"
                 />
-              </div>
+              </a>
             }
-          </div>
-        }
-      </div>
-    }
+          </renwu-task-layout>
+        </div>
+      }
+    </div>
   }
-</div>
+</section>

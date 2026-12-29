@@ -8,24 +8,26 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RwPageComponent, RwSidebarService } from '@renwu/app-ui';
 import {
   RwButtonComponent,
   RwCheckboxComponent,
-  RwIconComponent,
+  RwTextInputComponent,
 } from '@renwu/components';
 import {
   Dashboard,
   DashboardWidget,
   Issue,
-  RwQueryBuilderService,
   RwSearchService,
 } from '@renwu/core';
-import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
+import { DashboardIssuesService } from '../dashboard-issues.service';
+import { Subject, catchError, startWith, of, switchMap } from 'rxjs';
 import {
-  createQueryWidget,
+  createPreset,
+  PRESETS,
+  widgetsFromSettings,
   defaultWidgets,
   reorderWidgets,
 } from '../dashboard.defaults';
@@ -40,66 +42,72 @@ import { DashboardWidgetComponent } from '../widget/widget.component';
     RwPageComponent,
     RwButtonComponent,
     RwCheckboxComponent,
-    RwIconComponent,
+    RwTextInputComponent,
     TranslocoPipe,
     DashboardWidgetComponent,
   ],
-  providers: [RwQueryBuilderService, RwSearchService],
+  providers: [DashboardIssuesService, RwSearchService],
   templateUrl: './main.component.html',
   styleUrl: './main.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainComponent implements AfterViewInit {
   private sidebarService = inject(RwSidebarService);
-  private dashboardService = inject(DashboardService);
+  readonly dashboardService = inject(DashboardService);
   private transloco = inject(TranslocoService);
   private route = inject(ActivatedRoute);
-  private router = inject(Router);
 
   dashboard = signal<Dashboard | null>(null);
   widgets = signal<DashboardWidget[]>([]);
-  titleDraft = signal('');
   dragFrom = signal<number | null>(null);
   dropOver = signal<number | null>(null);
   canEdit = computed(() => this.dashboardService.isOwner(this.dashboard()));
 
-  private persist$ = new Subject<Dashboard>();
+  readonly panel = signal<'settings' | 'add' | null>(null);
+  readonly resetConfirm = signal(false);
+  readonly status = signal<'loading' | 'loaded' | 'error'>('loading');
+  readonly retry = new Subject<void>();
 
   constructor() {
-    this.persist$
+    this.route.paramMap
       .pipe(
-        debounceTime(400),
-        switchMap((dashboard) =>
-          this.dashboardService.save(dashboard).pipe(catchError(() => of(null))),
+        switchMap((params) =>
+          this.retry.pipe(
+            startWith(undefined),
+            switchMap(() => {
+              this.status.set('loading');
+              this.dashboard.set(null);
+              this.dashboardService.activeId.set(null);
+              this.panel.set(null);
+              this.resetConfirm.set(false);
+              this.onDragEnd();
+              const id = params.get('id');
+              return (
+                id
+                  ? this.dashboardService.get(id)
+                  : this.dashboardService.ensureMine()
+              ).pipe(catchError(() => of(null)));
+            }),
+          ),
         ),
         takeUntilDestroyed(),
       )
-      .subscribe();
-
-    this.route.paramMap
-      .pipe(
-        switchMap((params) => {
-          const id = params.get('id');
-          const source$ = id
-            ? this.dashboardService.get(id)
-            : this.dashboardService.ensureMine();
-          return source$.pipe(
-            catchError(() => {
-              if (id) {
-                void this.router.navigate(['/']);
-              }
-              return of(null);
-            }),
-          );
-        }),
-        takeUntilDestroyed(),
-      )
       .subscribe((dashboard) => {
-        this.dashboard.set(dashboard);
-        this.widgets.set(dashboard?.widgets || []);
-        this.titleDraft.set(dashboard?.title || '');
-        this.dashboardService.activeId.set(dashboard?.id || null);
+        if (!dashboard) {
+          this.status.set('error');
+          return;
+        }
+        const widgets = widgetsFromSettings(dashboard);
+        this.dashboard.set({ ...dashboard, widgets });
+        this.widgets.set(widgets);
+        this.dashboardService.activeId.set(dashboard.id);
+        this.status.set('loaded');
       });
+  }
+
+  toggle(panel: 'settings' | 'add') {
+    this.resetConfirm.set(false);
+    this.panel.set(this.panel() === panel ? null : panel);
   }
 
   ngAfterViewInit(): void {
@@ -124,14 +132,15 @@ export class MainComponent implements AfterViewInit {
       return;
     }
     const next = this.widgets().filter((_, i) => i !== index);
-    this.persist(next.length ? next : defaultWidgets());
+    this.persist(next);
   }
 
-  addWidget(): void {
+  addWidget(key: keyof typeof PRESETS): void {
     if (!this.canEdit()) {
       return;
     }
-    this.persist([...this.widgets(), createQueryWidget()]);
+    this.persist([createPreset(key), ...this.widgets()]);
+    this.panel.set(null);
   }
 
   resetLayout(): void {
@@ -139,42 +148,28 @@ export class MainComponent implements AfterViewInit {
       return;
     }
     this.persist(defaultWidgets());
+    this.panel.set(null);
+    this.resetConfirm.set(false);
     this.dragFrom.set(null);
     this.dropOver.set(null);
   }
 
-  setShared(shared: boolean): void {
-    const current = this.dashboard();
-    if (!current || !this.canEdit()) {
-      return;
-    }
-    const next = { ...current, shared };
-    this.dashboard.set(next);
-    this.persist$.next(next);
+  setShared(shared: boolean) {
+    if (this.canEdit()) this.update({ ...this.dashboard(), shared });
   }
-
-  commitTitle(): void {
-    const current = this.dashboard();
-    if (!current || !this.canEdit()) {
-      return;
-    }
+  commitTitle(value: string) {
+    if (!this.canEdit()) return;
     const title =
-      this.titleDraft().trim() ||
-      current.title ||
+      value.trim() ||
+      this.dashboard().title ||
       this.transloco.translate('dashboard.my-day');
-    this.titleDraft.set(title);
-    if (title === current.title) {
-      return;
-    }
-    const next = { ...current, title };
-    this.dashboard.set(next);
-    this.persist$.next(next);
+    if (title !== this.dashboard().title)
+      this.update({ ...this.dashboard(), title });
   }
-
-  onTitleEnter(event: Event): void {
-    (event.target as HTMLInputElement).blur();
+  moveWidget(from: number, by: number) {
+    if (this.canEdit())
+      this.persist(reorderWidgets(this.widgets(), from, from + by));
   }
-
   onDragStart(index: number, event: DragEvent): void {
     if (!this.canEdit()) {
       return;
@@ -187,7 +182,7 @@ export class MainComponent implements AfterViewInit {
   }
 
   onDragOver(index: number, event: DragEvent): void {
-    if (!this.canEdit()) {
+    if (this.dragFrom() === null || !this.canEdit()) {
       return;
     }
     event.preventDefault();
@@ -218,14 +213,12 @@ export class MainComponent implements AfterViewInit {
     if (!current || !this.canEdit()) {
       return;
     }
-    this.widgets.set(widgets);
-    const title =
-      this.titleDraft().trim() ||
-      current.title ||
-      this.transloco.translate('dashboard.my-day');
-    this.titleDraft.set(title);
-    const next = { ...current, title, widgets };
+    const normalized = widgetsFromSettings({ widgets });
+    this.widgets.set(normalized);
+    this.update({ ...current, widgets: normalized });
+  }
+  private update(next: Dashboard) {
     this.dashboard.set(next);
-    this.persist$.next(next);
+    this.dashboardService.persist(next);
   }
 }

@@ -118,7 +118,7 @@ function groupByField(
     const users = issue.assignes_calc?.length
       ? issue.assignes_calc
       : issue.assignes;
-    const values =
+    const values: { id: string; label: string; color?: string }[] =
       kind === 'status'
         ? [
             {
@@ -131,9 +131,8 @@ function groupByField(
           ? users.map((u) => ({
               id: u.id || u.username || u.full_name,
               label: u.full_name || u.username,
-              color: undefined,
             }))
-          : [{ id: '', label: '', color: undefined }];
+          : [{ id: '', label: '' }];
     const seen = new Set<string>();
     for (const { id: key, label, color } of values) {
       const id = kind + ':' + (key || '');

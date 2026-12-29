@@ -6,7 +6,19 @@ import {
   RwDataService,
   RwUserService,
 } from '@renwu/core';
-import { Observable, map, of, switchMap, tap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  Subject,
+  catchError,
+  concatMap,
+  finalize,
+  map,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { defaultWidgets } from './dashboard.defaults';
 
 @Injectable({ providedIn: 'root' })
@@ -18,6 +30,44 @@ export class DashboardService {
   dashboards = signal<Dashboard[]>([]);
   activeId = signal<string | null>(null);
 
+  private listing?: Observable<Dashboard[]>;
+  private queue = new Subject<Dashboard>();
+  private pending = new Map<string, Dashboard>();
+  readonly saveState = signal<Record<string, 'saving' | 'error' | 'saved'>>({});
+
+  constructor() {
+    // Route changes must not cancel writes. Skip superseded snapshots still waiting in the queue.
+    this.queue
+      .pipe(
+        concatMap((dashboard) => {
+          const id = dashboard.id;
+          if (this.pending.get(id) !== dashboard) return EMPTY;
+          return this.dataService.saveDashboard(dashboard).pipe(
+            tap((saved) => {
+              if (this.pending.get(id) !== dashboard) return;
+              this.pending.delete(id);
+              this.upsertLocal(saved);
+              this.saveState.update((state) => ({ ...state, [id]: 'saved' }));
+            }),
+            catchError(() => {
+              if (this.pending.get(id) === dashboard)
+                this.saveState.update((state) => ({ ...state, [id]: 'error' }));
+              return EMPTY;
+            }),
+          );
+        }),
+      )
+      .subscribe();
+  }
+
+  persist(dashboard: Dashboard) {
+    if (!dashboard.id || !this.isOwner(dashboard)) return;
+    this.pending.set(dashboard.id, dashboard);
+    this.upsertLocal(dashboard);
+    this.saveState.update((state) => ({ ...state, [dashboard.id]: 'saving' }));
+    this.queue.next(dashboard);
+  }
+
   currentUserId(): string {
     return this.userService.currentUserValue?.id || '';
   }
@@ -28,16 +78,22 @@ export class DashboardService {
   }
 
   loadAll(): Observable<Dashboard[]> {
-    return this.dataService.getDashboards().pipe(
-      map((list) => list || []),
+    return (this.listing ??= this.dataService.getDashboards().pipe(
+      map((list) =>
+        (list || []).map((item) => this.pending.get(item.id) ?? item),
+      ),
       tap((list) => this.dashboards.set(list)),
-    );
+      finalize(() => (this.listing = undefined)),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    ));
   }
 
   get(id: string): Observable<Dashboard> {
-    return this.dataService.getDashboard(id).pipe(
-      tap((dashboard) => this.upsertLocal(dashboard)),
-    );
+    const pending = this.pending.get(id);
+    if (pending) return of(pending);
+    return this.dataService
+      .getDashboard(id)
+      .pipe(tap((dashboard) => this.upsertLocal(dashboard)));
   }
 
   /** First owned dashboard, or create one from profile leftovers / defaults. */
@@ -59,19 +115,14 @@ export class DashboardService {
 
   create(partial: Partial<Dashboard> = {}): Observable<Dashboard> {
     const dashboard: Dashboard = {
-      title: partial.title || this.transloco.translate('dashboard.new-dashboard'),
+      title:
+        partial.title || this.transloco.translate('dashboard.new-dashboard'),
       shared: !!partial.shared,
       widgets: partial.widgets?.length ? partial.widgets : defaultWidgets(),
     };
-    return this.dataService.addDashboard(dashboard).pipe(
-      tap((created) => this.upsertLocal(created)),
-    );
-  }
-
-  save(dashboard: Dashboard): Observable<Dashboard> {
-    return this.dataService.saveDashboard(dashboard).pipe(
-      tap((saved) => this.upsertLocal(saved)),
-    );
+    return this.dataService
+      .addDashboard(dashboard)
+      .pipe(tap((created) => this.upsertLocal(created)));
   }
 
   delete(id: string): Observable<ResponseOk> {

@@ -1,4 +1,3 @@
-import { AsyncPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,169 +7,136 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { TranslocoPipe } from '@jsverse/transloco';
 import {
+  RwTaskBlockComponent,
+  RwTaskLayoutComponent,
+  estimateBarDays,
+} from '@renwu/app-ui';
+import {
+  RW_SELECT_MODELS,
   RwButtonComponent,
+  RwCheckboxComponent,
   RwDatePipe,
+  RwDurationToStringPipe,
   RwIconComponent,
+  RwSelectComponent,
+  RwTextInputComponent,
+  RwTooltipDirective,
 } from '@renwu/components';
 import {
   DashboardWidget,
-  DashboardWidgetGroupBy,
+  DashboardWidgetType,
   Issue,
-  IssueCardComponent,
-  IssueTableService,
   QueryBuilderComponent,
-  RwDataService,
-  RwSearchService,
+  RwQueryBuilderService,
 } from '@renwu/core';
 import {
-  Observable,
+  Subject,
   catchError,
-  combineLatest,
   distinctUntilChanged,
   map,
   of,
-  shareReplay,
+  startWith,
   switchMap,
 } from 'rxjs';
-import {
-  DashboardIssueGroup,
-  groupIssues,
-} from '../dashboard-groups';
-import { MY_WORK_QUERY } from '../dashboard.defaults';
+import { groupIssues } from '../dashboard-groups';
+import { DashboardIssuesService } from '../dashboard-issues.service';
+import { preferredView } from '../dashboard.defaults';
+import { widgetSelectModels } from './widget-select-models';
 
 @Component({
   selector: 'renwu-dashboard-widget',
   standalone: true,
   imports: [
-    AsyncPipe,
     FormsModule,
     TranslocoPipe,
     RwButtonComponent,
+    RwCheckboxComponent,
     RwDatePipe,
+    RwDurationToStringPipe,
     RwIconComponent,
-    IssueCardComponent,
+    RwSelectComponent,
+    RwTextInputComponent,
+    RwTooltipDirective,
+    RwTaskBlockComponent,
+    RwTaskLayoutComponent,
     QueryBuilderComponent,
   ],
-  providers: [IssueTableService],
+  providers: [
+    RwQueryBuilderService,
+    { provide: RW_SELECT_MODELS, useFactory: widgetSelectModels },
+  ],
   templateUrl: './widget.component.html',
   styleUrl: './widget.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardWidgetComponent {
-  private searchService = inject(RwSearchService);
-  private dataService = inject(RwDataService);
-  private issueTableService = inject(IssueTableService);
-  private transloco = inject(TranslocoService);
-
+  private data = inject(DashboardIssuesService);
   widget = input.required<DashboardWidget>();
+  editable = input(false);
   dragging = input(false);
   dropTarget = input(false);
-  editable = input(true);
-
+  first = input(false);
+  last = input(false);
   changed = output<DashboardWidget>();
   removed = output<void>();
+  move = output<number>();
   issueClick = output<Issue>();
   dragHandleStart = output<DragEvent>();
   dragHandleEnd = output<void>();
 
-  settingsOpen = signal(false);
-  titleDraft = signal('');
-
-  private widget$ = toObservable(this.widget);
-
-  private issues$: Observable<Issue[]> = this.widget$.pipe(
-    distinctUntilChanged(
-      (a, b) => a.source === b.source && a.query === b.query,
+  readonly previewCard = RwTaskBlockComponent;
+  readonly days = estimateBarDays;
+  readonly retry = new Subject<void>();
+  readonly draft = signal<DashboardWidget | null>(null);
+  readonly confirmDelete = signal(false);
+  readonly result = toSignal(
+    toObservable(this.widget).pipe(
+      distinctUntilChanged(
+        (a, b) => a.source === b.source && a.query === b.query,
+      ),
+      switchMap((widget) =>
+        this.retry.pipe(
+          startWith(undefined),
+          switchMap(() =>
+            this.data.issues(widget).pipe(
+              map((issues) => ({ issues, error: false })),
+              catchError(() => of({ issues: [] as Issue[], error: true })),
+              startWith(null),
+            ),
+          ),
+        ),
+      ),
     ),
-    switchMap((widget) => this.loadIssues(widget)),
-    shareReplay({ bufferSize: 1, refCount: true }),
   );
-
-  groups$: Observable<DashboardIssueGroup[]> = combineLatest([
-    this.widget$,
-    this.issues$,
-  ]).pipe(map(([widget, issues]) => groupIssues(issues, widget.groupBy)));
-
-  displayTitle = computed(() => {
-    const widget = this.widget();
-    if (widget.title?.trim()) {
-      return widget.title.trim();
-    }
-    if (widget.titleKey) {
-      return this.transloco.translate(`dashboard.${widget.titleKey}`);
-    }
-    return this.transloco.translate('dashboard.new-widget');
+  readonly issues = computed(() => {
+    const issues = this.result()?.issues || [];
+    return this.widget().hideParents
+      ? issues.filter((issue) => !issue.have_childs)
+      : issues;
   });
+  readonly groups = computed(() =>
+    groupIssues(this.issues(), this.widget().groupBy).map((group) => ({
+      ...group,
+      effort: group.issues.reduce((sum, i) => sum + (i.estimated_time || 0), 0),
+    })),
+  );
+  readonly groupedFields = computed(() => [this.widget().groupBy]);
 
-  groupLabel(group: DashboardIssueGroup): string {
-    switch (group.kind) {
-      case 'overdue':
-        return this.transloco.translate('dashboard.overdue');
-      case 'today':
-        return this.transloco.translate('dashboard.today');
-      case 'week':
-        return this.transloco.translate('dashboard.this-week');
-      case 'undated':
-        return this.transloco.translate('dashboard.no-date');
-      default:
-        return '';
-    }
+  toggleSettings() {
+    this.confirmDelete.set(false);
+    this.draft.set(this.draft() ? null : { ...this.widget() });
   }
-
-  startEditTitle(): void {
-    this.titleDraft.set(this.widget().title || this.displayTitle());
-    this.settingsOpen.set(true);
+  setType(type: DashboardWidgetType) {
+    this.draft.update((w) => ({ ...w, type, view: preferredView(type) }));
   }
-
-  commitTitle(value: string): void {
-    const title = (value ?? '').trim();
-    this.patch({
-      title,
-      titleKey: title ? undefined : this.widget().titleKey,
-    });
-  }
-
-  onTitleEnter(event: Event): void {
-    (event.target as HTMLInputElement).blur();
-  }
-
-  toggleSettings(): void {
-    this.settingsOpen.update((open) => !open);
-    if (this.settingsOpen()) {
-      this.titleDraft.set(this.widget().title || this.displayTitle());
-    }
-  }
-
-  patch(partial: Partial<DashboardWidget>): void {
-    this.changed.emit({ ...this.widget(), ...partial });
-  }
-
-  onQueryChange(query: string): void {
-    this.patch({ query: query ?? '' });
-  }
-
-  setGroupBy(groupBy: DashboardWidgetGroupBy): void {
-    this.patch({ groupBy });
-  }
-
-  onDragHandleStart(event: DragEvent): void {
-    this.dragHandleStart.emit(event);
-  }
-
-  private loadIssues(widget: DashboardWidget): Observable<Issue[]> {
-    const source$ =
-      widget.source === 'recent' || widget.source === 'watcher'
-        ? this.dataService.getUserTasks(widget.source)
-        : this.searchService
-            .search(widget.query?.trim() || MY_WORK_QUERY, '')
-            .pipe(map((result) => result.issues || []));
-    return source$.pipe(
-      this.issueTableService.getRefreshedList(),
-      catchError(() => of([] as Issue[])),
-    );
+  apply() {
+    const w = this.draft();
+    if (!this.editable() || !w) return;
+    this.changed.emit({ ...w, title: w.title.trim() });
+    this.draft.set(null);
   }
 }

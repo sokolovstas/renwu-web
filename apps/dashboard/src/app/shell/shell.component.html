@@ -1,31 +1,34 @@
 <renwu-page-with-sidebar>
-  <div sidebar>
-    <div class="text-2xl p-4 pt-0 flex flex-row font-extralight">
-      <a class="flex" routerLink="/">{{ 'dashboard.tasks' | transloco }}</a>
-    </div>
-    <ul class="flex flex-col overflow-auto w-full mb-4">
+  <div sidebar class="navigation">
+    <h2>{{ 'dashboard.dashboards' | transloco }}</h2>
+    <nav>
       @for (dashboard of dashboardService.dashboards(); track dashboard.id) {
-        <li>
-          <a
-            class="flex p-4 items-center gap-2"
-            [class.router-link-active]="dashboardService.activeId() === dashboard.id"
-            [routerLink]="['/dashboard', dashboard.id]"
-          >
-            <span class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap">
-              {{ dashboard.title }}
-            </span>
-            @if (dashboard.shared) {
-              <rw-icon icon="share" size="small" />
-            }
-          </a>
-        </li>
+        <a
+          [attr.aria-current]="
+            dashboardService.activeId() === dashboard.id ? 'page' : null
+          "
+          [routerLink]="['/dashboard', dashboard.id]"
+        >
+          <rw-icon icon="s-board" size="normal" />
+          <span>{{ dashboard.title }}</span>
+          @if (dashboard.shared) {
+            <rw-icon icon="share" size="small" />
+          }
+        </a>
       }
-    </ul>
-    <div class="px-4 pb-4">
-      <rw-button typeButton="link" iconClass="add-bold" (clicked)="createDashboard()">
-        {{ 'dashboard.add-dashboard' | transloco }}
-      </rw-button>
-    </div>
+    </nav>
+    @if (failed()) {
+      <div role="alert">{{ 'dashboard.load-error' | transloco }}</div>
+    }
+    <rw-button
+      typeButton="quiet"
+      align="start"
+      iconClass="add-bold"
+      iconSize="normal"
+      [inProgress]="creating()"
+      (clicked)="createDashboard()"
+      >{{ 'dashboard.add-dashboard' | transloco }}</rw-button
+    >
   </div>
   <router-outlet />
 </renwu-page-with-sidebar>

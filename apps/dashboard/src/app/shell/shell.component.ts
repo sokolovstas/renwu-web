@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -25,15 +30,30 @@ export class ShellComponent {
   readonly dashboardService = inject(DashboardService);
   private readonly router = inject(Router);
 
+  readonly creating = signal(false);
+  readonly failed = signal(false);
   constructor() {
-    this.dashboardService.loadAll().pipe(takeUntilDestroyed()).subscribe();
+    this.dashboardService
+      .loadAll()
+      .pipe(takeUntilDestroyed())
+      .subscribe({ error: () => this.failed.set(true) });
   }
 
   createDashboard(): void {
-    this.dashboardService.create().subscribe((created) => {
-      if (created.id) {
-        void this.router.navigate(['/dashboard', created.id]);
-      }
+    if (this.creating()) return;
+    this.failed.set(false);
+    this.creating.set(true);
+    this.dashboardService.create().subscribe({
+      error: () => {
+        this.creating.set(false);
+        this.failed.set(true);
+      },
+      next: (created) => {
+        this.creating.set(false);
+        if (created.id) {
+          void this.router.navigate(['/dashboard', created.id]);
+        }
+      },
     });
   }
 }

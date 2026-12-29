@@ -1,68 +1,138 @@
 <renwu-page
-  [hideTitle]="!!dashboard()"
+  [hideTitle]="true"
   [title]="dashboard()?.title || ('dashboard.my-day' | transloco)"
 >
+  <div subtitle class="dashboard-header">
+    @if (dashboard(); as current) {
+      <h1 [attr.title]="current.title">{{ current.title }}</h1>
+      @if (canEdit()) {
+        @if (dashboardService.saveState()[current.id] === 'saving') {
+          <span role="status">{{ 'dashboard.saving' | transloco }}</span>
+        }
+        <rw-button
+          typeButton="quiet"
+          iconClass="settings"
+          iconSize="normal"
+          [attr.title]="'dashboard.settings' | transloco"
+          [attr.aria-label]="'dashboard.settings' | transloco"
+          [selected]="panel() === 'settings'"
+          (clicked)="toggle('settings')"
+        />
+        <rw-button
+          typeButton="quiet"
+          iconClass="add-bold"
+          iconSize="normal"
+          [selected]="true"
+          (clicked)="toggle('add')"
+          >{{ 'dashboard.add-widget' | transloco }}</rw-button
+        >
+      } @else {
+        <span>{{ 'dashboard.view-only' | transloco }}</span>
+      }
+    }
+  </div>
   @if (dashboard(); as current) {
-    <div subtitle class="dashboard-title">
+    <div class="content">
       @if (canEdit()) {
-        <input
-          class="dashboard-title__input"
-          [ngModel]="titleDraft()"
-          (ngModelChange)="titleDraft.set($event)"
-          (blur)="commitTitle()"
-          (keydown.enter)="onTitleEnter($event)"
-          [attr.placeholder]="'dashboard.rename' | transloco"
-          [attr.aria-label]="'dashboard.rename' | transloco"
-        />
-        <rw-icon
-          class="dashboard-title__pen"
-          icon="pen"
-          size="normal"
-          [attr.title]="'dashboard.rename' | transloco"
-        />
-      } @else {
-        <div class="dashboard-title__text">{{ current.title }}</div>
+        @if (dashboardService.saveState()[current.id] === 'error') {
+          <div role="alert" class="tools">
+            {{ 'dashboard.save-error' | transloco }}
+            <rw-button
+              typeButton="quiet"
+              (clicked)="dashboardService.persist(current)"
+              >{{ 'dashboard.retry' | transloco }}</rw-button
+            >
+          </div>
+        }
+        @if (panel() === 'settings') {
+          <div class="tools">
+            <rw-text-input
+              [ngModel]="current.title"
+              (ngModelChange)="commitTitle($event)"
+              [prompt]="'dashboard.rename' | transloco"
+            />
+            <rw-checkbox
+              [compact]="true"
+              [label]="'dashboard.shared' | transloco"
+              [ngModel]="current.shared"
+              (ngModelChange)="setShared($event)"
+            />
+            @if (resetConfirm()) {
+              <span>{{ 'dashboard.reset-warning' | transloco }}</span>
+              <rw-button
+                typeButton="quiet"
+                (clicked)="resetConfirm.set(false)"
+                >{{ 'dashboard.cancel' | transloco }}</rw-button
+              >
+              <rw-button typeButton="quiet" (clicked)="resetLayout()">{{
+                'dashboard.reset-layout' | transloco
+              }}</rw-button>
+            } @else {
+              <rw-button
+                typeButton="quiet"
+                (clicked)="resetConfirm.set(true)"
+                >{{ 'dashboard.reset-layout' | transloco }}</rw-button
+              >
+            }
+          </div>
+        }
+        @if (panel() === 'add' || !widgets().length) {
+          <div class="tools presets">
+            <rw-button
+              typeButton="quiet"
+              iconClass="list"
+              (clicked)="addWidget('tasks')"
+              >{{ 'dashboard.tasks' | transloco }}</rw-button
+            >
+            <rw-button
+              typeButton="quiet"
+              iconClass="team"
+              (clicked)="addWidget('workload')"
+              >{{ 'dashboard.workload' | transloco }}</rw-button
+            >
+            <rw-button
+              typeButton="quiet"
+              iconClass="s-board"
+              (clicked)="addWidget('statuses')"
+              >{{ 'dashboard.statuses' | transloco }}</rw-button
+            >
+          </div>
+        }
       }
-    </div>
-    <div class="dashboard-toolbar">
-      @if (canEdit()) {
-        <label class="dashboard-share">
-          <rw-checkbox
-            [ngModel]="current.shared"
-            (ngModelChange)="setShared($event)"
+      <div class="dashboard-grid">
+        @for (widget of widgets(); track widget.id; let i = $index) {
+          <renwu-dashboard-widget
+            [class.full]="widget.cols === 2"
+            [widget]="widget"
+            [editable]="canEdit()"
+            [first]="$first"
+            [last]="$last"
+            [dragging]="dragFrom() === i"
+            [dropTarget]="dropOver() === i && dragFrom() !== i"
+            (changed)="onWidgetChange(i, $event)"
+            (removed)="removeWidget(i)"
+            (move)="moveWidget(i, $event)"
+            (issueClick)="issueClick($event)"
+            (dragHandleStart)="onDragStart(i, $event)"
+            (dragHandleEnd)="onDragEnd()"
+            (dragover)="onDragOver(i, $event)"
+            (drop)="onDrop(i, $event)"
           />
-          <span>{{ 'dashboard.shared' | transloco }}</span>
-        </label>
-        <rw-button typeButton="link" (clicked)="addWidget()">
-          {{ 'dashboard.add-widget' | transloco }}
-        </rw-button>
-        <rw-button typeButton="link" (clicked)="resetLayout()">
-          {{ 'dashboard.reset-layout' | transloco }}
-        </rw-button>
-      } @else {
-        <div class="dashboard-view-only">
-          {{ 'dashboard.view-only' | transloco }}
-        </div>
-      }
+        } @empty {
+          <div class="message">{{ 'dashboard.no-widgets' | transloco }}</div>
+        }
+      </div>
     </div>
-    <div class="dashboard-grid">
-      @for (widget of widgets(); track widget.id; let i = $index) {
-        <renwu-dashboard-widget
-          class="dashboard-grid__item"
-          [class.dashboard-grid__item--full]="widget.cols === 2"
-          [widget]="widget"
-          [editable]="canEdit()"
-          [dragging]="dragFrom() === i"
-          [dropTarget]="dropOver() === i && dragFrom() !== i"
-          (changed)="onWidgetChange(i, $event)"
-          (removed)="removeWidget(i)"
-          (issueClick)="issueClick($event)"
-          (dragHandleStart)="onDragStart(i, $event)"
-          (dragHandleEnd)="onDragEnd()"
-          (dragover)="onDragOver(i, $event)"
-          (drop)="onDrop(i, $event)"
-        />
-      }
+  } @else if (status() === 'error') {
+    <div role="alert" class="message">
+      {{ 'dashboard.load-error' | transloco }}
+      <rw-button typeButton="quiet" (clicked)="retry.next()">{{
+        'dashboard.retry' | transloco
+      }}</rw-button>
+    </div>
+  } @else {
+    <div role="status" class="message">
+      {{ 'dashboard.loading' | transloco }}
     </div>
   }
 </renwu-page>
