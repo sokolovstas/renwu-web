@@ -1,9 +1,14 @@
+@let boardConfig = effectiveBoard$ | async;
 @let query = queryString$ | async;
 @let overrides = viewOverride$ | async;
-<div class="renwu-boards-board__wrapper">
-  <header>
+<div
+  class="renwu-boards-board__wrapper"
+  [renwuBoardScroll]="toolbar"
+  [boardId]="boardConfig?.id"
+>
+  <header #toolbar>
     <div class="board-toolbar">
-      <h1>{{ (effectiveBoard$ | async)?.title }}</h1>
+      <h1>{{ boardConfig?.title }}</h1>
       <span class="renwu-boards-board__status-text">
         {{ taskCount$ | async }} {{ 'boards.statusTaskCount' | transloco }}
       </span>
@@ -92,14 +97,14 @@
           class="leaf-only"
           [compact]="true"
           [label]="'boards.leafOnly' | transloco"
-          [ngModel]="!!(effectiveBoard$ | async)?.hideParents"
+          [ngModel]="!!boardConfig?.hideParents"
           (ngModelChange)="onLeafOnlyChanged($event, saved.hideParents)"
         />
       }
     </div>
   </header>
   <div class="renwu-boards-board__group-settings-wrapper">
-    @if (effectiveBoard$ | async; as boardConfig) {
+    @if (boardConfig) {
       <renwu-board-group
         class="renwu-boards-board__root-group root-group"
         [config]="boardConfig"

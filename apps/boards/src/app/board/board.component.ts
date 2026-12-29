@@ -28,6 +28,7 @@ import {
   BoardGroupsCardView,
   BoardGroupsConfig,
   BoardGroupsConfigOverride,
+  BoardScrollDirective,
   BoardSettings,
   BoardSettingsComponent,
   RwBoardService,
@@ -86,6 +87,7 @@ type IssueBoardUi = Issue & { __is_selected?: boolean };
   selector: 'renwu-boards-board',
   standalone: true,
   imports: [
+    BoardScrollDirective,
     BoardGroupComponent,
     BoardSettingsComponent,
     AsyncPipe,
