@@ -461,6 +461,16 @@ $tabbar-clearance: calc(148px + env(safe-area-inset-bottom));
     min-height: 0;
   }
 
+  // The board scrolls inside its grid. Keep its scrollbar and settings
+  // above the navigation buttons and out of the decorative blur.
+  html:not(.keyboard) .app-scroll-container:has(renwu-boards-board) {
+    --board-tabbar-height: calc(52px + env(safe-area-inset-bottom, 0px));
+
+    .app-sidebar {
+      height: var(--board-tabbar-height);
+    }
+  }
+
   // Messenger keeps the composer pinned to the icon row. The list spacer
   // would open an empty band under the input.
   .app-main-view renwu-messenger-main :is(.overflow-auto, .overflow-y-auto).h-full > .h-full::after,

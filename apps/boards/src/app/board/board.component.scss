@@ -11,6 +11,7 @@
 .renwu-boards-board__wrapper {
   display: flex;
   flex: 1 1 100%;
+  margin-bottom: var(--board-tabbar-height, 0px);
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
@@ -136,12 +137,6 @@ renwu-board-settings {
   box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
 }
 
-// Keep the final lane and the settings actions above the shell's floating tab bar.
-@media (width < 852px) {
-  :host-context(html:not(.keyboard)) .renwu-boards-board__wrapper {
-    margin-bottom: calc(min(132px, 18vh) + env(safe-area-inset-bottom));
-  }
-}
 @media (max-height: 500px) {
   header {
     padding: 4px 8px;
