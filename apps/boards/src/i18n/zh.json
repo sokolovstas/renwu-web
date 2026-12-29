@@ -1,5 +1,6 @@
 {
   "add-task": "添加任务",
+  "selectGroup": "选择分组",
   "editBoard": "编辑看板",
   "statusTaskCount": "个任务",
   "selectedTaskCount": "已选择",
@@ -17,6 +18,20 @@
     "all": "全部"
   },
   "settings": {
+    "general": "常规",
+    "grouping": "分组",
+    "cards": "卡片",
+    "close": "关闭",
+    "header": "标题",
+    "swap": "交换行和列",
+    "level": "层级",
+    "addGroup": "添加层级",
+    "removeGroup": "删除层级",
+    "renderers": {
+      "auto": "自动",
+      "plain": "仅文本",
+      "estimate": "显示预估时间"
+    },
     "unsavedBanner": "有未保存的更改：",
     "save": "保存",
     "discard": "放弃",

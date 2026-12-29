@@ -1,5 +1,6 @@
 {
   "add-task": "Add task",
+  "selectGroup": "Select group",
   "editBoard": "Edit board",
   "statusTaskCount": "tasks",
   "selectedTaskCount": "selected",
@@ -17,6 +18,20 @@
     "all": "All"
   },
   "settings": {
+    "general": "General",
+    "grouping": "Grouping",
+    "cards": "Cards",
+    "close": "Close",
+    "header": "Heading",
+    "swap": "Swap rows and columns",
+    "level": "Level",
+    "addGroup": "Add level",
+    "removeGroup": "Remove level",
+    "renderers": {
+      "auto": "Automatic",
+      "plain": "Text only",
+      "estimate": "With estimate"
+    },
     "unsavedBanner": "You have unsaved changes:",
     "save": "Save",
     "discard": "Discard",

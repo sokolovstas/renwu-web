@@ -124,11 +124,6 @@ export class BoardComponent {
     BoardSettings.cardType.map((t) => ({ id: t.id, label: t.label })),
   );
 
-  /** Config shown in the settings panel (preview draft or server board). */
-  readonly settingsBoard$ = combineLatest([this.board$, this.previewBoard$]).pipe(
-    map(([b, p]) => p ?? b),
-  );
-
   readonly listOptions$ = merge(
     this.searchService.listOptions,
     this.refreshTasks$.pipe(map(() => this.searchService.listOptions.getValue())),
@@ -286,6 +281,7 @@ export class BoardComponent {
   }
 
   onSettingsUpdateGrouping(cfg: BoardGroupsConfig): void {
+    this.resetDisplayOverride();
     this.previewBoard$.next(cfg);
     this.cd.markForCheck();
   }

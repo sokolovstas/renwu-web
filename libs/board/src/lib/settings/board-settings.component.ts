@@ -25,6 +25,7 @@ import {
   BoardSettings,
   BoardStatusColumnConfig,
 } from '../board.model';
+import { RW_BOARD_SETTINGS } from '../board.settings';
 import { RwBoardService } from '../board.service';
 import { RwGroupService } from '../group/group.service';
 
@@ -58,11 +59,24 @@ export class BoardSettingsComponent {
   @Output()
   readonly updateGrouping = new EventEmitter<BoardGroupsConfig>();
 
+  @Output() readonly closed = new EventEmitter<void>();
+  readonly tabs = ['general', 'grouping', 'cards'] as const;
+  tab: (typeof this.tabs)[number] = 'grouping';
+  readonly builtins = ['auto', 'plain', 'estimate'];
+  readonly headers = Object.entries(
+    inject(RW_BOARD_SETTINGS).headers ?? {},
+  ).filter(([key]) => !this.builtins.includes(key));
+  readonly knownHeaders = new Set([
+    ...this.builtins,
+    ...this.headers.map(([key]) => key),
+  ]);
+
   @Input()
   set groupsConfig(value: BoardGroupsConfig) {
     if (!value) {
       return;
     }
+    this.haveChanges = false;
     this._groupsConfig = value.clone();
     this._originalGroupsConfig = value.clone();
     this.viewOnly =
@@ -94,6 +108,23 @@ export class BoardSettingsComponent {
   groupStatusColumnStatusModels: SelectModelBase<string>[][] = [];
   groupStatusColumnTargetModels: SelectModelBase<string>[][] = [];
 
+  moveGroup(index: number, step: -1 | 1): void {
+    const groups = this.groupsConfig.groups;
+    const target = index + step;
+    if (!groups[index] || !groups[target]) return;
+    [groups[index], groups[target]] = [groups[target], groups[index]];
+    this.rebuildGroupSelectModels();
+    this.updateGroupingNext();
+  }
+
+  swapAxes(): void {
+    const [first, second] = this.groupsConfig.groups;
+    if (!second) return;
+    [first.view, second.view] = [second.view, first.view];
+    this.rebuildGroupSelectModels();
+    this.updateGroupingNext();
+  }
+
   addGroup(): void {
     const newGroup = new BoardGroupConfig();
     newGroup.field = BoardSettings.groupFields[0];
@@ -120,7 +151,7 @@ export class BoardSettingsComponent {
 
   updateGroupingNext(): void {
     this.haveChanges = true;
-    this.updateGrouping.emit(this.groupsConfig);
+    this.updateGrouping.emit(this.groupsConfig.clone());
     this.cd.markForCheck();
   }
 
@@ -128,7 +159,7 @@ export class BoardSettingsComponent {
     this._groupsConfig = this._originalGroupsConfig.clone();
     this.haveChanges = false;
     this.rebuildGroupSelectModels();
-    this.updateGrouping.emit(this.groupsConfig);
+    this.updateGrouping.emit(this.groupsConfig.clone());
     this.cd.markForCheck();
   }
 
@@ -151,14 +182,9 @@ export class BoardSettingsComponent {
   }
 
   save(): void {
-    this.boardService.saveBoard(this.groupsConfig).subscribe((server) => {
-      this._originalGroupsConfig = BoardGroupsConfig.fromServer(server);
-      this._groupsConfig = this._originalGroupsConfig.clone();
-      this.haveChanges = false;
-      this.rebuildGroupSelectModels();
-      this.updateGrouping.emit(this.groupsConfig);
-      this.reloadBoards.emit();
-      this.cd.markForCheck();
+    if (this.viewOnly || !this.haveChanges) return;
+    this.boardService.saveBoard(this.groupsConfig).subscribe(() => {
+      this.closed.emit();
     });
   }
 

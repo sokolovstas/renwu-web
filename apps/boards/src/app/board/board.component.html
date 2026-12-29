@@ -31,9 +31,10 @@
         (issueDrop)="onIssueDropped($event)"
       />
     }
-    @if (showSettings() && (settingsBoard$ | async); as settingsCfg) {
+    @if (showSettings() && (board$ | async); as settingsCfg) {
       <renwu-board-settings
         [groupsConfig]="settingsCfg"
+        (closed)="toggleSettings()"
         (reloadBoards)="onReloadBoards()"
         (updateGrouping)="onSettingsUpdateGrouping($event)"
       />

@@ -17,3 +17,40 @@
 - `P0`: формализовать правила конкурентных изменений карточек и групп.
 - `P1`: унифицировать версионирование board-моделей и контрактов.
 - `P2`: повысить покрытие edge-case тестами сортировки/dnd.
+
+## Заголовки групп
+
+В настройках группировки у каждого уровня есть свой `header_renderer`.
+В режиме `auto` доска выбирает аватар или цвет по полю группировки.
+Режим `plain` оставляет название, а `estimate` добавляет сумму оценок.
+Отсутствующий или незарегистрированный ключ даёт стандартный заголовок.
+
+Для своего варианта подключите standalone-компонент в провайдерах доски.
+В существующем провайдере сохраните регистрации карточек в `components`.
+
+```ts
+import { Component, input } from '@angular/core';
+import { BoardHeaderContext, RW_BOARD_SETTINGS } from '@renwu/board';
+
+@Component({
+  standalone: true,
+  template: '{{ context().group.label }} · {{ context().axis }}',
+})
+class ReleaseHeader {
+  readonly context = input.required<BoardHeaderContext>();
+}
+
+const boardProvider = {
+  provide: RW_BOARD_SETTINGS,
+  useValue: {
+    components: {},
+    headers: { release: { label: 'Релиз', component: ReleaseHeader } },
+  },
+};
+```
+
+Выберите «Релиз» в редакторе или задайте `"header_renderer": "release"`
+у нужной группы. Компонент получает группу, конфигурацию уровня и направление
+(`rows` или `columns`). Он находится внутри кнопки сворачивания, поэтому
+используйте неинтерактивное содержимое. Счётчик, лимит WIP и действия группы
+выводит сама доска.
