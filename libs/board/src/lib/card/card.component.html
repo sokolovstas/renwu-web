@@ -99,17 +99,16 @@
       ></div>
     }
     @case ('bar-estimate') {
+      @let effort = issue.estimated_time | rwDurationToString: 'workdays';
       <div
         class="estimate"
         role="img"
-        [attr.aria-label]="
-          issue.key +
-          ' ' +
-          issue.title +
-          ' ' +
-          (issue.estimated_time | rwDurationToString: 'workdays')
-        "
-      ></div>
+        [attr.aria-label]="issue.key + ' ' + issue.title + ' ' + effort"
+      >
+        @if (issue.estimated_time > estimateLabelThreshold) {
+          <span [style.color]="estimateTextColor">{{ effort }}</span>
+        }
+      </div>
     }
     @default {
       <renwu-issue-card [issue]="issue" [density]="density" />

@@ -21,7 +21,8 @@ import {
   IssueTypeComponent,
 } from '@renwu/core';
 import { BoardGroupConfig } from '../board.model';
-import { RwDurationToStringPipe } from '@renwu/components';
+import { RwDurationToStringPipe, WORKDAY_SECONDS } from '@renwu/components';
+import { Color } from '@renwu/utils';
 import { ITaskCard, RW_BOARD_SETTINGS } from '../board.settings';
 
 @Component({
@@ -93,6 +94,13 @@ export class CardComponent implements ITaskCard, AfterViewInit, OnChanges {
       return this.issue?.type?.color || 'var(--gray-400)';
     }
     return this.issue?.status?.color || 'var(--gray-400)';
+  }
+
+  readonly estimateLabelThreshold = 9 * WORKDAY_SECONDS;
+
+  get estimateTextColor(): string {
+    if (this.color.startsWith('var(')) return 'var(--black)';
+    return new Color(this.color).getLuminance() > 0.179 ? '#111' : '#fff';
   }
 
   get completion(): number {

@@ -50,6 +50,18 @@ describe('CardComponent', () => {
     },
   );
 
+  it.each([
+    [9, ''],
+    [9.5, '9.5d'],
+    [105, '105d'],
+  ])('labels only bars longer than nine working days (%s)', (days, text) => {
+    fixture.componentRef.setInput('issue', {
+      ...component.issue,
+      estimated_time: days * 8 * 3600,
+    });
+    expect(render('bar-estimate').textContent.trim()).toBe(text);
+  });
+
   it('renders the ordinary card inside a popover', () => {
     fixture.componentRef.setInput('asPopover', true);
     const card = render('card');
