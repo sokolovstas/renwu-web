@@ -26,17 +26,21 @@ describe('BacklogComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('matches chart and table, keeping the API remaining estimate separate from closed tasks', () => {
+  it('excludes closed statuses from the chart, shares, table and empty list', () => {
     const page = render([
-      { label: 'Open', count: 1, estimate: 3600 },
-      { label: 'Closed', count: 3, estimate: 90061 },
-      { label: 'Waiting', count: 0, estimate: 0 },
+      { label: 'Open', closed: false, count: 1, estimate: 3600 },
+      { label: 'Resolved', closed: false, count: 3, estimate: 90061 },
+      { label: 'Closed', closed: true, count: 377, estimate: 86400 },
+      { label: 'Archived', closed: true, count: 2, estimate: 60 },
+      { label: 'Cancelled', closed: true, count: 0, estimate: 0 },
+      { label: 'Waiting', closed: false, count: 0, estimate: 0 },
     ]);
+    expect(page.textContent).not.toMatch(/Closed|Archived|Cancelled/);
     expect(page.querySelector('.donut strong').textContent).toBe('4');
     expect(page.querySelector('.remaining strong').textContent).toBe('1h');
     const rows = page.querySelectorAll('tbody tr');
     expect(rows).toHaveLength(2);
-    expect(rows[0].textContent).toContain('Closed');
+    expect(rows[0].textContent).toContain('Resolved');
     expect(rows[0].textContent).toContain('75%');
     expect(rows[0].textContent).toContain('1d 1h 1m 1s');
     const arcs = page.querySelectorAll('circle');
@@ -47,8 +51,27 @@ describe('BacklogComponent', () => {
     expect(page.querySelector('li').textContent).toContain('Waiting');
   });
 
+  it('keeps a status named Closed when its flag is off', () => {
+    const page = render([
+      { label: 'Closed', closed: false, count: 1, estimate: 0 },
+      { label: 'Closed', closed: true, count: 10, estimate: 0 },
+    ]);
+    expect(page.querySelector('.donut strong').textContent).toBe('1');
+    expect(page.querySelector('tbody').textContent).toContain('Closed');
+  });
+
+  it('shows the empty state when all statuses are closed', () => {
+    const page = render([
+      { label: 'Done', closed: true, count: 7, estimate: 0 },
+    ]);
+    expect(page.querySelector('p')).toBeTruthy();
+    expect(page.querySelector('svg, table, details')).toBeNull();
+  });
+
   it('keeps empty statuses accessible without drawing a zero-total chart', () => {
-    const page = render([{ label: 'Waiting', count: 0, estimate: 0 }]);
+    const page = render([
+      { label: 'Waiting', closed: false, count: 0, estimate: 0 },
+    ]);
     expect(page.querySelector('svg')).toBeNull();
     expect(page.querySelector('table')).toBeNull();
     expect(page.querySelector('li').textContent).toContain('Waiting');

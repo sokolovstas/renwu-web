@@ -49,6 +49,7 @@ export interface BacklogStat {
   id: string;
   summary: {
     label: string;
+    closed: boolean;
     count: number;
     estimate: number;
   }[];

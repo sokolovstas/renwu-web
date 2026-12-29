@@ -41,15 +41,13 @@ function durationFormatter(locale: string) {
   };
 }
 
-function distribution(
-  { summary, total_estimation }: BacklogStat,
-  locale: string,
-) {
+function distribution(stats: BacklogStat, locale: string) {
   const duration = durationFormatter(locale);
   const percent = new Intl.NumberFormat(locale, {
     style: 'percent',
     maximumFractionDigits: 1,
   });
+  const summary = stats.summary.filter((row) => !row.closed);
   const total = summary.reduce((sum, row) => sum + row.count, 0);
   let offset = 0;
   const rows = summary
@@ -72,7 +70,7 @@ function distribution(
   return {
     rows,
     total,
-    remaining: duration(Number(total_estimation)),
+    remaining: duration(Number(stats.total_estimation)),
     empty: summary.filter((row) => !row.count),
   };
 }
