@@ -86,5 +86,8 @@
   "at-risk": "At risk",
   "archived": "Archived",
   "unavailable": "Unavailable milestones",
-  "refresh": "Refresh milestones"
+  "refresh": "Refresh milestones",
+  "delete-dashboard": "Delete dashboard",
+  "delete-warning": "Delete “{{title}}”? This cannot be undone. Tasks will be kept.",
+  "delete-error": "Could not delete the dashboard. Try again."
 }

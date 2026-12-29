@@ -18,6 +18,7 @@ import {
   shareReplay,
   switchMap,
   tap,
+  throwIfEmpty,
 } from 'rxjs';
 import { defaultWidgets } from './dashboard.defaults';
 
@@ -43,6 +44,7 @@ export class DashboardService {
           const id = dashboard.id;
           if (this.pending.get(id) !== dashboard) return EMPTY;
           return this.dataService.saveDashboard(dashboard).pipe(
+            throwIfEmpty(),
             tap((saved) => {
               if (this.pending.get(id) !== dashboard) return;
               this.pending.delete(id);
@@ -127,7 +129,15 @@ export class DashboardService {
 
   delete(id: string): Observable<ResponseOk> {
     return this.dataService.deleteDashboard(id).pipe(
+      throwIfEmpty(),
       tap(() => {
+        this.pending.delete(id);
+        this.saveState.update((state) => {
+          const next = { ...state };
+          delete next[id];
+          return next;
+        });
+        if (this.activeId() === id) this.activeId.set(null);
         this.dashboards.set(this.dashboards().filter((d) => d.id !== id));
       }),
     );

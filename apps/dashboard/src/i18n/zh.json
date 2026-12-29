@@ -86,5 +86,8 @@
   "at-risk": "存在延期风险",
   "archived": "已归档",
   "unavailable": "不可用的里程碑",
-  "refresh": "刷新里程碑"
+  "refresh": "刷新里程碑",
+  "delete-dashboard": "删除仪表板",
+  "delete-warning": "确定要删除“{{title}}”吗？此操作无法撤消。任务将保留。",
+  "delete-error": "删除仪表板失败，请重试。"
 }

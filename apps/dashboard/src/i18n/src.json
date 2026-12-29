@@ -86,5 +86,8 @@
   "at-risk": "dashboard.at-risk",
   "archived": "dashboard.archived",
   "unavailable": "dashboard.unavailable",
-  "refresh": "dashboard.refresh"
+  "refresh": "dashboard.refresh",
+  "delete-dashboard": "dashboard.delete-dashboard",
+  "delete-warning": "dashboard.delete-warning",
+  "delete-error": "dashboard.delete-error"
 }

@@ -90,3 +90,12 @@
   flex: 1 1 300px;
   min-width: 0;
 }
+
+.delete-confirm span:first-child {
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+}
+.danger,
+.delete-confirm [role='alert'] {
+  color: var(--error-color, #c83838);
+}

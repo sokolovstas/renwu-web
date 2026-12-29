@@ -15,7 +15,8 @@
           iconSize="normal"
           [attr.title]="'dashboard.settings' | transloco"
           [attr.aria-label]="'dashboard.settings' | transloco"
-          [selected]="panel() === 'settings'"
+          [selected]="panel() === 'settings' || panel() === 'delete'"
+          [disabled]="!!deleting()"
           (clicked)="toggle('settings')"
         />
         <rw-button
@@ -23,6 +24,7 @@
           iconClass="add-bold"
           iconSize="normal"
           [selected]="true"
+          [disabled]="!!deleting()"
           (clicked)="toggle('add')"
           >{{ 'dashboard.add-widget' | transloco }}</rw-button
         >
@@ -39,12 +41,44 @@
             {{ 'dashboard.save-error' | transloco }}
             <rw-button
               typeButton="quiet"
+              [disabled]="!!deleting()"
               (clicked)="dashboardService.persist(current)"
               >{{ 'dashboard.retry' | transloco }}</rw-button
             >
           </div>
         }
-        @if (panel() === 'settings') {
+        @if (panel() === 'delete') {
+          <div class="tools delete-confirm">
+            <span>{{
+              'dashboard.delete-warning' | transloco: { title: current.title }
+            }}</span>
+            @if (deleteError()) {
+              <span role="alert">{{
+                'dashboard.delete-error' | transloco
+              }}</span>
+            }
+            <rw-button
+              typeButton="quiet"
+              iconClass="trash"
+              iconSize="normal"
+              class="danger"
+              [timeout]="0"
+              [disabled]="
+                dashboardService.saveState()[current.id] === 'saving' ||
+                !!deleting()
+              "
+              [inProgress]="deleting() === current.id"
+              (clicked)="deleteDashboard()"
+              >{{ 'dashboard.delete-dashboard' | transloco }}</rw-button
+            >
+            <rw-button
+              typeButton="quiet"
+              [disabled]="!!deleting()"
+              (clicked)="panel.set('settings')"
+              >{{ 'dashboard.cancel' | transloco }}</rw-button
+            >
+          </div>
+        } @else if (panel() === 'settings') {
           <div class="tools">
             <rw-text-input
               [ngModel]="current.title"
@@ -73,6 +107,18 @@
                 (clicked)="resetConfirm.set(true)"
                 >{{ 'dashboard.reset-layout' | transloco }}</rw-button
               >
+              <rw-button
+                typeButton="quiet"
+                iconClass="trash"
+                iconSize="normal"
+                class="danger"
+                [disabled]="
+                  dashboardService.saveState()[current.id] === 'saving' ||
+                  !!deleting()
+                "
+                (clicked)="toggle('delete')"
+                >{{ 'dashboard.delete-dashboard' | transloco }}</rw-button
+              >
             }
           </div>
         }
@@ -95,7 +141,9 @@
               >{{ 'dashboard.add-widget' | transloco }}</rw-button
             >
           </div>
-        } @else if (panel() === 'add' || !widgets().length) {
+        } @else if (
+          panel() === 'add' || (!widgets().length && panel() !== 'delete')
+        ) {
           <div class="tools presets">
             <rw-button
               typeButton="quiet"
@@ -129,7 +177,7 @@
           <renwu-dashboard-widget
             [class.full]="widget.cols === 2"
             [widget]="widget"
-            [editable]="canEdit()"
+            [editable]="canEdit() && panel() !== 'delete'"
             [first]="$first"
             [last]="$last"
             [dragging]="dragFrom() === i"

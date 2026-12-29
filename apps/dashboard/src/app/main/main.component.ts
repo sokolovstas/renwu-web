@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  DestroyRef,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -8,7 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RwPageComponent, RwSidebarService } from '@renwu/app-ui';
 import {
@@ -66,6 +67,8 @@ export class MainComponent implements AfterViewInit {
   private sidebarService = inject(RwSidebarService);
   readonly dashboardService = inject(DashboardService);
   private transloco = inject(TranslocoService);
+  private destroyRef = inject(DestroyRef);
+  private router = inject(Router);
   private route = inject(ActivatedRoute);
 
   dashboard = signal<Dashboard | null>(null);
@@ -75,7 +78,11 @@ export class MainComponent implements AfterViewInit {
   canEdit = computed(() => this.dashboardService.isOwner(this.dashboard()));
 
   milestoneIds: string[] = [];
-  readonly panel = signal<'settings' | 'add' | 'milestones' | null>(null);
+  readonly deleting = signal<string | null>(null);
+  readonly deleteError = signal(false);
+  readonly panel = signal<'delete' | 'settings' | 'add' | 'milestones' | null>(
+    null,
+  );
   readonly resetConfirm = signal(false);
   readonly status = signal<'loading' | 'loaded' | 'error'>('loading');
   readonly retry = new Subject<void>();
@@ -88,6 +95,7 @@ export class MainComponent implements AfterViewInit {
             startWith(undefined),
             switchMap(() => {
               this.status.set('loading');
+              this.deleteError.set(false);
               this.dashboard.set(null);
               this.dashboardService.activeId.set(null);
               this.panel.set(null);
@@ -117,9 +125,48 @@ export class MainComponent implements AfterViewInit {
       });
   }
 
-  toggle(panel: 'settings' | 'add') {
+  deleteDashboard() {
+    const id = this.dashboard()?.id;
+    if (
+      !id ||
+      this.panel() !== 'delete' ||
+      !this.canEdit() ||
+      this.deleting() ||
+      this.dashboardService.saveState()[id] === 'saving'
+    )
+      return;
+    this.deleting.set(id);
+    this.deleteError.set(false);
+    this.dashboardService.delete(id).subscribe({
+      next: () => {
+        this.deleting.set(null);
+        if (this.dashboard()?.id !== id || this.destroyRef.destroyed) return;
+        this.dashboard.set(null);
+        const list = this.dashboardService.dashboards();
+        const next =
+          list.find((d) => this.dashboardService.isOwner(d)) ?? list[0];
+        void this.router.navigate(
+          next ? ['/dashboard', next.id] : ['/search'],
+          { replaceUrl: true },
+        );
+      },
+      error: () => {
+        this.deleting.set(null);
+        if (this.dashboard()?.id === id) this.deleteError.set(true);
+      },
+    });
+  }
+
+  toggle(panel: 'settings' | 'add' | 'delete') {
+    if (this.deleting()) return;
+    this.deleteError.set(false);
     this.resetConfirm.set(false);
-    this.panel.set(this.panel() === panel ? null : panel);
+    this.panel.set(
+      this.panel() === panel ||
+        (this.panel() === 'delete' && panel === 'settings')
+        ? null
+        : panel,
+    );
   }
 
   ngAfterViewInit(): void {
@@ -239,7 +286,7 @@ export class MainComponent implements AfterViewInit {
 
   private persist(widgets: DashboardWidget[]): void {
     const current = this.dashboard();
-    if (!current || !this.canEdit()) {
+    if (!current || !this.canEdit() || this.deleting() === current.id) {
       return;
     }
     const normalized = widgetsFromSettings({ widgets });
