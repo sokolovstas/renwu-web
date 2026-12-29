@@ -99,7 +99,7 @@ export class RwGroupService {
   public group(
     issues: Issue[],
     config: BoardGroupsConfig,
-    buckets?: BoardBucketsResponse,
+    buckets?: BoardBucketsResponse | Map<number, BoardBucketsResponse>,
   ): Observable<BoardGroup> {
     if (config.hideParents) {
       issues = issues.filter((issue) => !issue.have_childs);
@@ -130,7 +130,7 @@ export class RwGroupService {
     parent: BoardGroup,
     configs: BoardGroupConfig[],
     depth: number,
-    buckets?: BoardBucketsResponse,
+    buckets?: BoardBucketsResponse | Map<number, BoardBucketsResponse>,
   ): Observable<BoardGroup> {
     return new Observable((observer) => {
       // Run this in worker
@@ -142,6 +142,7 @@ export class RwGroupService {
       group.collapsed = groupInitial.collapsed;
       group.wipLimit = groupInitial.wipLimit;
       group.parent = parent;
+      group.localIssue = groupInitial.issue;
 
       if (parent) {
         group.uid = parent.uid + '-' + groupInitial.uid;
@@ -175,7 +176,7 @@ export class RwGroupService {
         group.config.statusColumns?.length
           ? this.createStatusColumnsGroupFunction(
               group.config.statusColumns,
-              buckets,
+              buckets instanceof Map ? buckets.get(depth) : buckets,
             )
           : groupField.group;
       const initFunction = groupField.init;

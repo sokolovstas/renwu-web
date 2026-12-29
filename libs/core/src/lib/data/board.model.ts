@@ -7,12 +7,14 @@ export interface BoardGroupsConfigServer {
     field: string;
     view: string;
     fixed: string[];
+    header_renderer?: string;
     group_only: boolean;
     show_empty: boolean;
     status_columns?: {
       id: string;
       title: string;
       query?: string;
+      values?: string[];
       target_status: string;
       collapsed?: boolean;
       wip_limit?: number;

@@ -366,12 +366,12 @@ export class BoardSettings {
       group: group(
         (issue) => {
           const parent = issue.parent_milestones || [];
-          const ids = [...issue.milestones, ...parent].map((item) => item.id);
+          const ids = [...(issue.milestones ?? []), ...parent].map((item) => item.id);
           return ids.length === 0 ? ['null'] : ids;
         },
         (issue) => {
           const parent = issue.parent_milestones || [];
-          const items = [...issue.milestones, ...parent].map((item) => item);
+          const items = [...(issue.milestones ?? []), ...parent].map((item) => item);
           return items.length === 0 ? [null] : items;
         },
         (field) => (field ? field.title : 'Unplanned'),
@@ -663,6 +663,7 @@ export class BoardStatusColumnConfig {
     id?: string;
     title?: string;
     query?: string;
+    values?: string[];
     target_status?: string;
     targetStatus?: string;
     collapsed?: boolean;
@@ -671,7 +672,9 @@ export class BoardStatusColumnConfig {
   }): BoardStatusColumnConfig {
     const column = new BoardStatusColumnConfig(serverColumn.title || 'Column');
     column.id = serverColumn.id || column.id;
-    column.query = serverColumn.query || '';
+    column.query = serverColumn.query ?? (serverColumn.values?.length
+      ? 'status = ' + serverColumn.values.map((value) => JSON.stringify(value)).join(',')
+      : '');
     column.targetStatus =
       serverColumn.target_status || serverColumn.targetStatus || '';
     column.collapsed = serverColumn.collapsed ?? false;
@@ -726,7 +729,7 @@ export class BoardGroupsConfig {
     config.id = serverConfig.id;
     config.title = serverConfig.title;
     config.groups = [];
-    for (const groupServer of serverConfig.groups) {
+    for (const groupServer of serverConfig.groups ?? []) {
       const group = new BoardGroupConfig();
       group.field =
         BoardSettings.groupFields.find(
@@ -735,6 +738,7 @@ export class BoardGroupsConfig {
       group.view =
         BoardSettings.groupViews.find((view) => view.id === groupServer.view) ||
         BoardSettings.groupViews[0];
+      group.headerRenderer = groupServer.header_renderer || 'auto';
       group.showEmpty = groupServer.show_empty;
       group.groupOnly = groupServer.group_only;
       group.fixed = groupServer.fixed ?? [];
@@ -786,6 +790,7 @@ export class BoardGroupsConfig {
         view: group.view.id,
         fixed: group.fixed,
         show_empty: group.showEmpty,
+        ...(group.headerRenderer !== 'auto' && { header_renderer: group.headerRenderer }),
         group_only: group.groupOnly,
         status_columns: group.statusColumns?.map((column) => column.toServer()),
       });
@@ -797,6 +802,7 @@ export class BoardGroupsConfig {
   }
 }
 export class BoardGroupConfig {
+  headerRenderer = 'auto';
   field: BoardGroupsField;
   view: BoardGroupsView;
   fixed: string[];
@@ -818,6 +824,7 @@ export class BoardGroup {
   uid: string;
   id: string;
   parent: BoardGroup;
+  localIssue: Issue;
   issue: Issue;
   sort: Issue;
   collapsed?: boolean;
