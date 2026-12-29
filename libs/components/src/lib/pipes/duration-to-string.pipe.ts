@@ -1,9 +1,32 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { Duration, formatDuration } from 'date-fns';
 import durationFns from 'duration-fns';
+import { RwDatePipe } from './date.pipe';
+
+export const WORKDAY_HOURS = 8;
+export const WORKDAY_SECONDS = WORKDAY_HOURS * 3600;
+
+let dayFormatter: Intl.NumberFormat;
+let dayLocale: string;
+function formatWorkdays(seconds: number, hoursInDay: number): string {
+  const locale = RwDatePipe.locale?.code || 'en-GB';
+  if (!dayFormatter || dayLocale !== locale) {
+    dayLocale = locale;
+    dayFormatter = new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: 'day',
+      unitDisplay: 'narrow',
+      maximumFractionDigits: 3,
+    });
+  }
+  const days = seconds / (hoursInDay * 3600);
+  return days > 0 && days < 0.001
+    ? '<' + dayFormatter.format(0.001)
+    : dayFormatter.format(days);
+}
 
 type DurationFnsFormat = 'days' | 'hours' | 'minutes' | 'seconds';
-type DurationFormat = 'hh:mm:ss' | 'hh:mm' | 'normalize';
+type DurationFormat = 'hh:mm:ss' | 'hh:mm' | 'normalize' | 'workdays';
 
 const toHHMMSS = (secs: number, showSec = true) => {
   const hours = Math.floor(secs / 3600);
@@ -23,6 +46,7 @@ export class RwDurationToStringPipe implements PipeTransform {
   static t(
     value: number,
     format: DurationFnsFormat[] | DurationFormat = 'normalize',
+    hoursInDay = WORKDAY_HOURS,
   ): string {
     if (!value) {
       return '-';
@@ -38,6 +62,8 @@ export class RwDurationToStringPipe implements PipeTransform {
     }
 
     switch (format) {
+      case 'workdays':
+        return formatWorkdays(numberValue, hoursInDay);
       case 'hh:mm:ss':
         return toHHMMSS(durationFns.toSeconds(duration));
       case 'hh:mm':
@@ -63,7 +89,8 @@ export class RwDurationToStringPipe implements PipeTransform {
   transform(
     value: number,
     format?: DurationFnsFormat[] | DurationFormat,
+    hoursInDay = WORKDAY_HOURS,
   ): string {
-    return RwDurationToStringPipe.t(value, format);
+    return RwDurationToStringPipe.t(value, format, hoursInDay);
   }
 }
