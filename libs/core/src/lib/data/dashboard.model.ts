@@ -1,7 +1,22 @@
 export type DashboardWidgetSource = 'query' | 'recent' | 'watcher';
 export type DashboardWidgetCols = 1 | 2;
-export type DashboardWidgetDensity = 'compact' | 'normal';
-export type DashboardWidgetGroupBy = 'none' | 'schedule' | 'day';
+export type DashboardWidgetDensity = 'compact' | 'normal' | 'detailed';
+export type DashboardWidgetGroupBy =
+  | 'none'
+  | 'schedule'
+  | 'day'
+  | 'status'
+  | 'assignee';
+export type DashboardWidgetType =
+  | 'card'
+  | 'list'
+  | 'table'
+  | 'stripe'
+  | 'bar-key'
+  | 'bar-color'
+  | 'bar-estimate';
+export type DashboardWidgetView = 'cards-v' | 'cards-h' | 'cards-hw';
+export type DashboardWidgetColor = 'status' | 'priority' | 'type';
 
 export interface DashboardWidget {
   id: string;
@@ -14,6 +29,11 @@ export interface DashboardWidget {
   cols: DashboardWidgetCols;
   density: DashboardWidgetDensity;
   groupBy: DashboardWidgetGroupBy;
+  type?: DashboardWidgetType;
+  view?: DashboardWidgetView;
+  colorMode?: DashboardWidgetColor;
+  hideParents?: boolean;
+  showLogs?: boolean;
 }
 
 export interface DashboardSettings {

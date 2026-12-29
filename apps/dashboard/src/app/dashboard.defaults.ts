@@ -5,6 +5,9 @@ import {
   DashboardWidgetDensity,
   DashboardWidgetGroupBy,
   DashboardWidgetSource,
+  DashboardWidgetColor,
+  DashboardWidgetType,
+  DashboardWidgetView,
 } from '@renwu/core';
 
 export const MY_WORK_QUERY =
@@ -14,9 +17,49 @@ export const DEFAULT_MY_WORK_ID = 'default-my-work';
 export const DEFAULT_RECENT_ID = 'default-recent';
 export const DEFAULT_WATCHED_ID = 'default-watched';
 
-const SOURCES: DashboardWidgetSource[] = ['query', 'recent', 'watcher'];
-const DENSITIES: DashboardWidgetDensity[] = ['compact', 'normal'];
-const GROUPS: DashboardWidgetGroupBy[] = ['none', 'schedule', 'day'];
+export const SOURCES: DashboardWidgetSource[] = ['query', 'recent', 'watcher'];
+export const DENSITIES: DashboardWidgetDensity[] = [
+  'compact',
+  'normal',
+  'detailed',
+];
+export const GROUPS: DashboardWidgetGroupBy[] = [
+  'none',
+  'schedule',
+  'day',
+  'status',
+  'assignee',
+];
+export const TYPES: DashboardWidgetType[] = [
+  'card',
+  'list',
+  'table',
+  'stripe',
+  'bar-key',
+  'bar-color',
+  'bar-estimate',
+];
+export const VIEWS: DashboardWidgetView[] = ['cards-v', 'cards-h', 'cards-hw'];
+export const COLORS: DashboardWidgetColor[] = ['status', 'priority', 'type'];
+
+export function preferredView(type: DashboardWidgetType): DashboardWidgetView {
+  return type?.startsWith('bar-') || type === 'card' ? 'cards-hw' : 'cards-v';
+}
+
+export const PRESETS = {
+  tasks: { type: 'list' },
+  workload: { type: 'bar-estimate', groupBy: 'assignee', hideParents: true },
+  statuses: { type: 'bar-color', groupBy: 'status' },
+} satisfies Record<string, Partial<DashboardWidget>>;
+
+export function createPreset(key: keyof typeof PRESETS): DashboardWidget {
+  const preset = PRESETS[key];
+  return createQueryWidget({
+    ...preset,
+    titleKey: key === 'tasks' ? 'new-widget' : key,
+    view: preferredView(preset.type),
+  });
+}
 
 function newId(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -105,8 +148,14 @@ export function sanitizeWidget(
     return null;
   }
   const id = typeof raw.id === 'string' && raw.id ? raw.id : newId();
+  const type = TYPES.includes(raw.type) ? raw.type : 'list';
   return {
     id,
+    type,
+    view: VIEWS.includes(raw.view) ? raw.view : preferredView(type),
+    colorMode: COLORS.includes(raw.colorMode) ? raw.colorMode : 'status',
+    hideParents: raw.hideParents === true,
+    showLogs: raw.showLogs === true,
     title: typeof raw.title === 'string' ? raw.title : '',
     titleKey: typeof raw.titleKey === 'string' ? raw.titleKey : undefined,
     source: asSource(raw.source),
@@ -121,13 +170,18 @@ export function widgetsFromSettings(
   settings: DashboardSettings | undefined,
 ): DashboardWidget[] {
   const raw = settings?.widgets;
-  if (!Array.isArray(raw) || raw.length === 0) {
+  if (!Array.isArray(raw)) {
     return defaultWidgets();
   }
   const widgets = raw
     .map((item) => sanitizeWidget(item))
     .filter((item): item is DashboardWidget => !!item);
-  return widgets.length ? widgets : defaultWidgets();
+  const ids = new Set<string>();
+  for (const widget of widgets) {
+    if (ids.has(widget.id)) widget.id = newId();
+    ids.add(widget.id);
+  }
+  return widgets;
 }
 
 export function reorderWidgets(

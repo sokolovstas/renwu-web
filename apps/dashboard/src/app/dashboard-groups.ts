@@ -1,4 +1,4 @@
-import { Issue } from '@renwu/core';
+import { DashboardWidgetGroupBy, Issue } from '@renwu/core';
 import { parseUtcLike } from '@renwu/utils';
 import {
   endOfDay,
@@ -10,6 +10,8 @@ import {
 } from 'date-fns';
 
 export type DashboardGroupKind =
+  | 'status'
+  | 'assignee'
   | 'all'
   | 'overdue'
   | 'today'
@@ -21,6 +23,8 @@ export interface DashboardIssueGroup {
   id: string;
   kind: DashboardGroupKind;
   date?: Date;
+  label?: string;
+  color?: string;
   issues: Issue[];
 }
 
@@ -105,12 +109,52 @@ export function classifyIssueSchedule(
   return { kind: 'later', date: startOfDay(s) };
 }
 
+function groupByField(
+  issues: Issue[],
+  kind: 'status' | 'assignee',
+): DashboardIssueGroup[] {
+  const groups = new Map<string, DashboardIssueGroup>();
+  for (const issue of issues) {
+    const users = issue.assignes_calc?.length
+      ? issue.assignes_calc
+      : issue.assignes;
+    const values =
+      kind === 'status'
+        ? [
+            {
+              id: issue.status?.id || issue.status?.label,
+              label: issue.status?.label,
+              color: issue.status?.color,
+            },
+          ]
+        : users?.length
+          ? users.map((u) => ({
+              id: u.id || u.username || u.full_name,
+              label: u.full_name || u.username,
+              color: undefined,
+            }))
+          : [{ id: '', label: '', color: undefined }];
+    const seen = new Set<string>();
+    for (const { id: key, label, color } of values) {
+      const id = kind + ':' + (key || '');
+      if (seen.has(id)) continue;
+      seen.add(id);
+      if (!groups.has(id))
+        groups.set(id, { id, kind, label, color, issues: [] });
+      groups.get(id).issues.push(issue);
+    }
+  }
+  return [...groups.values()].sort((a, b) => b.issues.length - a.issues.length);
+}
+
 export function groupIssues(
   issues: Issue[] | null | undefined,
-  groupBy: 'none' | 'schedule' | 'day',
+  groupBy: DashboardWidgetGroupBy,
   now: Date = new Date(),
 ): DashboardIssueGroup[] {
-  const list = [...(issues || [])].sort(sortByStart);
+  const list = issues || [];
+  if (groupBy === 'status' || groupBy === 'assignee')
+    return groupByField(list, groupBy);
   if (!list.length) {
     return [];
   }
@@ -118,10 +162,11 @@ export function groupIssues(
     return [{ id: 'all', kind: 'all', issues: list }];
   }
 
+  const sorted = [...list].sort(sortByStart);
   if (groupBy === 'day') {
     const days = new Map<string, DashboardIssueGroup>();
     const undated: Issue[] = [];
-    for (const issue of list) {
+    for (const issue of sorted) {
       const { start, end } = issueScheduleRange(issue);
       const s = start ?? end;
       if (!s) {
@@ -152,7 +197,7 @@ export function groupIssues(
   const later = new Map<string, DashboardIssueGroup>();
   const undated: Issue[] = [];
 
-  for (const issue of list) {
+  for (const issue of sorted) {
     const classified = classifyIssueSchedule(issue, now);
     if (classified.kind === 'overdue') {
       overdue.push(issue);

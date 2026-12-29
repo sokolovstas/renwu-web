@@ -1,8 +1,5 @@
 import { Issue } from '@renwu/core';
-import {
-  classifyIssueSchedule,
-  groupIssues,
-} from './dashboard-groups';
+import { classifyIssueSchedule, groupIssues } from './dashboard-groups';
 
 function issue(partial: Partial<Issue> & Pick<Issue, 'id' | 'title'>): Issue {
   return partial as Issue;
@@ -104,18 +101,15 @@ describe('classifyIssueSchedule', () => {
 describe('groupIssues', () => {
   const now = new Date(2026, 7, 20, 12, 0, 0);
 
-  it('returns a single group when groupBy is none', () => {
+  it('preserves source order for recent issues and sorted searches without grouping', () => {
     const groups = groupIssues(
-      [
-        issue({ id: 'b', title: 'B' }),
-        issue({ id: 'a', title: 'A' }),
-      ],
+      [issue({ id: 'b', title: 'B' }), issue({ id: 'a', title: 'A' })],
       'none',
       now,
     );
     expect(groups).toHaveLength(1);
     expect(groups[0].kind).toBe('all');
-    expect(groups[0].issues.map((i) => i.title)).toEqual(['A', 'B']);
+    expect(groups[0].issues.map((i) => i.title)).toEqual(['B', 'A']);
   });
 
   it('orders schedule buckets overdue / today / week / later days / undated', () => {
@@ -183,5 +177,33 @@ describe('groupIssues', () => {
     expect(groups.map((g) => g.kind)).toEqual(['day', 'day']);
     expect(groups[0].date?.getDate()).toBe(20);
     expect(groups[1].date?.getDate()).toBe(21);
+  });
+});
+
+describe('dashboard breakdowns', () => {
+  it('uses calculated assignees, falls back to explicit users and groups unassigned issues', () => {
+    const user = { id: '1', full_name: 'Ann' };
+    const other = { id: '2', full_name: 'Sam' };
+    const groups = groupIssues(
+      [
+        { id: 'a', assignes_calc: [user, other, user], assignes: [other] },
+        { id: 'b', assignes_calc: [], assignes: [user] },
+        { id: 'c' },
+      ],
+      'assignee',
+    );
+    expect(groups.map((g) => [g.label, g.issues.map((i) => i.id)])).toEqual([
+      ['Ann', ['a', 'b']],
+      ['Sam', ['a']],
+      ['', ['c']],
+    ]);
+  });
+  it('keeps different status IDs and missing status separate', () => {
+    const list = ['a', 'b', 'a'].map(
+      (id) => ({ status: { id, label: 'Open', color: '#abc' } }) as Issue,
+    );
+    const groups = groupIssues([...list, {}], 'status');
+    expect(groups.map((g) => g.issues.length)).toEqual([2, 1, 1]);
+    expect(groups[0].color).toBe('#abc');
   });
 });
