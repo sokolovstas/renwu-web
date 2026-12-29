@@ -8,12 +8,26 @@
   <div class="text-lg">{{ 'projects.internal' | transloco }}</div>
   @for (it of (internalTeam | async) ?? []; track it.user.id) {
     <div class="member">
-      <renwu-avatar size="36px" [user]="it.user" />
-      <span>{{ it.user.full_name || it.user.username }}</span>
-      <renwu-team-planning [userId]="it.user.id" [projectId]="(currentProject | async).id" />
+      <button
+        type="button"
+        class="member-toggle"
+        [attr.aria-expanded]="planning.expanded()"
+        [attr.aria-controls]="'planning-' + it.user.id"
+        (click)="planning.toggle()"
+      >
+        <renwu-avatar size="36px" [user]="it.user" [showTooltip]="false" aria-hidden="true" />
+        <span>{{ it.user.full_name || it.user.username }}</span>
+        <span class="chevron" aria-hidden="true">{{ planning.expanded() ? '▴' : '▾' }}</span>
+      </button>
       <button type="button" class="remove" (click)="confirmRemove(it.user)"
         [attr.aria-label]="('core.capacity-remove' | transloco) + ' ' + (it.user.full_name || it.user.username)"
         [title]="'core.capacity-remove' | transloco">×</button>
+      <renwu-team-planning
+        #planning
+        [attr.id]="'planning-' + it.user.id"
+        [userId]="it.user.id"
+        [projectId]="(currentProject | async).id"
+      />
     </div>
   }
   <div class="flex flex-row">

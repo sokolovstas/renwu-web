@@ -1,12 +1,14 @@
-<button
-  type="button"
-  class="trigger"
-  [attr.aria-expanded]="expanded()"
-  (click)="toggle()"
->
-  {{ 'core.capacity-title' | transloco }} · Workbot
-  <span aria-hidden="true">{{ expanded() ? '▴' : '▾' }}</span>
-</button>
+@if (!projectId()) {
+  <button
+    type="button"
+    class="trigger"
+    [attr.aria-expanded]="expanded()"
+    (click)="toggle()"
+  >
+    {{ 'core.capacity-title' | transloco }} · Workbot
+    <span aria-hidden="true">{{ expanded() ? '▴' : '▾' }}</span>
+  </button>
+}
 @if (expanded()) {
   <section aria-live="polite">
     @switch (state()) {
