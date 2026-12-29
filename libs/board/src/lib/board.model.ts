@@ -454,9 +454,7 @@ export class BoardSettings {
         (issue) => [issue.container],
         (field) => field.title,
         (issue) => issue,
-        () => {
-          return null;
-        },
+        (container) => ({ container }),
       ),
     },
     {

@@ -1,8 +1,9 @@
+import { Location } from '@angular/common';
 import { inject, TestBed } from '@angular/core/testing';
 
 import { provideLocationMocks } from '@angular/common/testing';
 import { provideRouter } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { firstValueFrom, of, Subject } from 'rxjs';
 import { RwContainerService } from '../container/container.service';
 import { RwDataService } from '../data/data.service';
 import { RwSettingsService } from '../settings/settings.service';
@@ -103,6 +104,33 @@ describe('RwIssueService', () => {
       expect(containerService.getIssueTemplate).toHaveBeenCalledWith('c-last');
     },
   ));
+
+  it('applies board axes over project defaults only to the new task', async () => {
+    const service = TestBed.inject(RwIssueService);
+    const location = TestBed.inject(Location);
+    const draftIssue = {
+      id: 'new',
+      container: { id: 'project' },
+      status: { id: 'review' },
+      assignes: [{ id: 'u1' }],
+      labels: ['board'],
+      milestones: [{ id: 'm1' }],
+      title: 'not a board field',
+    };
+    location.go('/board/1(section:task/new)', '', { draftIssue });
+    const next = firstValueFrom(service.issue);
+    service.key.next('new');
+    await next;
+    expect(containerService.getIssueTemplate).toHaveBeenCalledTimes(1);
+    expect(containerService.getIssueTemplate).toHaveBeenCalledWith('project');
+    expect(service.issueForm.getRawValue()).toMatchObject({
+      ...draftIssue, key: 'new', title: '', priority: { id: 'p1' }, type: { id: 't1' },
+    });
+    location.go('/(section:task/new)');
+    const plain = firstValueFrom(service.issue);
+    service.key.next('new');
+    expect(await plain).toMatchObject({ assignes: [], status: { id: 's1' } });
+  });
 
   it('remembers container after create', inject(
     [RwIssueService],

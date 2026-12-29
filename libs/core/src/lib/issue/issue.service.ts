@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { DestroyRef, Injectable, OnDestroy, inject } from '@angular/core';
 import { RwAlertService, RwToastService } from '@renwu/components';
 import { getUnixTime, parseISO } from 'date-fns';
@@ -65,6 +66,9 @@ export class RwIssueService implements OnDestroy {
   private readonly websocketService = inject(RwWebsocketService);
   private readonly router = inject(Router);
 
+  private readonly location = inject(Location);
+  private boardDraft: Issue | undefined;
+
   public key = new Subject<string>();
 
   /**
@@ -125,6 +129,7 @@ export class RwIssueService implements OnDestroy {
 
   private issueInt = this.key.pipe(
     tap((key) => {
+      this.boardDraft = key === 'new' ? this.readBoardDraft() : undefined;
       // Leaving the create form discards staged subtasks (create() clears after save).
       if (key && key !== 'new') {
         this.clearPendingSubtasks();
@@ -132,7 +137,7 @@ export class RwIssueService implements OnDestroy {
     }),
     switchMap((key) =>
       merge(
-        from(this.initIssue({ key })),
+        from(this.initIssue({ key }, this.boardDraft)),
         this.template.pipe(
           switchMap((t) => from(this.initIssue({ ...t, key }))),
         ),
@@ -160,7 +165,9 @@ export class RwIssueService implements OnDestroy {
   ).pipe(
     debounceTime(100),
     tap((t) => {
-      this.patchIssue(t, { reset: true });
+      // The board draft already includes project defaults. Emitting its
+      // initial reset would start a second template load and erase the draft.
+      this.patchIssue(t, { reset: true, emitEvent: !this.boardDraft });
       this.setPrevState();
     }),
     tap((t) => {
@@ -226,7 +233,15 @@ export class RwIssueService implements OnDestroy {
             const template = await this.containerService.getIssueTemplate(
               newValue?.container?.id,
             );
-            this.patchIssue(template);
+            if (this.issueForm.value.id !== 'new' ||
+                this.issueForm.value.container?.id !== newValue.container.id) return;
+            const patch = { ...template };
+            // Keep the chosen axis values (including subsequent user edits)
+            // when the project is selected after opening the form.
+            for (const field of ['assignes', 'type', 'priority', 'status'] as const) {
+              if (this.boardDraft?.[field] != null) delete patch[field];
+            }
+            this.patchIssue(patch);
             this.setPrevState();
           }
         }),
@@ -262,12 +277,24 @@ export class RwIssueService implements OnDestroy {
     this.pendingSubtasksSubject.next(next);
   }
 
-  async initIssue(issue: Issue) {
+  private readBoardDraft(): Issue | undefined {
+    const state = this.router.currentNavigation()?.extras.state ?? this.location.getState();
+    const draft = (state as { draftIssue?: Issue })?.draftIssue;
+    if (draft?.id !== 'new') return undefined;
+    const fields: Issue = {};
+    for (const field of ['container', 'type', 'priority', 'status', 'assignes', 'labels', 'milestones'] as const) {
+      if (draft[field] != null) Object.assign(fields, { [field]: draft[field] });
+    }
+    return fields;
+  }
+
+  async initIssue(issue: Issue, draft?: Issue) {
     if (issue.key === 'new' || !issue.key) {
       issue.id = 'new';
       issue.key = 'new';
     }
     if (issue.id === 'new') {
+      if (draft?.container?.id) issue.container = draft.container;
       if (!issue.container?.id) {
         const fromRoute = await this.containerFromProjectRoute();
         if (fromRoute) {
@@ -294,7 +321,11 @@ export class RwIssueService implements OnDestroy {
           await this.containerService.getGlobalIssueDefaults();
       }
 
-      issue = { ...issue, ...issueTemplate };
+      issue = { ...issue, ...issueTemplate, ...draft };
+      // Search results can contain only a project ID and key.
+      if (draft?.container?.id && issueTemplate.container?.id === draft.container.id) {
+        issue.container = issueTemplate.container;
+      }
 
       if (!issue.type?.id || !issue.priority?.id || !issue.status?.id) {
         const defaults =

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RwSidebarService } from '@renwu/app-ui';
 import {
   BoardGroup,
@@ -171,6 +171,23 @@ describe('BoardComponent', () => {
       status: { id: 'done' },
     });
     expect(board.selectedIssues()).toHaveLength(0);
+  });
+
+  it('opens a draft with both axes, preserving the board query', () => {
+    const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const row = new BoardGroup(new BoardGroupConfig());
+    row.issue = { assignes_calc: [] };
+    row.items = [{ container: { id: 'project' } }];
+    const cell = new BoardGroup(new BoardGroupConfig());
+    cell.parent = row;
+    cell.issue = { status: { id: 'review' } as Status };
+    fixture.componentInstance.onAddTask(cell);
+    expect(navigate).toHaveBeenCalledWith([{ outlets: { section: ['task', 'new'] } }], {
+      queryParamsHandling: 'preserve',
+      state: { draftIssue: {
+        id: 'new', container: { id: 'project' }, assignes: [], status: { id: 'review' },
+      } },
+    });
   });
 
   it('should create', () => {

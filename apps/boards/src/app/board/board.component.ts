@@ -380,26 +380,23 @@ export class BoardComponent {
   }
 
   onAddTask(group: BoardGroup): void {
-    let issue: Issue = Object.assign({ id: 'new' }, group.issue) as Issue;
-    let g: BoardGroup = group;
-    while (g.parent) {
-      g = g.parent;
-      issue = Object.assign({}, issue, g.issue) as Issue;
-    }
-    issue.assignes = issue.assignes_calc;
+    const draftIssue: Issue = { ...this.getIssuePatchFromGroup(group), id: 'new' };
+    // Prefer an explicit project axis. Never pick an arbitrary project on
+    // mixed boards, even when the clicked cell currently contains one issue.
+    let root = group;
+    while (root.parent) root = root.parent;
+    const project = root.items[0]?.container;
     if (
-      issue.milestones &&
-      issue.milestones[0] &&
-      issue.milestones[0].id === 'null'
+      !draftIssue.container &&
+      project?.id &&
+      root.items.every((item) => item.container?.id === project.id)
     ) {
-      delete issue.milestones;
+      draftIssue.container = project;
     }
-    void this.router.navigate(
-      [{ outlets: { section: ['task', issue.id ?? 'new'] } }],
-      {
-        state: { draftIssue: issue },
-      },
-    );
+    void this.router.navigate([{ outlets: { section: ['task', 'new'] } }], {
+      queryParamsHandling: 'preserve',
+      state: { draftIssue },
+    });
   }
 
   onOpenIssue(issue: Issue): void {
@@ -408,6 +405,9 @@ export class BoardComponent {
 
   onIssueDropped(event: { issueId: string; targetGroup: BoardGroup }): void {
     const patch = this.getIssuePatchFromGroup(event.targetGroup);
+    // A project axis is a creation default, not a cross-project move.
+    delete patch.container;
+    if (!Object.keys(patch).length) return;
     const selected = this.selectedIssues();
     const draggedSelected = selected.some(
       (issue) => issue.id === event.issueId,
@@ -460,11 +460,13 @@ export class BoardComponent {
   }
 
   private getIssuePatchFromGroup(group: BoardGroup): Issue {
-    let patch = Object.assign({}, group.issue) as Issue;
-    let current = group;
-    while (current.parent) {
-      current = current.parent;
-      patch = Object.assign({}, patch, current.issue) as Issue;
+    const patch: Issue = {};
+    const path: BoardGroup[] = [];
+    for (let current = group; current; current = current.parent) {
+      path.push(current);
+    }
+    for (const level of path.reverse()) {
+      Object.assign(patch, level.localIssue ?? level.issue);
     }
     if (
       patch.milestones &&
