@@ -94,15 +94,21 @@ export class BoardGroupComponent implements OnChanges {
     if (!this.grid) return;
     const columns = this.grid.columns;
     this.fixedOffsets.clear();
+    // Ten 24px days, nine 4px gaps and the cell padding and border.
+    const fortnight =
+      this.config.type.id === 'bar-estimate' &&
+      this.config.view.id === 'cards-hw';
+    const expandedWidth = fortnight ? 296 : 276;
     let offset = 0;
     const sizes = columns.groups.map((column) => {
       const fixed = columns.config.fixed.includes(column.id);
-      const width = this.axisClosed(column) ? 46 : 276;
+      const width = this.axisClosed(column) ? 46 : expandedWidth;
       if (fixed) {
         this.fixedOffsets.set(column, offset);
         offset += width;
       }
-      return fixed || width === 46 ? width + 'px' : 'minmax(260px, 1fr)';
+      if (fixed || width === 46) return width + 'px';
+      return fortnight ? 'minmax(296px, 1fr)' : 'minmax(260px, 1fr)';
     });
     this.tracks = 'var(--lane-width) ' + sizes.join(' ');
   }
