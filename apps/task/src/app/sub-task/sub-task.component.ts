@@ -24,19 +24,17 @@ import {
   RwPolicyService,
 } from '@renwu/core';
 import {
-  catchError,
   distinctUntilChanged,
   firstValueFrom,
   map,
   merge,
-  of,
-  shareReplay,
   startWith,
-  Subject,
   switchMap,
 } from 'rxjs';
 
 import { IssueLinkSearchInputComponent } from '../issue-links/issue-link-search-input.component';
+import { subtaskCount } from '../task-sections/task-section-counts';
+import { TaskSectionDataService } from '../task-sections/task-section-data.service';
 import { parentIssueToLink } from './parent-issue-to-link';
 import { TaskDecompositeModalComponent } from './task-decomposite-modal.component';
 
@@ -56,22 +54,16 @@ import { TaskDecompositeModalComponent } from './task-decomposite-modal.componen
     @let isNew = isNewIssue | async;
     @let canEdit = canEdit$ | async;
     @let pending = pendingSubtasks$ | async;
+    @let result = childData$ | async;
+    @let count = isNew ? pending?.length : subtaskCount(result?.data);
     <div class="mt-4 mx-2">
       <div
         class="font-semibold text-lg mb-2 flex flex-row flex-wrap items-center justify-between gap-2"
-        >
+      >
         <span class="flex flex-row items-baseline gap-2">
           {{ 'task.subtask' | transloco }}
-          @if (isNew === false) {
-            @if (childData$ | async; as headData) {
-              @if (subtaskCount(headData) > 0) {
-                <span class="text-base opacity-60">{{
-                  subtaskCount(headData)
-                }}</span>
-              }
-            }
-          } @else if (pending?.length) {
-            <span class="text-base opacity-60">{{ pending.length }}</span>
+          @if (count) {
+            <span class="text-base opacity-60">{{ count }}</span>
           }
         </span>
         @if (isNew === false && canEdit) {
@@ -97,7 +89,9 @@ import { TaskDecompositeModalComponent } from './task-decomposite-modal.componen
         @if (pending?.length) {
           <div class="flex flex-col gap-1 px-1">
             @for (c of pending; track c.id) {
-              <div class="flex flex-row items-center justify-between gap-2 text-sm">
+              <div
+                class="flex flex-row items-center justify-between gap-2 text-sm"
+              >
                 <renwu-issue-href
                   [issue]="c"
                   [key]="c.key"
@@ -114,11 +108,27 @@ import { TaskDecompositeModalComponent } from './task-decomposite-modal.componen
             }
           </div>
         } @else {
-          <p class="text-sm opacity-70 mb-2">{{ 'task.subtask-save-first' | transloco }}</p>
+          <p class="text-sm opacity-70 mb-2">
+            {{ 'task.subtask-save-first' | transloco }}
+          </p>
         }
       }
       @if (isNew === false) {
-        @if (childData$ | async; as data) {
+        @if (result?.state === 'loading') {
+          <p role="status" class="text-sm opacity-70">
+            {{ 'task.section-loading' | transloco }}
+          </p>
+        } @else if (result?.state === 'failed') {
+          <div class="flex flex-wrap items-center gap-2 text-sm" role="alert">
+            <span>{{ 'task.subtask-failed' | transloco }}</span>
+            <rw-button
+              typeButton="quiet"
+              [timeout]="0"
+              (clicked)="reloadChildren()"
+              [text]="'task.retry' | transloco"
+            />
+          </div>
+        } @else if (result?.data; as data) {
           @if ((data.childs?.length ?? 0) > 0) {
             <renwu-issue-status-bar [childs]="data" />
           }
@@ -133,10 +143,16 @@ import { TaskDecompositeModalComponent } from './task-decomposite-modal.componen
                       }
               }}
             </div>
+          } @else {
+            <p class="text-sm opacity-70 mb-2 px-1">
+              {{ 'task.subtask-empty' | transloco }}
+            </p>
           }
           <div class="flex flex-col gap-1 px-1">
             @for (c of data.childs ?? []; track c.id) {
-              <div class="flex flex-row items-center justify-between gap-2 text-sm">
+              <div
+                class="flex flex-row items-center justify-between gap-2 text-sm"
+              >
                 <renwu-issue-href
                   [issue]="c"
                   [key]="c.key"
@@ -161,7 +177,9 @@ import { TaskDecompositeModalComponent } from './task-decomposite-modal.componen
             }
           </div>
           @if (canEdit) {
-            <div class="flex flex-row items-center gap-2 flex-1 min-w-0 mt-2 px-1">
+            <div
+              class="flex flex-row items-center gap-2 flex-1 min-w-0 mt-2 px-1"
+            >
               <renwu-task-issue-link-search-input
                 class="max-w-xs w-full flex-1 subtask-search-input"
                 [promptKey]="'task.subtask-add-placeholder'"
@@ -188,15 +206,9 @@ export class SubTaskComponent {
   router = inject(Router);
   modalService = inject(RwModalService);
 
-  private readonly reloadChilds$ = new Subject<void>();
-
-  private readonly emptyChilds: IssueChilds = {
-    childs: [],
-    childs_completed_total: 0,
-    childs_estimated_total: 0,
-    childs_resolved: 0,
-    childs_total: 0,
-  };
+  private readonly sections = inject(TaskSectionDataService);
+  readonly childData$ = this.sections.children$;
+  readonly subtaskCount = subtaskCount;
 
   isNewIssue = this.issueService.newIssue;
   pendingSubtasks$ = this.issueService.pendingSubtasks;
@@ -217,27 +229,9 @@ export class SubTaskComponent {
     switchMap(({ id, cid }) => this.policyService.canEditIssue(id, cid)),
   );
 
-  childData$ = merge(
-    this.issueService.issue,
-    this.reloadChilds$,
-  ).pipe(
-    switchMap(() => {
-      const v = this.issueService.issueForm.getRawValue();
-      if (!v?.id || v.id === 'new') {
-        return of(this.emptyChilds);
-      }
-      return this.dataService.getChildIssues(String(v.id)).pipe(
-        catchError(() => of(this.emptyChilds)),
-      );
-    }),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
   childKeys$ = this.childData$.pipe(
-    map((d) =>
-      (d.childs ?? [])
-        .map((c) => (c.key ?? '').trim())
-        .filter(Boolean),
+    map(({ data }) =>
+      (data?.childs ?? []).map((c) => (c.key ?? '').trim()).filter(Boolean),
     ),
     startWith([] as string[]),
   );
@@ -246,14 +240,9 @@ export class SubTaskComponent {
     return this.subtaskCount(data) > 0;
   }
 
-  subtaskCount(data: IssueChilds | null | undefined): number {
-    if (!data) {
-      return 0;
-    }
-    if (data.childs_total != null && data.childs_total > 0) {
-      return data.childs_total;
-    }
-    return data.childs?.length ?? 0;
+  reloadChildren(): void {
+    const id = this.issueService.issueForm.controls.id.value;
+    if (id) this.sections.reloadChildren.next(id);
   }
 
   removePendingSubtask(id: string): void {
@@ -317,7 +306,7 @@ export class SubTaskComponent {
           links,
         } as Issue),
       );
-      await this.refreshParentAndChildList();
+      await this.refreshParentAndChildList(parent.id);
     } catch {
       this.toastService.error(
         this.transloco.translate('task.subtask-mutation-error'),
@@ -350,7 +339,7 @@ export class SubTaskComponent {
     this.modalService.add(TaskDecompositeModalComponent, {
       issueParent: parent as Issue,
       afterCreate: () => {
-        void this.refreshParentAndChildList();
+        void this.refreshParentAndChildList(parent.id);
       },
     });
   }
@@ -425,7 +414,7 @@ export class SubTaskComponent {
           links,
         } as Issue),
       );
-      await this.refreshParentAndChildList();
+      await this.refreshParentAndChildList(parent.id);
     } catch {
       this.toastService.error(
         this.transloco.translate('task.subtask-mutation-error'),
@@ -434,18 +423,19 @@ export class SubTaskComponent {
     this.cd.markForCheck();
   }
 
-  private async refreshParentAndChildList(): Promise<void> {
+  private async refreshParentAndChildList(expectedId: string): Promise<void> {
     const parent = this.issueService.issueForm.getRawValue();
-    if (!parent.id || parent.id === 'new') {
+    if (!parent.id || parent.id === 'new' || parent.id !== expectedId) {
       return;
     }
     try {
       const freshParent = await firstValueFrom(
         this.dataService.getIssue(parent.key || String(parent.id)),
       );
+      if (this.issueService.issueForm.controls.id.value !== expectedId) return;
       this.issueService.patchIssue(freshParent, { reset: true });
       this.issueService.setPrevState();
-      this.reloadChilds$.next();
+      this.reloadChildren();
     } catch {
       this.toastService.error(
         this.transloco.translate('task.subtask-mutation-error'),

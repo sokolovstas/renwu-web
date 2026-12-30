@@ -4,6 +4,7 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { provideRouter, Router } from '@angular/router';
 import { RW_SELECT_MODELS, RwModalService, RwToastService } from '@renwu/components';
 import {
+  ContainerD,
   Issue,
   IssueChilds,
   RwDataService,
@@ -11,7 +12,7 @@ import {
   RwPolicyService,
   SelectModelIssueLink,
 } from '@renwu/core';
-import { BehaviorSubject, firstValueFrom, map, of, take, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, firstValueFrom, map, of, take, throwError } from 'rxjs';
 
 import { provideTranslocoStub } from '../../testing/transloco-stub';
 import { SubTaskComponent } from './sub-task.component';
@@ -41,7 +42,7 @@ function createIssueForm(issue: Issue): FormGroup {
   return new FormGroup({
     id: new FormControl<string>(String(issue.id ?? 'new')),
     key: new FormControl<string>(String(issue.key ?? 'new')),
-    container: new FormControl<{ id: string; key?: string; title?: string; archived?: boolean } | null>(
+    container: new FormControl<ContainerD | null>(
       containerValue,
     ),
   });
@@ -83,7 +84,7 @@ describe('SubTaskComponent', () => {
     issue: Issue,
     options?: {
       policyReturns?: boolean;
-      childIssues$?: ReturnType<typeof of<IssueChilds>>;
+      childIssues$?: Observable<IssueChilds>;
     },
   ): void {
     issue$ = new BehaviorSubject<Issue>(issue);
@@ -170,7 +171,7 @@ describe('SubTaskComponent', () => {
   it('does not call getChildIssues for new issue', async () => {
     createComponent({ id: 'new', key: 'new' });
     const data = await firstValueFrom(component.childData$.pipe(take(1)));
-    expect(data.childs).toEqual([]);
+    expect(data.state).toBe('new');
     expect(dataService.getChildIssues).not.toHaveBeenCalled();
   });
 
@@ -178,17 +179,21 @@ describe('SubTaskComponent', () => {
     createComponent({ id: '42', key: 'P-42' });
     const data = await firstValueFrom(component.childData$.pipe(take(1)));
     expect(dataService.getChildIssues).toHaveBeenCalledWith('42');
-    expect(data.childs.length).toBe(1);
-    expect(data.childs[0].key).toBe('P-10');
+    expect(data.data?.childs.length).toBe(1);
+    expect(data.data?.childs[0].key).toBe('P-10');
   });
 
-  it('falls back to empty child list when getChildIssues fails', async () => {
+  it('distinguishes a failed child list from an empty list and retries', () => {
     createComponent({ id: '7', key: 'P-7' }, {
       childIssues$: throwError(() => new Error('network')),
     });
-    const data = await firstValueFrom(component.childData$.pipe(take(1)));
-    expect(data.childs).toEqual([]);
-    expect(dataService.getChildIssues).toHaveBeenCalledWith('7');
+    expect(fixture.nativeElement.querySelector('[role=alert]')).toBeTruthy();
+    dataService.getChildIssues.mockReturnValue(of(emptyChilds()));
+    fixture.nativeElement.querySelector('[role=alert] rw-button').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('task.subtask-empty');
+    expect(dataService.getChildIssues).toHaveBeenCalledTimes(2);
   });
 
   describe('addChild', () => {
@@ -206,7 +211,7 @@ describe('SubTaskComponent', () => {
         {
           id: '1',
           key: 'P-1',
-          container: { id: 'c1', key: 'k', title: 't', archived: false },
+          container: { id: 'c1', key: 'k', title: 't' },
         },
         { policyReturns: false },
       );
@@ -259,7 +264,7 @@ describe('SubTaskComponent', () => {
         {
           id: '1',
           key: 'P-1',
-          container: { id: 'c1', key: 'k', title: 't', archived: false },
+          container: { id: 'c1', key: 'k', title: 't' },
         },
         { policyReturns: false },
       );
@@ -271,7 +276,7 @@ describe('SubTaskComponent', () => {
       const issue = {
         id: '1',
         key: 'P-1',
-        container: { id: 'c1', key: 'k', title: 't', archived: false },
+        container: { id: 'c1', key: 'k', title: 't' },
       } as Issue;
       createComponent(issue);
       await component.openDecomposite();

@@ -53,5 +53,6 @@
   "history-failed": "task.history-failed",
   "retry": "task.retry",
   "section-loading": "task.section-loading",
-  "documents-save-first": "task.documents-save-first"
+  "documents-save-first": "task.documents-save-first",
+  "subtask-failed": "task.subtask-failed"
 }

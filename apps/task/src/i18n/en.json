@@ -53,5 +53,6 @@
   "history-failed": "Could not load task history.",
   "retry": "Retry",
   "section-loading": "Loading…",
-  "documents-save-first": "Save the task to link a document."
+  "documents-save-first": "Save the task to link a document.",
+  "subtask-failed": "Could not load subtasks."
 }

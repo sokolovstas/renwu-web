@@ -12,6 +12,12 @@ export type TaskSectionCountSource = {
   childs_total?: number | null;
 };
 
+export function subtaskCount(
+  data: TaskSectionCountSource | null | undefined,
+): number {
+  return Math.max(data?.childs_total ?? 0, data?.childs?.length ?? 0);
+}
+
 function linkCount(
   links: TaskSectionCountSource['links'],
   keys: (keyof IssueLinks)[],
@@ -48,18 +54,11 @@ export function computeTaskSectionCounts(
   const todos = formValue?.todos ?? issue?.todos;
   const attachments = formValue?.attachments ?? issue?.attachments;
   const timeLogs = formValue?.time_logs ?? issue?.time_logs;
-  const fromIssue =
-    issue?.childs_total && issue.childs_total > 0
-      ? issue.childs_total
-      : issue?.childs?.length && issue.childs.length > 0
-        ? issue.childs.length
-        : 0;
+  // A loaded empty list wins over stale child metadata on the issue.
   const childsTotal =
-    (loadedChildsTotal != null && loadedChildsTotal > 0
-      ? loadedChildsTotal
-      : 0) ||
-    fromIssue ||
-    (pendingSubtasks > 0 ? pendingSubtasks : 0);
+    issue?.id === 'new'
+      ? pendingSubtasks
+      : (loadedChildsTotal ?? (subtaskCount(issue) || pendingSubtasks));
 
   return {
     'renwu-task-description': 0,

@@ -42,7 +42,6 @@ import {
   RwMessageService,
 } from '@renwu/messaging';
 import {
-  catchError,
   combineLatest,
   defaultIfEmpty,
   distinctUntilChanged,
@@ -63,6 +62,7 @@ import { TaskSectionDataService } from '../task-sections/task-section-data.servi
 import { registerTaskSectionElements } from '../task-sections/register-task-section-elements';
 import {
   computeTaskSectionCounts,
+  subtaskCount,
   TaskSectionCounts,
 } from '../task-sections/task-section-counts';
 import {
@@ -202,43 +202,25 @@ export class DetailComponent implements OnDestroy {
 
   private readonly sectionData = inject(TaskSectionDataService);
 
-  private loadedChildsTotal = merge(
-    this.issueService.issue.pipe(
-      map((issue) => issue?.id),
-      distinctUntilChanged(),
-    ),
-    this.issueService.pendingSubtasks,
-  ).pipe(
-    switchMap(() => {
-      const id = this.issueService.issueForm.getRawValue()?.id;
-      if (!id || id === 'new') {
-        return of(0);
-      }
-      return this.dataService.getChildIssues(String(id)).pipe(
-        map((d) => d.childs_total ?? d.childs?.length ?? 0),
-        catchError(() => of(0)),
-      );
-    }),
-    startWith(0),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
   sectionCounts = combineLatest([
     this.issueService.issueForm.valueChanges.pipe(startWith(null)),
     this.issueService.issue,
     this.issueService.pendingSubtasks.pipe(startWith([])),
-    this.loadedChildsTotal,
+    this.sectionData.children$,
     this.sectionData.documents$,
     this.sectionData.customFields$,
   ]).pipe(
-    map(([, issue, pending, loadedChildsTotal, documents, custom]) =>
+    map(([, issue, pending, children, documents, custom]) =>
       // The form is populated before the tab strip subscribes, sometimes silently.
       computeTaskSectionCounts(
         this.issueService.issueForm.getRawValue(),
         issue,
         {
           pendingSubtasks: pending?.length ?? 0,
-          loadedChildsTotal,
+          loadedChildsTotal:
+            children.state === 'ready'
+              ? subtaskCount(children.data)
+              : undefined,
           documentsTotal: documents.data?.length,
           externalLinks: custom.linkCount,
         },

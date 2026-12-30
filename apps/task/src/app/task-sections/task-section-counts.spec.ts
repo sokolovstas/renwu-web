@@ -1,4 +1,4 @@
-import { computeTaskSectionCounts } from './task-section-counts';
+import { computeTaskSectionCounts, subtaskCount } from './task-section-counts';
 
 describe('computeTaskSectionCounts', () => {
   it('returns zeros for empty issue', () => {
@@ -50,6 +50,25 @@ describe('computeTaskSectionCounts', () => {
       { loadedChildsTotal: 10 },
     );
     expect(counts['renwu-task-sub-task']).toBe(10);
+  });
+
+  it('does not resurrect stale counts when the final child was removed', () => {
+    const counts = computeTaskSectionCounts(
+      {},
+      { id: '1', childs_total: 4, childs: [{}] },
+      { loadedChildsTotal: 0 },
+    );
+    expect(counts['renwu-task-sub-task']).toBe(0);
+    expect(subtaskCount({ childs_total: 0, childs: [{}, {}] })).toBe(2);
+  });
+
+  it('counts only staged children on a new issue', () => {
+    const counts = computeTaskSectionCounts(
+      {},
+      { id: 'new', childs_total: 9 },
+      { pendingSubtasks: 2 },
+    );
+    expect(counts['renwu-task-sub-task']).toBe(2);
   });
 
   it('passes through the documents total, defaulting to 0', () => {

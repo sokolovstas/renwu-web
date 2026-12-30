@@ -57,6 +57,13 @@ export class TaskSectionDataService {
     distinctUntilChanged(),
   );
 
+  readonly reloadChildren = new Subject<string>();
+  readonly children$ = loadSection(
+    this.issueService.issue.pipe(map((issue) => issue?.id)),
+    this.reloadChildren,
+    (id) => this.api.getChildIssues(id),
+  );
+
   readonly reloadDocuments = new Subject<string>();
   readonly documents$ = loadSection(this.issueId$, this.reloadDocuments, (id) =>
     this.api.docsListDocuments(id),
