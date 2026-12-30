@@ -1,5 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { RwSidebarService } from '@renwu/app-ui';
 import { RwToastService, RW_SELECT_MODELS } from '@renwu/components';
@@ -104,6 +105,25 @@ describe('DetailComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('reads the loaded form on first subscription and reflects removals immediately', () => {
+    // The strip is inside @if (issue | async). The initial reset precedes its subscription.
+    const form = component.issueService.issueForm;
+    const fb = new FormBuilder();
+    form.controls.todos.push(
+      fb.group({ is_done: false, description: 'Review' }),
+    );
+    const observer = jest.fn();
+    const subscription = component.sectionCounts.subscribe(observer);
+    expect(observer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ 'renwu-task-todo': 1 }),
+    );
+    form.controls.todos.clear();
+    expect(observer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ 'renwu-task-todo': 0 }),
+    );
+    subscription.unsubscribe();
   });
 
   describe('create shortcuts', () => {
