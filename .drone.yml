@@ -52,9 +52,8 @@ steps:
       - name: cache-angular
         path: /drone/src/.angular
     commands:
-      - npm install --legacy-peer-deps
-      # Tests are temporarily skipped for debug and should be restored.
-      # - npx nx run-many -t test --all --configuration=ci
+      - npm ci --legacy-peer-deps --no-fund --no-audit
+      - npx nx run-many -t test --all --configuration=ci --parallel=2 --runInBand
       - npx nx build app --bundle=true --baseHref /app/
       - npx nx build dashboard --bundle=true --baseHref /app/modules/dashboard/
       - npx nx build projects --bundle=true --baseHref /app/modules/projects/
@@ -68,6 +67,7 @@ steps:
       - npx nx build todos --baseHref /app/modules/todos/
       - npx nx build boards --baseHref /app/modules/boards/
       - npx nx build documents --baseHref /app/modules/documents/
+      - node scripts/verify-web-build.mjs
     when:
       event:
         - push
@@ -84,8 +84,8 @@ steps:
       - name: cache-angular
         path: /drone/src/.angular
     commands:
-      - npm install --legacy-peer-deps
-      - npx nx run-many -t test --all --configuration=ci
+      - npm ci --legacy-peer-deps --no-fund --no-audit
+      - npx nx run-many -t test --all --configuration=ci --parallel=2 --runInBand
       - npx nx build app --bundle=true --baseHref /app/
       - npx nx build dashboard --bundle=true --baseHref /app/modules/dashboard/
       - npx nx build projects --bundle=true --baseHref /app/modules/projects/
@@ -99,6 +99,7 @@ steps:
       - npx nx build todos --baseHref /app/modules/todos/
       - npx nx build boards --baseHref /app/modules/boards/
       - npx nx build documents --baseHref /app/modules/documents/
+      - node scripts/verify-web-build.mjs
     when:
       event:
         - promote
