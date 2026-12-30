@@ -45,6 +45,33 @@ describe('RwDataService', () => {
     );
   }
 
+  it('finishes empty buffered lookups and starts a new batch for later requests', () => {
+    jest.useFakeTimers();
+    try {
+      const url = 'http://localhost/api/core/v1/issues';
+      const next = jest.fn();
+      const complete = jest.fn();
+      service.getIssuesByIDBackgroundBuffered('old').subscribe({ next, complete });
+      service.getIssuesByIDBackgroundBuffered('old').subscribe({ next, complete });
+      service.getIssuesByKeyBackgroundBuffered('P-1').subscribe({ next, complete });
+      jest.advanceTimersByTime(151);
+      const pending = http.match(url);
+      expect(pending).toHaveLength(2);
+      expect(pending[0].request.body).toEqual({ids:['old']});
+      pending[0].flush({});
+      pending[1].flush(null);
+      expect(next.mock.calls).toEqual([[null], [null], [null]]);
+      expect(complete).toHaveBeenCalledTimes(3);
+      service.getIssuesByIDBackgroundBuffered('new').subscribe({ next, complete });
+      jest.advanceTimersByTime(151);
+      http.expectOne(url).flush({ result:[{ id:'new' }] });
+      expect(next).toHaveBeenLastCalledWith({ id:'new' });
+      expect(complete).toHaveBeenCalledTimes(4);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('encodes quick search and matches ranks by issue ID even when a hit is missing', () => {
     const query = 'C++ #1 & #2';
     const result = jest.fn();

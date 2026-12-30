@@ -415,6 +415,7 @@ export class RwDataService {
       this.issuesByKeyBuffer
         .pipe(
           buffer(bufferSubject.pipe(debounceTime(150))),
+          take(1),
           tap(() => {
             this.issuesByKeyBuffer = undefined;
           }),
@@ -427,9 +428,10 @@ export class RwDataService {
               true,
             ),
           ),
-          map((response: { result: Issue[] }) => response.result),
+          map((response) => response?.result ?? []),
+          defaultIfEmpty([] as Issue[]),
         )
-        .subscribe((issues) => bufferResult.next(issues));
+        .subscribe(bufferResult);
     }
     return this.issuesByKeyBuffer;
   }
@@ -443,6 +445,7 @@ export class RwDataService {
       this.issuesByIdBuffer
         .pipe(
           buffer(bufferSubject.pipe(debounceTime(150))),
+          take(1),
           tap(() => {
             this.issuesByIdBuffer = undefined;
           }),
@@ -457,9 +460,10 @@ export class RwDataService {
               true,
             );
           }),
-          map((response: { result: Issue[] }) => response.result),
+          map((response) => response?.result ?? []),
+          defaultIfEmpty([] as Issue[]),
         )
-        .subscribe((issues) => bufferResult.next(issues));
+        .subscribe(bufferResult);
     }
     return this.issuesByIdBuffer;
   }
