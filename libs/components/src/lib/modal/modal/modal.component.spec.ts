@@ -40,7 +40,21 @@ describe('RwModalComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('identifies the dialog and closes it once on Escape unless handled inside it', () => {
+    const close = jest.spyOn(component.modalService, 'close');
+    component.state = 'show';
+    const dialog = fixture.nativeElement.querySelector('[role=dialog]');
+    expect(dialog.getAttribute('aria-labelledby')).toBe(
+      fixture.nativeElement.querySelector('.rw-modal-title').id,
+    );
+    const handled = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    handled.preventDefault();
+    dialog.dispatchEvent(handled);
+    expect(close).not.toHaveBeenCalled();
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(close).toHaveBeenCalledTimes(1);
   });
 });

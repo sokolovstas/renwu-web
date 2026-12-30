@@ -1,13 +1,16 @@
+<div class="rw-modal-background {{ state }}" (click)="close()"></div>
 <div
-  class="rw-modal-background {{ state }}"
-  (click)="close()"
-></div>
-<div
+  #panel
   class="rw-modal-wrapper {{ state }}"
+  role="dialog"
+  [attr.aria-labelledby]="titleId"
+  aria-modal="true"
+  tabindex="-1"
+  (keydown)="onKeydown($event)"
   [attr.inert]="state === 'show' ? null : ''"
 >
   <div class="rw-modal-title-bar">
-    <div class="rw-modal-title">
+    <div class="rw-modal-title" [id]="titleId">
       <ng-content select="[rwModalHeader]" />
     </div>
     <div class="rw-modal-sub-title">
@@ -16,12 +19,15 @@
     <div class="rw-modal-title-buttons">
       <ng-content select="[rwModalHeaderButtons]" />
     </div>
-    <rw-button class="rw-modal-close-button"
+    <rw-button
+      class="rw-modal-close-button"
       typeButton="icon"
       iconClass="close"
-      iconSize="x-large"
+      iconSize="large"
+      [attr.aria-label]="'components.close' | transloco"
+      [timeout]="0"
       (clicked)="close()"
-     />
+    />
   </div>
   <ng-content select="[rwModalBody]" />
   <ng-content select="[rwModalFooter]" />
