@@ -20,7 +20,9 @@
     "from": "from",
     "loading": "loading",
     "type-for-search": "type for search",
-    "load-more": "load more"
+    "load-more": "load more",
+    "clear-value": "Clear field",
+    "no-options": "No matching options"
   },
   "boards": {
     "add-task": "Add task"

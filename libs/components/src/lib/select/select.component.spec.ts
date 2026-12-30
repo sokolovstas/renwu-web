@@ -26,6 +26,26 @@ describe('RwSelectComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('opens on native Space and does not scroll the page', () => {
+    const open = jest
+      .spyOn(component, 'switchPopup')
+      .mockImplementation(() => undefined);
+    const event = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
+    component.onKeyDown(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(open).toHaveBeenCalledWith(true);
+    component.setDisabledState(true);
+    component.onKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not select a missing item with Enter after a search', () => {
+    const select = jest.spyOn(component, 'onSelect');
+    component.model.list.next([]);
+    component.onSearchKeyDown(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(select).not.toHaveBeenCalled();
+  });
+
   it('returns focus to search when picking multiple values', () => {
     component.model.many = true;
     component.model.list.next([{ id: 'm', label: 'Milestone' }]);

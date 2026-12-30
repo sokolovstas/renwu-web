@@ -61,6 +61,7 @@
                   typeButton="icon"
                   iconClass="close"
                   iconSize="normal"
+                  [attr.aria-label]="'components.clear-value' | transloco"
                   (click)="onRemoveItem($event, i)"
                    />
               }
@@ -115,15 +116,18 @@
         <input
           #input
           class="rw-select-input"
+          [attr.aria-label]="prompt || ('components.type-for-search' | transloco)"
           type="text"
           [(ngModel)]="searchString"
-          (ngModelChange)="model.search($event)"
+          (ngModelChange)="selectedIndex = 0; model.search($event)"
           (keydown)="onSearchKeyDown($event)"
           />
       </div>
       @defer (when opened) {
         <div
           class="rw-select-options"
+          role="listbox"
+          [attr.aria-multiselectable]="!!model.many"
           (scroll)="onPopupScroll($event)"
           ozPreventParentScroll
           >
@@ -141,6 +145,8 @@
           @for (item of model.list | async; track item; let i = $index) {
             <div
               class="rw-select-option"
+              role="option"
+              [attr.aria-selected]="model.isSelected(item)"
               [class.active]="model.isSelected(item)"
               [class.cursor]="selectedIndex === i"
               (mouseover)="setIndex(i)"
@@ -148,6 +154,9 @@
               <div class="rw-select-zone-click" (click)="onSelect(i)"></div>
               <div [innerHTML]="item.label"></div>
             </div>
+          }
+          @if (searchString && (model.list | async)?.length === 0 && (model.loading | async) === false && !model.createNewOption && !firstItemTemplate && !lastItemTemplate) {
+            <div class="rw-select-empty" role="status">{{ 'components.no-options' | transloco }}</div>
           }
           @if (lastItemTemplate) {
             <div class="rw-select-option">

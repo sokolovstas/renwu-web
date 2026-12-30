@@ -1,5 +1,23 @@
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, ElementRef, EnvironmentInjector, EventEmitter, HostBinding, HostListener, Input, OnDestroy, Output, TemplateRef, ViewChild, ViewEncapsulation, forwardRef, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ContentChild,
+  ElementRef,
+  EnvironmentInjector,
+  EventEmitter,
+  HostBinding,
+  HostListener,
+  Input,
+  OnDestroy,
+  Output,
+  TemplateRef,
+  ViewChild,
+  ViewEncapsulation,
+  forwardRef,
+  inject,
+} from '@angular/core';
 import {
   ControlValueAccessor,
   FormsModule,
@@ -7,7 +25,7 @@ import {
 } from '@angular/forms';
 import { Placement } from '@floating-ui/dom';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Subject, firstValueFrom } from 'rxjs';
+import { Subject } from 'rxjs';
 import { RwButtonComponent } from '../button/button.component';
 import { RwDropDownComponent } from '../dropdown/dropdown.component';
 import { RwIconComponent } from '../icon/icon.component';
@@ -26,6 +44,14 @@ const noop = (): void => {
 
 @Component({
   selector: 'rw-select',
+  host: {
+    role: 'button',
+    '[attr.aria-label]': 'prompt || null',
+    '[attr.aria-expanded]': '!!opened',
+    '[attr.aria-disabled]': '!!disabled',
+    '[attr.tabindex]': 'disabled ? -1 : tabindex',
+    'aria-haspopup': 'listbox',
+  },
   standalone: true,
   imports: [
     RwPreventParentScrollDirective,
@@ -52,7 +78,8 @@ const noop = (): void => {
 export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   private injector = inject(EnvironmentInjector);
   protected el = inject(ElementRef);
-  private models = inject<Record<string, () => ISelectModel<unknown>>>(RW_SELECT_MODELS);
+  private models =
+    inject<Record<string, () => ISelectModel<unknown>>>(RW_SELECT_MODELS);
   private cd = inject(ChangeDetectorRef);
 
   private onTouchedCallback: () => void = noop;
@@ -117,7 +144,6 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   input: ElementRef;
 
   @Input()
-  @HostBinding()
   tabindex = 0;
 
   @HostBinding('class.rw-select-active')
@@ -153,6 +179,7 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   manyLayout = 'horizontal';
 
   @Input()
+  @HostBinding('class.disabled')
   disabled: boolean;
 
   @Input()
@@ -198,9 +225,15 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
 
   @HostListener('keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
+    if (this.disabled || event.defaultPrevented || event.isComposing) return;
     if (!this.opened) {
-      if (event.key === 'Space' || event.key === 'Enter') {
-        this.switchPopup(true);
+      if (
+        event.key === ' ' ||
+        event.key === 'Enter' ||
+        event.key === 'ArrowDown'
+      ) {
+        event.preventDefault();
+        if (!event.repeat) this.switchPopup(true);
       }
       return;
     }
@@ -211,8 +244,12 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   }
 
   constructor() {
-    const selectIconDown = inject<IconName>(RW_SELECT_ICON_DOWN, { optional: true });
-    const selectIconUp = inject<IconName>(RW_SELECT_ICON_UP, { optional: true });
+    const selectIconDown = inject<IconName>(RW_SELECT_ICON_DOWN, {
+      optional: true,
+    });
+    const selectIconUp = inject<IconName>(RW_SELECT_ICON_UP, {
+      optional: true,
+    });
 
     this.thisContext = { select: this };
     this.iconClosed = selectIconDown || 'keyboard_arrow_down';
@@ -222,6 +259,15 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   writeValue(value: unknown): void {
     this.lastWriteValue = value;
     this.model.setData(value);
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.disabled = disabled;
+    if (disabled && this.opened) {
+      this.opened = false;
+      this.dropdown.hide();
+    }
+    this.cd.markForCheck();
   }
 
   registerOnChange(fn: (_: unknown) => void): void {
@@ -258,6 +304,7 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     if (!value) {
       this.opened = value;
       this.dropdown.hide();
+      this.onTouchedCallback();
       this.closed.next();
       void this.applyChanges();
       this.returnFocus();
@@ -275,59 +322,46 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   setIndex(value: number): void {
     this.selectedIndex = value;
   }
-  async onSearchKeyDown(event: KeyboardEvent): Promise<void> {
-    const optionsList = (
-      this.dropdown.el.nativeElement as HTMLElement
-    ).getElementsByClassName('options')[0] as HTMLElement;
-    const activeOption = (
-      this.dropdown.el.nativeElement as HTMLElement
-    ).getElementsByClassName('option cursor')[0] as HTMLElement;
-    const searchElement = (
-      this.dropdown.el.nativeElement as HTMLElement
-    ).getElementsByClassName('search')[0] as HTMLElement;
-
+  onSearchKeyDown(event: KeyboardEvent): void {
+    if (event.isComposing) return;
+    const count = this.model.list.getValue().length;
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault();
+      this.switchPopup(false);
+      return;
+    }
     if (event.key === 'Enter') {
-      this.model.select(this.selectedIndex);
       event.preventDefault();
-      if (this.closeOnSelect && !this.model.many) {
-        this.switchPopup(false);
-      }
-      if (this.model.createNewOption) {
+      const create = this.model.createNewOption && this.searchString;
+      if (
+        event.repeat ||
+        this.selectedIndex < 0 ||
+        (!create && this.selectedIndex >= count)
+      )
+        return;
+      this.onSelect(this.selectedIndex);
+      if (create) {
         this.searchString = '';
         this.model.search('');
       }
       return;
     }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.switchPopup(false);
-      return;
-    }
-    if (event.key === 'ArrowUp') {
-      if (this.tags) {
-        this.selectedIndex = Math.max(this.selectedIndex - 1, -1);
-      } else {
-        this.selectedIndex = Math.max(this.selectedIndex - 1, 0);
-      }
-      event.preventDefault();
-    }
-    if (event.key === 'ArrowDown') {
-      this.selectedIndex = Math.min(
-        this.selectedIndex + 1,
-        (await firstValueFrom(this.model.list)).length - 1,
-      );
-      event.preventDefault();
-    }
-    if (activeOption && optionsList) {
-      const activeOptionRect = activeOption.getBoundingClientRect();
-      const optionsListRect = optionsList.getBoundingClientRect();
-      const searchHeight = searchElement ? searchElement.offsetHeight : 0;
-      optionsList.scrollTop =
-        activeOptionRect.top -
-        optionsListRect.top -
-        searchHeight +
-        optionsList.scrollTop;
-    }
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    if (!count) return;
+    const delta = event.key === 'ArrowDown' ? 1 : -1;
+    this.selectedIndex = Math.max(
+      0,
+      Math.min(this.selectedIndex + delta, count - 1),
+    );
+    const list = this.dropdown.el.nativeElement.querySelector(
+      '.rw-select-options',
+    ) as HTMLElement;
+    const option =
+      list?.querySelectorAll<HTMLElement>('[role="option"]')[
+        this.selectedIndex
+      ];
+    option?.scrollIntoView({ block: 'nearest' });
   }
   onPopupScroll(event: Event): void {
     event.stopImmediatePropagation();

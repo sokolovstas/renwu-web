@@ -39,6 +39,59 @@ describe('RwTextInputComponent', () => {
     expect(component.value).toBe('Draft');
   });
 
+  it('labels and commits the native input on keyboard blur', async () => {
+    fixture.componentRef.setInput('prompt', 'Title');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector(
+      'input',
+    ) as HTMLInputElement;
+    expect(input.getAttribute('aria-label')).toBe('Title');
+    expect(input.tabIndex).toBe(0);
+    expect(fixture.nativeElement.tabIndex).toBe(-1);
+    const change = jest.fn();
+    const touched = jest.fn();
+    component.registerOnChange(change);
+    component.registerOnTouched(touched);
+    input.focus();
+    input.value = 'Updated title';
+    input.dispatchEvent(new Event('input'));
+    input.blur();
+    expect(change).toHaveBeenCalledWith('Updated title');
+    expect(touched).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not restore pending search text after clearing or cancelling', () => {
+    jest.useFakeTimers();
+    try {
+      const change = jest.fn();
+      component.registerOnChange(change);
+      component.live = true;
+      component.liveDebounce = 200;
+      component.switchPopup(true);
+      component.onInput('first');
+      component.onClear();
+      component.onInput('second');
+      component.switchPopup(false, true);
+      jest.advanceTimersByTime(300);
+      expect(change.mock.calls).toEqual([['']]);
+      expect(component.value).toBe('');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('commits a pending live edit only once on blur', () => {
+    const change = jest.fn();
+    component.registerOnChange(change);
+    component.live = true;
+    component.liveDebounce = 250;
+    component.switchPopup(true);
+    component.onInput('query');
+    component.onBlur();
+    expect(change.mock.calls).toEqual([['query']]);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

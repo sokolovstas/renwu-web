@@ -1,9 +1,7 @@
-
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  DestroyRef,
   ElementRef,
   EventEmitter,
   forwardRef,
@@ -12,9 +10,7 @@ import {
   inject,
   Input,
   OnDestroy,
-  OnInit,
   Output,
-  Renderer2,
   ViewChild,
 } from '@angular/core';
 import {
@@ -22,11 +18,8 @@ import {
   FormsModule,
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
-// import { MentionsConfig } from '@renwu/mentions';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject } from 'rxjs';
-import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { RwIconComponent } from '../icon/icon.component';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { RwButtonComponent } from '../button/button.component';
 
 const noop = () => {
   return;
@@ -35,7 +28,7 @@ const noop = () => {
 @Component({
   selector: 'rw-text-input',
   standalone: true,
-  imports: [RwIconComponent, FormsModule],
+  imports: [RwButtonComponent, FormsModule, TranslocoPipe],
   templateUrl: './text-input.component.html',
   styleUrl: './text-input.component.scss',
   providers: [
@@ -47,14 +40,9 @@ const noop = () => {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RwTextInputComponent
-  implements OnInit, OnDestroy, ControlValueAccessor
-{
+export class RwTextInputComponent implements OnDestroy, ControlValueAccessor {
   private el = inject(ElementRef);
-  private renderer = inject(Renderer2);
   private cd = inject(ChangeDetectorRef);
-
-  destroy = inject(DestroyRef);
 
   @HostBinding('class.focus')
   opened: boolean;
@@ -64,8 +52,17 @@ export class RwTextInputComponent
   required: boolean;
 
   @Input()
-  @HostBinding()
   tabindex = 0;
+
+  @Input()
+  ariaLabel: string;
+
+  private pending: ReturnType<typeof setTimeout> | undefined;
+  private liveChanged = false;
+
+  get hasValue(): boolean {
+    return this.value != null && this.value !== '';
+  }
 
   @Output()
   enter = new EventEmitter<{ target: RwTextInputComponent }>();
@@ -78,8 +75,6 @@ export class RwTextInputComponent
 
   @Output()
   clear = new EventEmitter<void>();
-
-  onModelChanged = new Subject<string | number>();
 
   @Input()
   opacity: number;
@@ -160,12 +155,6 @@ export class RwTextInputComponent
   @Input()
   uppercase: boolean;
 
-  focusOutTimeout: number;
-
-  documentClickListener: () => void;
-
-  textareaClickListener: () => void;
-
   oldValue: string | number;
 
   set value(value: string | number) {
@@ -194,40 +183,51 @@ export class RwTextInputComponent
 
   @HostListener('keydown', ['$event'])
   onKeyDownListener(event: KeyboardEvent): void {
+    if (event.isComposing || event.target !== this.container?.nativeElement)
+      return;
     if (event.key === 'Enter') {
+      if (this.multiline && event.shiftKey) return;
       // Leave Ctrl/Cmd/Alt+Enter to form-level shortcuts (e.g. create task).
       if (event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
       this.switchPopup(false, false, this.keepFocus);
       this.enter.next({ target: this });
-      (this.container.nativeElement as HTMLElement).blur();
+      if (!this.keepFocus) this.container?.nativeElement.blur();
       event.preventDefault();
       return;
     }
     if (event.key === 'Escape') {
       event.preventDefault();
       this.switchPopup(false, true);
-      (this.container.nativeElement as HTMLElement).blur();
-      return;
-    }
-    if (event.key === 'PageUp' || event.key === 'PageDown') {
-      event.preventDefault();
+      this.container?.nativeElement.blur();
       return;
     }
   }
 
-  @HostListener('focusin')
-  onFocus(): void {
-    this.switchPopup(true);
+  @HostListener('click', ['$event'])
+  onClick(event: MouseEvent): void {
+    event.stopPropagation();
+    if (!this.disabled && event.target === this.el.nativeElement)
+      this.setFocus();
   }
 
-  writeValue(value: string): void {
+  setDisabledState(disabled: boolean): void {
+    this.disabled = disabled;
+    if (disabled) {
+      clearTimeout(this.pending);
+      this.pending = undefined;
+      this.opened = false;
+    }
+    this.cd.markForCheck();
+  }
+
+  writeValue(value: string | number): void {
+    clearTimeout(this.pending);
+    this.pending = undefined;
     this.value = value;
     this.parseValue();
-    if (this.onModelChanged) {
-      this.cd.detectChanges();
-    }
+    this.cd.markForCheck();
   }
 
   registerOnChange(fn: (_: string | number) => void): void {
@@ -238,39 +238,12 @@ export class RwTextInputComponent
     this.onTouchedCallback = fn;
   }
 
-  ngOnInit(): void {
-    this.textareaClickListener = this.renderer.listen(
-      this.el.nativeElement,
-      'click',
-      (moveEvent: MouseEvent) => {
-        moveEvent.stopPropagation();
-      },
-    );
-
-    this.onModelChanged
-      .pipe(
-        debounceTime(this.liveDebounce),
-        distinctUntilChanged(),
-        takeUntilDestroyed(this.destroy),
-      )
-      .subscribe((value: string | number) => {
-        this.onChangeCallback(value);
-      });
-  }
-
   ngOnDestroy(): void {
-    if (this.documentClickListener) {
-      this.documentClickListener();
-    }
-    if (this.textareaClickListener) {
-      this.textareaClickListener();
-    }
+    clearTimeout(this.pending);
     this.enter.complete();
     this.focused.complete();
     this.blured.complete();
-
-    this.onModelChanged.complete();
-    this.onModelChanged = null;
+    this.clear.complete();
     this.container = null;
   }
 
@@ -279,61 +252,30 @@ export class RwTextInputComponent
     omitChanges?: boolean,
     keepFocus?: boolean,
   ): void {
-    if (this.disabled) {
-      return;
-    }
-    if (value === this.opened) {
-      return;
-    }
-    if (!value) {
-      this.opened = false;
-      if (!omitChanges) {
-        this.parseValue();
-        if (this.filterFunction) {
-          this.value = this.filterFunction(this.value);
-        }
-        if (this.liveDebounce > 0) {
-          if (this.onModelChanged) {
-            this.onModelChanged.next(this.value);
-          }
-        } else {
-          this.onChangeCallback(this.value);
-        }
-        if (this.eraseAfterChange) {
-          this.value = null;
-        }
-      } else {
-        this.value = this.oldValue;
-      }
-      if (keepFocus) {
-        this.opened = true;
-      } else if (!keepFocus) {
-        if (this.documentClickListener) {
-          this.documentClickListener();
-        }
-      }
-    } else {
+    if (this.disabled || value === this.opened) return;
+    if (value) {
       this.opened = true;
+      this.liveChanged = false;
       this.oldValue = this.value;
       this.setFocus();
-
-      const event = new MouseEvent('click', {
-        view: window,
-        bubbles: true,
-        cancelable: true,
-      });
-      window.dispatchEvent(event);
-
-      if (this.documentClickListener) {
-        this.documentClickListener();
+    } else {
+      this.opened = !!keepFocus;
+      if (omitChanges) {
+        clearTimeout(this.pending);
+        this.value = this.oldValue;
+        if (this.liveChanged) this.onChangeCallback(this.value);
+      } else {
+        this.parseValue();
+        if (this.filterFunction) this.value = this.filterFunction(this.value);
+        // Commit a pending search before the next field or submit action runs.
+        if (!this.live || this.pending !== undefined) {
+          clearTimeout(this.pending);
+          this.onChangeCallback(this.value);
+        }
+        if (this.eraseAfterChange) this.value = null;
       }
-      this.documentClickListener = this.renderer.listen(
-        'window',
-        'click',
-        () => {
-          this.onFocusOut();
-        },
-      );
+      this.pending = undefined;
+      if (keepFocus) this.oldValue = this.value;
     }
     this.cd.markForCheck();
   }
@@ -342,42 +284,46 @@ export class RwTextInputComponent
     this.value = value;
     this.parseValue();
     if (!this.live) return;
-    if (this.filterFunction) {
-      this.value = this.filterFunction(this.value);
-    }
-    if (this.liveDebounce > 0) {
-      this.onModelChanged.next(this.value);
-    } else {
+    if (this.filterFunction) this.value = this.filterFunction(this.value);
+    clearTimeout(this.pending);
+    const emit = () => {
+      this.pending = undefined;
+      this.liveChanged = true;
       this.onChangeCallback(this.value);
+    };
+    if (this.liveDebounce > 0) {
+      this.pending = setTimeout(emit, this.liveDebounce);
+    } else {
+      emit();
     }
   }
 
-  onFocusOut(): void {
-    this.switchPopup(false);
-  }
   onFocusIn(): void {
-    clearTimeout(this.focusOutTimeout);
+    this.switchPopup(true);
+    this.focused.next();
   }
+
   getDisplayValue(): string {
     if (this.password && this.value && typeof this.value === 'string') {
       return this.value.replace(/./g, '•');
     } else {
-      return (this.value || '').toString();
+      return (this.value ?? '').toString();
     }
   }
-  onClear(event: MouseEvent): void {
-    event.stopImmediatePropagation();
-    event.preventDefault();
+  onClear(): void {
+    if (this.disabled) return;
+    clearTimeout(this.pending);
+    this.pending = undefined;
     this.value = '';
+    this.oldValue = '';
     this.onChangeCallback(this.value);
     this.clear.next();
+    this.setFocus();
   }
   setFocus(): void {
-    globalThis.setTimeout(() => {
-      if (this.container) {
-        (this.container.nativeElement as HTMLElement).focus();
-      }
-    });
+    const input = this.container?.nativeElement as HTMLElement | undefined;
+    if (!this.disabled && input && input !== document.activeElement)
+      input.focus();
   }
   parseValue(): void {
     if (this.type !== 'number' && this.type !== 'float') {
@@ -423,6 +369,7 @@ export class RwTextInputComponent
   }
   onBlur(): void {
     this.switchPopup(false);
+    this.onTouchedCallback();
     this.blured.next();
   }
 }

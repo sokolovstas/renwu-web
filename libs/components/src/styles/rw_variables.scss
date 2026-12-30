@@ -72,7 +72,7 @@ $rw-control-bg-color: var(--rw-control-bg-color);
 
 $rw-control-default-padding: 4px;
 $rw-control-default-border: 2px;
-$rw-control-prompt-color: var(--gray-500);
+$rw-control-prompt-color: var(--gray-600);
 $rw-control-prompt-font-weight: var(--global-weight-normal);
 $rw-control-prompt-font-style: normal;
 $rw-control-text-color: var(--black);
@@ -191,6 +191,52 @@ $icons-fontsize-xx-large: 30px;
     }
   }
 }
+// Shared geometry for editable inputs and selectors with a floating label.
+@mixin field {
+  @include component;
+  @include component-invalid;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  background-color: $rw-control-bg-color;
+  border: 1px solid $rw-control-border-color;
+  padding: 20px 11px 5px;
+  border-radius: 9px;
+  font-weight: 400;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+  &:not(.borderless):not(.disabled):not(.ng-invalid.ng-dirty) {
+    &:hover {
+      border-color: var(--gray-400);
+    }
+    &:focus-visible,
+    &.focus,
+    &.rw-select-active {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--accent-color) 14%, transparent);
+    }
+  }
+  &.borderless {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    &:focus-visible {
+      outline: 2px solid var(--accent-color);
+    }
+  }
+  &.disabled {
+    opacity: 0.68;
+    cursor: default;
+  }
+  &.ng-invalid.ng-dirty:not(.borderless) {
+    border: 1px solid var(--error-color);
+  }
+}
+
 @mixin component-invalid() {
   border-bottom: $component-focus-padding-bottom solid transparent;
   &.ng-invalid.ng-dirty {

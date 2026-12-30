@@ -19,5 +19,7 @@
   "from": "components.from",
   "loading": "components.loading",
   "type-for-search": "components.type-for-search",
-  "load-more": "components.load-more"
+  "load-more": "components.load-more",
+  "clear-value": "components.clear-value",
+  "no-options": "components.no-options"
 }

@@ -1,30 +1,12 @@
 @use '../../styles/rw_variables.scss' as *;
 
 :host {
-  @include component;
-  @include component-focus;
-  @include component-invalid;
-  border-bottom: $rw-control-default-border solid $rw-control-border-color;
-  background-color: $rw-control-bg-color;
-  padding: $rw-control-default-padding $rw-control-default-padding * 2;
-  padding-top: $rw-control-default-padding * 5;
-  border-radius: $rw-control-border-radius $rw-control-border-radius 0 0;
-}
-:host.borderless {
-  background-color: transparent;
-  border: 0;
-  padding: 0;
-  border-radius: 0;
+  @include field;
 }
 
 /* Reserve top space only when the floating prompt label is shown */
 :host.rw-text-input-no-prompt:not(.borderless) {
   padding-top: $rw-control-default-padding;
-}
-
-:host.disabled {
-  border-bottom: $rw-control-default-border solid
-    $rw-control-border-disabled-color !important;
 }
 
 .uppercase {
@@ -33,6 +15,7 @@
 
 .rw-text-input {
   width: 100%;
+  min-width: 0;
   position: relative;
   display: flex;
 
@@ -56,6 +39,7 @@
 
   &-container {
     resize: none;
+    min-width: 0;
     min-height: 0;
     display: block;
     outline: none;
@@ -83,6 +67,7 @@
     position: absolute;
     left: 0;
     top: -5px;
+    pointer-events: none;
     width: 100%;
     color: $rw-control-prompt-color;
     transition: all 0.1s linear;
@@ -110,16 +95,22 @@
   }
 
   &.showClear {
-    padding-right: 20px;
+    padding-right: 26px;
   }
 
   &-clear {
     border-radius: 100%;
     cursor: pointer;
     position: absolute;
-    height: 100%;
-    padding: $rw-control-default-padding 0;
-    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 26px;
+    width: 26px;
+    right: -3px;
+    color: var(--gray-600);
+    &:hover {
+      background-color: var(--gray-200);
+    }
     align-items: center;
   }
 }
@@ -133,6 +124,7 @@
   min-height: initial;
   position: initial;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 :host.ng-dirty.ng-invalid .rw-text-input,
