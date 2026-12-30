@@ -15,12 +15,18 @@ import {
   RwDurationToStringPipe,
   RwTooltipDirective,
 } from '@renwu/components';
+import type { Change } from 'diff';
 import { RwSettingsService } from '../../settings/settings.service';
 import { RwFormatUserPipe } from '../../user/format-user-pipe/format-user.pipe';
 import { IssueStatusComponent } from '../fields/status/status.component';
 import { IssueHrefComponent } from '../href/issue-href.component';
 import { IssueChangeEvent, PulseIssueChangeEvent } from '../issue.model';
-import { historyPreview, historyRows } from './history-changes';
+import { HistoryRow, historyPreview, historyRows } from './history-changes';
+
+interface HistoryDisplayRow extends HistoryRow {
+  preview?: Change[];
+  lines: { label: string; parts: Change[] }[];
+}
 
 @Component({
   selector: 'renwu-issue-history-item',
@@ -59,13 +65,13 @@ export class IssueHistoryItemComponent {
     source: this.value,
     computation: () => new Set<number>(),
   });
-  readonly rows = computed(() =>
+  readonly rows = computed<HistoryDisplayRow[]>(() =>
     this.changes().map((row, index) => {
       if (!row.diff) return { ...row, lines: [] };
       const parts =
         row.preview && !this.expanded().has(index) ? row.preview : row.diff;
       if (!this.previewText()) return { ...row, lines: [{ label: '', parts }] };
-      const lines = [];
+      const lines: HistoryDisplayRow['lines'] = [];
       if (parts.some((part) => part.removed))
         lines.push({
           label: 'core.history-before',
