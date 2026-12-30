@@ -1,47 +1,44 @@
-// Note: keep imports minimal; this file is standalone and NG8113 reports unused entries.
 import {
+  afterNextRender,
+  Injector,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
   EventEmitter,
   Input,
   Output,
-  QueryList,
   ViewChild,
-  ViewChildren,
   ViewEncapsulation,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   RwButtonComponent,
-  RwCheckboxComponent,
   RwDropDownComponent,
-  RwIconComponent,
   RwPreventParentScrollDirective,
 } from '@renwu/components';
-import { catchError, forkJoin, of, Subscription } from 'rxjs';
+import {
+  catchError,
+  defaultIfEmpty,
+  defer,
+  forkJoin,
+  of,
+  Subscription,
+} from 'rxjs';
 import { RwDataService } from '../data/data.service';
 import { OQLParseListener } from '../search/oql/OQLParseListener';
-import OQLParser, {
-  AtomContext,
-  ExpressionContext,
-} from '../search/oql/OQLParser';
 import { RwQueryBuilderService } from '../search/query-builder.service';
 import {
   SavedSearchQuery,
   SearchHint,
-  SearchHintType,
   SearchHistory,
-  SearchParamType,
 } from '../search/search.model';
 
+let nextBuilderId = 0;
 const HISTORY_LIMIT = 20;
 
 export type QueryListItem =
@@ -67,9 +64,6 @@ export type QueryListItem =
   imports: [
     RwDropDownComponent,
     RwButtonComponent,
-    FormsModule,
-    RwIconComponent,
-    RwCheckboxComponent,
     RwPreventParentScrollDirective,
     TranslocoPipe,
   ],
@@ -79,81 +73,42 @@ export type QueryListItem =
   encapsulation: ViewEncapsulation.None,
 })
 export class QueryBuilderComponent {
-  cd = inject(ChangeDetectorRef);
-  SearchHintType = SearchHintType;
-  SearchParamType = SearchParamType;
-  OQLParser = OQLParser;
+  private readonly queryBuilderService = inject(RwQueryBuilderService);
+  private readonly dataService = inject(RwDataService);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private hintRequest?: Subscription;
+  private listRequest?: Subscription;
 
-  queryBuilderService = inject(RwQueryBuilderService);
-  private dataService = inject(RwDataService);
+  @ViewChild('queriesDropdown') queriesDropdown: RwDropDownComponent;
+  @ViewChild('queriesToggle', { read: ElementRef })
+  private toggle: ElementRef<HTMLElement>;
+  @ViewChild('searchInput') private input: ElementRef<HTMLInputElement>;
 
-  @ViewChild('hintDropdown', { read: RwDropDownComponent, static: false })
-  hintDropdown: RwDropDownComponent;
-
-  @ViewChild('queriesDropdown', { read: RwDropDownComponent, static: false })
-  queriesDropdown: RwDropDownComponent;
-
-  @ViewChildren('searchInput')
-  searchInput: QueryList<ElementRef>;
-
-  hints = signal<Array<SearchHint>>([]);
-  loadedHints = signal<Array<SearchHint>>([]);
-  hintHovered = signal(-1);
-  prevSelectionStart = signal(-1);
-  prevContext: AtomContext;
-
-  queryListItems = signal<QueryListItem[]>([]);
-  queryListLoading = signal(false);
-  queryListHovered = signal(-1);
-
-  errors = computed(
+  readonly id = 'rw-query-' + nextBuilderId++;
+  readonly inputFocus = signal(false);
+  readonly hints = signal<SearchHint[]>([]);
+  readonly hintHovered = signal(-1);
+  readonly showHintsContainer = computed(
+    () => this.inputFocus() && this.hints().length > 0,
+  );
+  readonly queryListItems = signal<QueryListItem[]>([]);
+  readonly queryListLoading = signal(false);
+  readonly queryListHovered = signal(-1);
+  readonly listOpen = signal(false);
+  readonly queryString = signal('');
+  readonly errors = computed(
     () => new OQLParseListener(this.queryString()).errors.length,
   );
 
-  tree = computed<ExpressionContext>(
-    () => new OQLParseListener(this.queryString()).tree as ExpressionContext,
-  );
-
-  isEmpty = computed(
-    () =>
-      !this.tree()?.children?.[0] ||
-      (this.tree()?.children?.[0] as AtomContext)?.getChildCount() === 0,
-  );
-
-  showTextInput = signal(false);
-
-  queryString = signal('');
-
-  selectedQuery = signal<SavedSearchQuery>(null);
-
-  hintTextString = signal('');
-
-  multipleSelectHint = signal(false);
-
-  inputFocus = signal(false);
-
-  private readonly destroyRef = inject(DestroyRef);
-  private hintRequest?: Subscription;
-
-  showHintsContainer = computed(() => this.inputFocus() && this.hints().length > 0);
-
-  onInputBlur(): void {
-    this.inputFocus.set(false);
-    this.clearHints();
-    this.hintDropdown?.closeDropdown();
-  }
-
-  @Output()
-  queryChange = new EventEmitter<string>();
-
-  @Input()
-  emitOnChange = false;
-
-  @Input()
-  disabled = false;
+  @Output() queryChange = new EventEmitter<string>();
+  @Input() emitOnChange = false;
+  @Input() disabled = false;
 
   @Input()
   set query(value: string) {
+    if (value !== this.queryString()) this.clearHints();
     this.queryString.set(value ?? '');
   }
 
@@ -162,37 +117,99 @@ export class QueryBuilderComponent {
       this.queriesDropdown?.closeDropdown();
       return;
     }
+    this.clearHints();
+    this.listRequest?.unsubscribe();
+    this.listOpen.set(true);
     this.queryListLoading.set(true);
     this.queryListHovered.set(-1);
-    forkJoin({
-      saved: this.dataService
-        .getSearchQueries()
-        .pipe(catchError(() => of([] as SavedSearchQuery[]))),
-      history: this.dataService
-        .searchHistory()
-        .pipe(catchError(() => of([] as SearchHistory[]))),
-    }).subscribe(({ saved, history }) => {
-      this.queryListItems.set(this.buildQueryList(saved ?? [], history ?? []));
-      this.queryListLoading.set(false);
-      this.cd.markForCheck();
-    });
+    this.queryListItems.set([]);
+    this.listRequest = forkJoin({
+      saved: this.dataService.getSearchQueries().pipe(
+        defaultIfEmpty([]),
+        catchError(() => of([] as SavedSearchQuery[])),
+      ),
+      history: this.dataService.searchHistory().pipe(
+        defaultIfEmpty([]),
+        catchError(() => of([] as SearchHistory[])),
+      ),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ saved, history }) => {
+        const items = this.buildQueryList(saved ?? [], history ?? []);
+        this.queryListItems.set(items);
+        this.queryListHovered.set(
+          items.findIndex((item) => item.kind !== 'separator'),
+        );
+        this.queryListLoading.set(false);
+      });
+    // The dropdown renders its template immediately after emitting displayed.
+    afterNextRender(
+      () => {
+        if (!this.destroyRef.destroyed && this.listOpen()) {
+          this.host.nativeElement
+            .querySelector<HTMLElement>('#' + this.id + '-stored')
+            ?.focus({ preventScroll: true });
+        }
+      },
+      { injector: this.injector },
+    );
+  }
+
+  onQueriesClosed(): void {
+    this.listRequest?.unsubscribe();
+    this.listOpen.set(false);
+    this.queryListLoading.set(false);
+  }
+
+  private closeList(): void {
+    this.onQueriesClosed();
+    this.queriesDropdown?.closeDropdown();
+    this.toggle?.nativeElement.focus({ preventScroll: true });
+  }
+
+  onListKey(event: KeyboardEvent): void {
+    if (event.key === 'Tab') {
+      this.closeList();
+      return;
+    }
+    if (
+      !['Escape', 'Enter', ' ', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(
+        event.key,
+      )
+    )
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      this.closeList();
+      return;
+    }
+    const items = this.queryListItems();
+    const current = this.queryListHovered();
+    if (current < 0) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      this.selectStoredQuery(items[current]);
+      return;
+    }
+    const step = event.key === 'ArrowDown' || event.key === 'Home' ? 1 : -1;
+    let next =
+      event.key === 'Home' ? -1 : event.key === 'End' ? items.length : current;
+    do {
+      next += step;
+    } while (items[next]?.kind === 'separator');
+    if (items[next]) {
+      this.queryListHovered.set(next);
+      this.scrollToOption('-stored-', next);
+    }
   }
 
   selectStoredQuery(item: QueryListItem, event?: MouseEvent): void {
     event?.preventDefault();
     event?.stopPropagation();
-    if (item.kind === 'separator') {
-      return;
-    }
-    this.queriesDropdown?.closeDropdown();
+    if (this.disabled || !item || item.kind === 'separator') return;
+    this.closeList();
     this.clearHints();
     this.queryString.set(item.query);
-    this.selectedQuery.set(item.kind === 'saved' ? item.saved : null);
-    if (this.searchInput?.first) {
-      const input = this.searchInput.first
-        .nativeElement as HTMLInputElement;
-      input.value = item.query;
-    }
     this.queryChange.next(item.query);
   }
 
@@ -246,217 +263,144 @@ export class QueryBuilderComponent {
     return items;
   }
 
-  onHintNavigate(event: KeyboardEvent) {
-    if (event.key === 'ArrowDown') {
-      this.hintHovered.update((v) => v + 1);
-      event.preventDefault();
-    }
-    if (event.key === 'ArrowUp') {
-      this.hintHovered.update((v) => v - 1);
-      event.preventDefault();
-    }
-    if (event.key === 'Tab' && !event.shiftKey && this.showHintsContainer()) {
-      event.preventDefault();
-    }
-    if (event.key === 'Enter') {
-      event.preventDefault();
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-    }
+  private scrollToOption(prefix: string, index: number) {
+    this.host.nativeElement
+      .querySelector<HTMLElement>('#' + this.id + prefix + index)
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }
 
-    this.hintHovered.update((v) => Math.max(0, v));
-    this.hintHovered.update((v) => Math.min(this.hints().length - 1, v));
+  onSearchKeyDown(event: KeyboardEvent): void {
+    if (event.isComposing || this.disabled) return;
+    if (
+      event.key === 'Escape' &&
+      (this.showHintsContainer() ||
+        (this.hintRequest && !this.hintRequest.closed))
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.clearHints();
+      return;
+    }
+    if (
+      event.key === 'Enter' ||
+      (event.key === 'Tab' && !event.shiftKey && this.showHintsContainer())
+    ) {
+      event.preventDefault();
+      const hint =
+        this.hints()[
+          event.key === 'Tab'
+            ? Math.max(0, this.hintHovered())
+            : this.hintHovered()
+        ];
+      if (hint) this.selectHint(hint);
+      else this.onSearch();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (!this.showHintsContainer()) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        this.updateHint();
+      }
+      return;
+    }
+    event.preventDefault();
+    const delta = event.key === 'ArrowDown' ? 1 : -1;
+    const next = Math.max(
+      0,
+      Math.min(this.hints().length - 1, this.hintHovered() + delta),
+    );
+    this.hintHovered.set(next);
+    this.scrollToOption('-hint-', next);
+  }
 
-    if (this.hints().length > 0) {
-      document
-        .querySelector(
-          '.hints .hint:nth-of-type(' + (this.hintHovered() + 1) + ')',
-        )
-        ?.scrollIntoView({ behavior: 'instant', block: 'nearest' });
-    }
+  onSearchKeyUp(event: KeyboardEvent): void {
+    if (
+      !event.isComposing &&
+      ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
+    )
+      this.updateHint();
   }
-  // Prepare string on filter change
-  onSearchKeyDown(event: KeyboardEvent) {
-    this.onHintNavigate(event);
+
+  onInput(event: Event): void {
+    if (!(event as InputEvent).isComposing)
+      this.setQueryString(this.input.nativeElement.value);
   }
-  onSearchKeyUp(event: KeyboardEvent) {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      return;
-    }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      return;
-    }
-    if (event.key === 'Tab') {
-      if (event.shiftKey || !this.showHintsContainer()) return;
-      this.setHint(this.hints()[this.hintHovered()]);
-      event.preventDefault();
-      return;
-    }
-    if (event.key === 'Enter') {
-      if (this.hints().length === 0) {
-        this.onSearch();
-      }
-      if (this.hintHovered() >= 0) {
-        this.setHint(this.hints()[this.hintHovered()]);
-      }
-      this.clearHints();
-      event.preventDefault();
-      return;
-    }
-    if (event.key === 'Escape') {
-      this.clearHints();
-      event.preventDefault();
-      return;
-    }
-    this.prevSelectionStart.set(
-      (<HTMLTextAreaElement>event.target).selectionStart,
-    );
-    this.updateHint();
-  }
-  onInputClick(event: MouseEvent) {
-    this.prevSelectionStart.set(
-      (<HTMLTextAreaElement>event.target).selectionStart,
-    );
-    this.updateHint();
-  }
-  updateHint() {
-    if (!this.inputFocus()) return;
-    this.hintRequest?.unsubscribe();
-    this.hintRequest = this.queryBuilderService
-      .getHints(this.queryString(), this.prevSelectionStart())
-      .pipe(takeUntilDestroyed(this.destroyRef))
+
+  updateHint(selectFirst = true): void {
+    if (!this.inputFocus() || this.disabled) return;
+    this.clearHints();
+    this.hintRequest = defer(() =>
+      this.queryBuilderService.getHints(
+        this.queryString(),
+        this.input.nativeElement.selectionStart,
+      ),
+    )
+      .pipe(
+        catchError(() => of([] as SearchHint[])),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((result) => {
-        this.hintHovered.set(0);
-        this.hints.set(result);
-        this.loadedHints.set(result);
-        this.hintTextString.set('');
-        this.showTextInput.set(false);
-        this.multipleSelectHint.set(false);
-
-        if (
-          this.prevContext &&
-          this.prevContext.ruleIndex === OQLParser.RULE_value
-        ) {
-          this.showTextInput.set(
-            this.queryBuilderService.getParamType(
-              this.prevContext.parentCtx.start.text,
-            ) === SearchParamType.TEXT ||
-              this.queryBuilderService.getParamType(
-                this.prevContext.parentCtx.start.text,
-              ) === SearchParamType.DATE,
-          );
-
-          this.multipleSelectHint.set(
-            this.queryBuilderService.getParamType(
-              this.prevContext.parentCtx.start.text,
-            ) === SearchParamType.LIST,
-          );
-        }
-
-        if (
-          this.prevContext &&
-          this.prevContext.ruleIndex === OQLParser.RULE_value
-        ) {
-          result.forEach((hint) => {
-            for (const value of this.prevContext.children) {
-              if (value.getText() === `"${hint.data}"`) {
-                hint.selected = true;
-                return;
-              }
-            }
-          });
-        }
-        if (this.prevContext && this.showTextInput) {
-          this.hintTextString.set(this.prevContext.getText().slice(1, -1));
-        }
-        this.hints.set(result);
-        this.loadedHints.set(result);
+        // Enter on a complete typed query must not silently replace its final value.
+        this.hintHovered.set(
+          result?.length && (selectFirst || this.errors()) ? 0 : -1,
+        );
+        this.hints.set(result || []);
       });
   }
-  selectHint(hint: SearchHint) {
+
+  onInputBlur(): void {
+    this.inputFocus.set(false);
     this.clearHints();
-    this.setHint(hint);
   }
-  onCheckboxClick(event: MouseEvent) {
-    event.stopImmediatePropagation();
-  }
-  setHintValue() {
-    const hint = {
-      label: '',
-      data: this.loadedHints()
-        .filter((value) => value.selected)
-        .map((value) => `"${value.data}"`)
-        .join(', '),
-      type: SearchHintType.RAW,
-      start: 0,
-      stop: 0,
-    };
 
-    if (
-      this.prevContext &&
-      this.prevContext.ruleIndex === OQLParser.RULE_value
-    ) {
-      hint.start = this.prevContext.start.start;
-      hint.stop = this.prevContext.stop.stop + 1;
-    }
-
-    if (this.showTextInput) {
-      hint.data = this.prevContext.getText();
-    }
-
-    this.setHint(hint);
-  }
-  clearHints() {
+  private clearHints(): void {
     this.hintRequest?.unsubscribe();
     this.hintHovered.set(-1);
     this.hints.set([]);
   }
-  setHint(hint: SearchHint) {
-    this.hintDropdown?.closeDropdown();
-    if (!hint) {
-      return;
-    }
-    const hintResult = this.queryBuilderService.setHint(
+
+  selectHint(hint: SearchHint): void {
+    this.clearHints();
+    if (!hint || this.disabled) return;
+    const input = this.input.nativeElement;
+    const result = this.queryBuilderService.setHint(
       this.queryString(),
       hint,
-      (<HTMLTextAreaElement>this.searchInput.first.nativeElement)
-        .selectionStart,
+      input.selectionStart,
     );
-    if (hintResult) {
-      this.queryString.set(hintResult.query.trimStart());
-      this.cd.detectChanges();
-
-      (<HTMLTextAreaElement>this.searchInput.first.nativeElement).value =
-        hintResult.query.trimStart();
-      (<HTMLTextAreaElement>(
-        this.searchInput.first.nativeElement
-      )).setSelectionRange(hintResult.position - 1, hintResult.position - 1);
-      this.prevSelectionStart.set(hintResult.position - 1);
-    }
-    this.updateHint();
-    if (this.errors() === 0) {
-      this.queryChange.next(this.queryString());
-    }
+    if (!result) return;
+    const query = result.query.trimStart();
+    this.queryString.set(query);
+    input.value = query;
+    const position = Math.max(0, result.position - 1);
+    input.setSelectionRange(position, position);
+    if (!this.errors()) this.queryChange.next(query);
   }
-  onSearch() {
+
+  onSearch(): void {
+    if (this.disabled) return;
     this.clearHints();
     this.queryChange.next(this.queryString());
   }
 
-  onClear(event: MouseEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
+  onClear(event?: MouseEvent): void {
+    event?.preventDefault();
+    event?.stopPropagation();
+    if (this.disabled || !this.queryString() || (event && event.button !== 0))
+      return;
     this.queryString.set('');
     this.clearHints();
+    this.input.nativeElement.focus({ preventScroll: true });
     this.queryChange.next('');
   }
-  setQueryString(queryString: string) {
+
+  setQueryString(queryString: string): void {
+    this.clearHints();
+    if (queryString === this.queryString()) return;
     this.queryString.set(queryString ?? '');
-    if (this.emitOnChange && this.errors() === 0) {
+    if (queryString) this.updateHint(false);
+    if (this.emitOnChange && !this.errors())
       this.queryChange.next(this.queryString());
-    }
   }
 }

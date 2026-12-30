@@ -135,5 +135,11 @@
   "scope-self": "core.scope-self",
   "scope-external": "core.scope-external",
   "change-avatar": "core.change-avatar",
-  "avatar-invalid": "core.avatar-invalid"
+  "avatar-invalid": "core.avatar-invalid",
+  "query-prompt": "core.query-prompt",
+  "query-clear": "core.query-clear",
+  "query-run": "core.query-run",
+  "query-choose": "core.query-choose",
+  "query-hints": "core.query-hints",
+  "query-loading": "core.query-loading"
 }

@@ -23,18 +23,6 @@
     overflow: auto;
     overflow-wrap: anywhere;
   }
-
-  renwu-query-builder {
-    display: block;
-    min-width: 0;
-    padding-left: 10px;
-    border: 1px solid var(--gray-300);
-    border-radius: 9px;
-    font-size: 14px;
-    &:focus-within {
-      border-color: var(--accent-color);
-    }
-  }
 }
 
 .timeline-layout {

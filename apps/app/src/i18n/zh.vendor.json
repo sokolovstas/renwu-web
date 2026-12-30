@@ -198,7 +198,13 @@
     "scope-self": "仅自己的任务",
     "scope-external": "所有外部项目任务",
     "change-avatar": "更换头像",
-    "avatar-invalid": "无法处理图片，请选择其他文件。"
+    "avatar-invalid": "无法处理图片，请选择其他文件。",
+    "query-prompt": "筛选任务 (OQL)",
+    "query-clear": "清除筛选",
+    "query-run": "应用筛选",
+    "query-choose": "已保存的筛选和历史记录",
+    "query-hints": "筛选建议",
+    "query-loading": "正在加载筛选…"
   },
   "renwu": {
     "dashboard": "renwu.dashboard",

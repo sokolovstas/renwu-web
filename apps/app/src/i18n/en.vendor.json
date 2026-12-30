@@ -198,7 +198,13 @@
     "scope-self": "Own tasks only",
     "scope-external": "All external project tasks",
     "change-avatar": "Change avatar",
-    "avatar-invalid": "Unable to process this image. Choose a different file."
+    "avatar-invalid": "Unable to process this image. Choose a different file.",
+    "query-prompt": "Filter tasks (OQL)",
+    "query-clear": "Clear filter",
+    "query-run": "Apply filter",
+    "query-choose": "Saved filters and history",
+    "query-hints": "Filter suggestions",
+    "query-loading": "Loading filters…"
   },
   "renwu": {
     "dashboard": "Dashboard",

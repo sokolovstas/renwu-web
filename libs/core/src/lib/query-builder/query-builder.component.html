@@ -1,102 +1,99 @@
 <div
   #searchRow
   class="wrapper-textinput"
-  [class.wrapper-textinput-with-hints]="showHintsContainer()"
   [class.error]="errors() > 0 && queryString()"
+  [class.disabled]="disabled"
 >
-  <div class="wrapper-textinput-input">
-    <div class="text-builder">
-      <input
-        type="text"
-        class="search-input"
-        #searchInput
-        [disabled]="disabled"
-        (focus)="inputFocus.set(true)"
-        (blur)="onInputBlur()"
-        [ngModel]="queryString()"
-        (ngModelChange)="setQueryString($event)"
-        (click)="onInputClick($event)"
-        (keydown)="onSearchKeyDown($event)"
-        (keyup)="onSearchKeyUp($event)"
-      />
-    </div>
-    @if (queryString()) {
-      <rw-icon
-        class="icon icon-clear"
-        icon="close"
-        cursor="pointer"
-        (mousedown)="onClear($event)"
-      />
-    }
-    <rw-icon
-      class="icon"
-      icon="search"
-      cursor="pointer"
-      (click)="onSearch()"
+  <input
+    class="search-input"
+    type="text"
+    #searchInput
+    role="combobox"
+    aria-autocomplete="list"
+    autocomplete="off"
+    spellcheck="false"
+    [attr.aria-label]="'core.query-prompt' | transloco"
+    [placeholder]="'core.query-prompt' | transloco"
+    [attr.aria-expanded]="showHintsContainer()"
+    [attr.aria-controls]="showHintsContainer() ? id + '-hints' : null"
+    [attr.aria-activedescendant]="
+      showHintsContainer() && hintHovered() >= 0
+        ? id + '-hint-' + hintHovered()
+        : null
+    "
+    [attr.aria-invalid]="errors() > 0 && !!queryString()"
+    [disabled]="disabled"
+    (focus)="inputFocus.set(true)"
+    (blur)="onInputBlur()"
+    [value]="queryString()"
+    (input)="onInput($event)"
+    (compositionend)="setQueryString(searchInput.value)"
+    (click)="updateHint()"
+    (keydown)="onSearchKeyDown($event)"
+    (keyup)="onSearchKeyUp($event)"
+  />
+  @if (queryString()) {
+    <rw-button
+      class="icon-clear"
+      typeButton="quiet"
+      padding="5px"
+      iconClass="close"
+      [timeout]="0"
+      [disabled]="disabled"
+      [attr.aria-label]="'core.query-clear' | transloco"
+      [attr.title]="'core.query-clear' | transloco"
+      (mousedown)="onClear($event)"
+      (clicked)="onClear()"
     />
-    <div
-      #queriesToggle
-      class="icon icon-arrow"
-      [class.disabled]="disabled"
-      (mousedown)="$event.stopPropagation()"
-    >
-      <rw-icon icon="keyboard_arrow_down" cursor="pointer" />
-    </div>
-  </div>
-  @if (showHintsContainer()) {
-    <div class="hints-container">
-      <div class="hints">
-        @for (hint of hints(); track i; let i = $index) {
-          <div class="hint" (mousedown)="$event.preventDefault(); selectHint(hint)">
-            <div
-              class="hint-text"
-              (mouseover)="hintHovered.set(i)"
-              [class.hovered]="hintHovered() === i"
-            >
-              {{ hint.label }}
-            </div>
-          </div>
-        }
-      </div>
-    </div>
   }
-</div>
-
-<rw-dropdown #hintDropdown class="hints-popup" [displayBackground]="true">
-  <ng-template #dropdownContent>
-    @let multiHint = multipleSelectHint();
-    <div class="hints">
+  <rw-button
+    typeButton="quiet"
+    padding="5px"
+    iconClass="search"
+    [timeout]="0"
+    [disabled]="disabled"
+    [attr.aria-label]="'core.query-run' | transloco"
+    [attr.title]="'core.query-run' | transloco"
+    (clicked)="onSearch()"
+  />
+  <rw-button
+    #queriesToggle
+    class="icon-arrow"
+    typeButton="quiet"
+    padding="5px"
+    iconClass="keyboard_arrow_down"
+    [timeout]="0"
+    [disabled]="disabled"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="listOpen()"
+    [attr.aria-controls]="listOpen() ? id + '-stored' : null"
+    [attr.aria-label]="'core.query-choose' | transloco"
+    [attr.title]="'core.query-choose' | transloco"
+    (clicked)="queriesDropdown.show()"
+  />
+  @if (showHintsContainer()) {
+    <div
+      class="hints-container"
+      [id]="id + '-hints'"
+      role="listbox"
+      [attr.aria-label]="'core.query-hints' | transloco"
+    >
       @for (hint of hints(); track i; let i = $index) {
-        <div class="hint" (mousedown)="selectHint(hint)">
-          @if (multiHint) {
-            <rw-checkbox
-              class="hint-option"
-              [ngModel]="hint.selected"
-              (ngModelChange)="selectHint($event)"
-              (mousedown)="onCheckboxClick($event)"
-              (mouseover)="hintHovered = undefined"
-            />
-          }
-          <div
-            class="hint-text"
-            (mouseover)="hintHovered.set(i)"
-            [class.hovered]="hintHovered() === i"
-          >
-            {{ hint.label }}
-          </div>
+        <div
+          class="hint"
+          role="option"
+          [id]="id + '-hint-' + i"
+          [attr.aria-selected]="hintHovered() === i"
+          (mousedown)="$event.preventDefault(); selectHint(hint)"
+          (pointermove)="hintHovered.set(i)"
+          [class.hovered]="hintHovered() === i"
+        >
+          {{ hint.label }}
         </div>
       }
     </div>
-    @if (multiHint) {
-      <rw-button
-        class="ok-button"
-        (mouseover)="hintHovered = undefined"
-        (clicked)="setHintValue()"
-        >Ok</rw-button
-      >
-    }
-  </ng-template>
-</rw-dropdown>
+  }
+</div>
 
 <rw-dropdown
   #queriesDropdown
@@ -104,29 +101,47 @@
   [displayBackground]="true"
   [useBindWidth]="true"
   [bindElement]="searchRow"
-  [activeElement]="queriesToggle"
-  [closeByClickElement]="true"
+  [closeByClickElement]="false"
   (displayed)="onQueriesDisplayed()"
+  (closed)="onQueriesClosed()"
 >
   <ng-template #dropdownContent>
-    <div class="rw-select-options" rwPreventParentScroll>
+    <div
+      class="rw-select-options"
+      rwPreventParentScroll
+      role="listbox"
+      tabindex="-1"
+      [id]="id + '-stored'"
+      [attr.aria-label]="'core.query-choose' | transloco"
+      [attr.aria-busy]="queryListLoading()"
+      [attr.aria-activedescendant]="
+        queryListHovered() >= 0 ? id + '-stored-' + queryListHovered() : null
+      "
+      (keydown)="onListKey($event)"
+    >
       @if (queryListLoading()) {
-        <div class="rw-select-option loading">…</div>
+        <div class="rw-select-option loading" role="status">
+          {{ 'core.query-loading' | transloco }}
+        </div>
       } @else if (queryListItems().length === 0) {
-        <div class="rw-select-option section-header">
+        <div class="rw-select-option section-header" role="presentation">
           {{ 'core.query-builder-empty' | transloco }}
         </div>
       } @else {
         @for (item of queryListItems(); track item.id; let i = $index) {
           @if (item.kind === 'separator') {
-            <div class="rw-select-option section-header">
+            <div class="rw-select-option section-header" role="presentation">
               {{ item.label | transloco }}
             </div>
           } @else {
             <div
               class="rw-select-option"
+              role="option"
+              [id]="id + '-stored-' + i"
+              [attr.title]="item.query"
+              [attr.aria-selected]="queryListHovered() === i"
               [class.cursor]="queryListHovered() === i"
-              (mouseover)="queryListHovered.set(i)"
+              (pointermove)="queryListHovered.set(i)"
               (click)="selectStoredQuery(item, $event)"
             >
               @if (item.kind === 'saved' && item.title) {

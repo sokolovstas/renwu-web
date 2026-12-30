@@ -89,12 +89,6 @@ header {
 .renwu-boards-board__query-builder {
   flex: 1 1 320px;
   min-width: 0;
-  border: 1px solid var(--gray-300);
-  padding: 0 8px;
-  border-radius: 8px;
-}
-.renwu-boards-board__query-builder:focus-within {
-  border-color: var(--accent-color);
 }
 .display {
   gap: 14px;
