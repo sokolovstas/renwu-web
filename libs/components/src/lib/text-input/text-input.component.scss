@@ -78,7 +78,8 @@
   }
 
   /* scale shrinks glyphs; widen layout so more of the prompt fits after transform */
-  &-prompt-active {
+  &-prompt-active,
+  :host.rw-field-plain &-prompt {
     --rw-text-input-prompt-scale: 0.8;
     transform: scale(var(--rw-text-input-prompt-scale)) translateY(-12px);
     width: calc(100% / var(--rw-text-input-prompt-scale));

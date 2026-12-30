@@ -5,6 +5,38 @@ $selected-item-padding: $rw-control-default-padding * 2;
 rw-select {
   @include field;
   position: relative;
+  &:not(.disabled) {
+    cursor: pointer;
+  }
+  &.rw-field-plain > .rw-select-value-holder {
+    .rw-select-prompt {
+      transform: scale(0.8) translateY(-12px);
+      width: 125%;
+    }
+    .rw-select-labels.empty::before {
+      content: '—';
+      color: var(--gray-500);
+    }
+    .rw-select-arrow {
+      color: var(--gray-500);
+    }
+    .rw-select-labels.vertical {
+      align-items: flex-start;
+    }
+    .rw-select-label {
+      max-width: 100%;
+    }
+    .rw-select-text {
+      display: block;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+  }
+  &.rw-field-plain:is(:hover, .rw-select-active, :focus-visible)
+    > .rw-select-value-holder
+    .rw-select-arrow {
+    color: var(--nav-active);
+  }
 }
 
 /* Reserve top space only when the floating prompt label is shown */
@@ -69,6 +101,7 @@ rw-select:hover {
   text-overflow: ellipsis;
 }
 .rw-select-prompt-active {
+  width: 125%;
   transform: scale(0.8) translateY(-12px);
 }
 

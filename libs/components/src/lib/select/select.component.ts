@@ -222,6 +222,13 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   @ContentChild('firstItemTemplate', { static: true })
   firstItemTemplate: TemplateRef<unknown>;
 
+  @HostListener('click', ['$event'])
+  onHostClick(event: MouseEvent): void {
+    // The empty padding around the label is also part of the control.
+    if (event.target === this.el.nativeElement && !event.defaultPrevented)
+      this.switchPopup();
+  }
+
   @HostListener('keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (this.disabled || event.defaultPrevented || event.isComposing) return;
@@ -398,7 +405,8 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     // The input is focusable once the dropdown host's display binding is applied.
     afterNextRender(
       () => {
-        if (this.opened) this.input?.nativeElement.focus({ preventScroll: true });
+        if (this.opened)
+          this.input?.nativeElement.focus({ preventScroll: true });
       },
       { injector: this.injector },
     );

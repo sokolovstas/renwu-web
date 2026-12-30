@@ -26,6 +26,17 @@ describe('RwSelectComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('opens from the field padding without toggling twice on a child click', () => {
+    const toggle = jest
+      .spyOn(component, 'switchPopup')
+      .mockImplementation(() => undefined);
+    fixture.detectChanges();
+    fixture.nativeElement.click();
+    expect(toggle).toHaveBeenCalledTimes(1);
+    fixture.nativeElement.querySelector('.rw-select-value').click();
+    expect(toggle).toHaveBeenCalledTimes(2);
+  });
+
   it('opens on native Space and does not scroll the page', () => {
     const open = jest
       .spyOn(component, 'switchPopup')
