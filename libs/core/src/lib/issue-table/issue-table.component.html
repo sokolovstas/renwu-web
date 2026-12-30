@@ -9,7 +9,7 @@
       <rw-select
         modelName="IssueGroup"
         [attr.title]="'core.table-group' | transloco"
-        [attr.aria-label]="'core.table-group' | transloco"
+        [ariaLabel]="'core.table-group' | transloco"
         [ngModel]="listOptions.group.field"
         (ngModelChange)="groupBy($event)"
       />
@@ -28,6 +28,7 @@
 }
 <div
   class="renwu-issue-table__wrapper"
+  [class.groupable]="groupable"
   rwSortTable="issues"
   [autohideColumns]="true"
 >
@@ -44,6 +45,9 @@
     />
     <renwu-issue-table-header-column
       rwSortTableColumnHead="priority"
+      class="group-heading"
+      [groupable]="groupable"
+      (groupChange)="groupBy($event)"
       [sortable]="sortable"
       [listOptions]="listOptions"
       (listOptionsChange)="updateListOptions($event)"
@@ -52,6 +56,9 @@
     />
     <renwu-issue-table-header-column
       rwSortTableColumnHead="type"
+      class="group-heading"
+      [groupable]="groupable"
+      (groupChange)="groupBy($event)"
       [sortable]="sortable"
       [listOptions]="listOptions"
       (listOptionsChange)="updateListOptions($event)"
@@ -60,6 +67,9 @@
     />
     <renwu-issue-table-header-column
       rwSortTableColumnHead="resolution"
+      class="group-heading"
+      [groupable]="groupable"
+      (groupChange)="groupBy($event)"
       [sortable]="sortable"
       [listOptions]="listOptions"
       (listOptionsChange)="updateListOptions($event)"
@@ -73,8 +83,10 @@
       {{ 'core.completion' | transloco }}
     </div>
     <renwu-issue-table-header-column
-      class="status-heading"
       rwSortTableColumnHead="status"
+      class="status-heading group-heading"
+      [groupable]="groupable"
+      (groupChange)="groupBy($event)"
       [sortable]="sortable"
       [listOptions]="listOptions"
       (listOptionsChange)="updateListOptions($event)"
@@ -129,17 +141,17 @@
           </div>
           <span>{{ issue.title }}</span>
         </div>
-        <div rwSortTableColumn="priority">
+        <div rwSortTableColumn="priority" class="group-cell">
           @if (issue.priority) {
             <renwu-issue-priority [value]="issue.priority" />
           }
         </div>
-        <div rwSortTableColumn="type">
+        <div rwSortTableColumn="type" class="group-cell">
           @if (issue.type) {
             <renwu-issue-type [value]="issue.type" />
           }
         </div>
-        <div rwSortTableColumn="resolution">
+        <div rwSortTableColumn="resolution" class="group-cell">
           {{ issue.resolution?.label }}
         </div>
         <div rwSortTableColumn="estimated_time">
@@ -150,7 +162,7 @@
             {{ issue.completion }}%
           }
         </div>
-        <div rwSortTableColumn="status" class="status-cell">
+        <div rwSortTableColumn="status" class="status-cell group-cell">
           @if (issue.status) {
             <renwu-issue-status [value]="issue.status" [fontSizePx]="12" />
           }

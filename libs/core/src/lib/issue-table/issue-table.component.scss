@@ -171,3 +171,31 @@ rw-select {
     justify-content: center;
   }
 }
+
+@media (width >= 852px) {
+  @container issue-list (width > 600px) {
+    .group-label,
+    .toolbar rw-select {
+      display: none;
+    }
+    .groupable {
+      --issue-group-switch: flex;
+      .renwu-issue-table__header {
+        padding-block: 1px;
+        .rw-sorttablecolumnhead:not(.group-heading) {
+          padding-bottom: 22px;
+        }
+      }
+      // The auto-hide order normally drops Resolution before the other group fields.
+      // Keep all four controls and the matching cells while the picker is hidden.
+      .group-heading {
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .group-cell {
+        display: block !important;
+      }
+    }
+  }
+}

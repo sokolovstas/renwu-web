@@ -41,3 +41,16 @@
 } @else if (!filterable) {
   <span class="label" [attr.title]="label">{{ label }}</span>
 }
+@if (groupable) {
+  @let groupLabel = ('core.table-group' | transloco) + ' · ' + label;
+  <rw-button
+    typeButton="icon"
+    class="group-switch"
+    [timeout]="0"
+    [attr.aria-label]="groupLabel"
+    [attr.aria-pressed]="listOptions.group?.field === key"
+    [rwTooltip]="groupLabel"
+    [tooltipTimeout]="300"
+    (clicked)="groupChange.emit(key)"
+  />
+}

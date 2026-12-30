@@ -7,7 +7,11 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { RwButtonComponent, RwTextInputComponent } from '@renwu/components';
+import {
+  RwButtonComponent,
+  RwTextInputComponent,
+  RwTooltipDirective,
+} from '@renwu/components';
 import { ListOptions, SortFields } from '../../search/sort.model';
 
 @Component({
@@ -16,6 +20,7 @@ import { ListOptions, SortFields } from '../../search/sort.model';
   imports: [
     RwButtonComponent,
     RwTextInputComponent,
+    RwTooltipDirective,
     FormsModule,
     TranslocoPipe,
   ],
@@ -27,6 +32,8 @@ export class HeaderColumnComponent {
   @Input() key: SortFields;
   @Input() label: string;
   @Input() sortable: boolean;
+  @Input() groupable = false;
+  @Output() groupChange = new EventEmitter<SortFields>();
   @Input() filterable: boolean;
   @Output() listOptionsChange = new EventEmitter<ListOptions>();
   @Input() listOptions: ListOptions = new ListOptions();

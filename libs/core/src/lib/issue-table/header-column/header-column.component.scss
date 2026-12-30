@@ -22,3 +22,46 @@ rw-button {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.group-switch {
+  display: var(--issue-group-switch, none);
+  align-items: center;
+  width: 100%;
+  height: 20px;
+  padding: 0 5px;
+  cursor: pointer;
+  border-radius: 5px;
+  &::after {
+    content: '';
+    width: 100%;
+    height: 4px;
+    border-radius: 3px;
+    background: linear-gradient(
+      to right,
+      #39cbee 0 30%,
+      #7561c3 30% 50%,
+      #99d130 50% 85%,
+      #e2b70b 85% 100%
+    );
+    opacity: 0.52;
+    filter: saturate(0.45);
+    transition:
+      opacity 100ms,
+      filter 100ms;
+  }
+  &:is(:hover, :focus-visible, [aria-pressed='true'])::after {
+    filter: none;
+    opacity: 1;
+  }
+  &[aria-pressed='true']::after {
+    height: 6px;
+  }
+  @media (forced-colors: active) {
+    &::after {
+      background: ButtonText;
+    }
+    &[aria-pressed='true']::after {
+      background: Highlight;
+    }
+  }
+}
