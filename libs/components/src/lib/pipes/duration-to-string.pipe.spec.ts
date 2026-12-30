@@ -18,4 +18,11 @@ describe('RwDurationToStringPipe', () => {
     const pipe = new RwDurationToStringPipe();
     expect(pipe.transform(0, 'normalize')).toBe('-');
   });
+
+  it('formats nonzero durations with the installed duration library', () => {
+    const pipe = new RwDurationToStringPipe();
+    expect(pipe.transform(3661, 'hh:mm:ss')).toBe('01:01:01');
+    expect(pipe.transform(5400, 'normalize')).toBe('1 hour 30 minutes');
+    expect(pipe.transform(7200, ['hours'])).toBe('2 hours');
+  });
 });

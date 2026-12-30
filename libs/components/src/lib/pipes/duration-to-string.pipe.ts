@@ -1,6 +1,6 @@
 import { Pipe, PipeTransform } from '@angular/core';
 import { Duration, formatDuration } from 'date-fns';
-import durationFns from 'duration-fns';
+import { normalize, toUnit } from 'duration-fns';
 import { RwDatePipe } from './date.pipe';
 
 export const WORKDAY_HOURS = 8;
@@ -51,35 +51,31 @@ export class RwDurationToStringPipe implements PipeTransform {
     if (!value) {
       return '-';
     }
-    let duration: Duration = {};
     const numberValue = Number.parseInt(value.toString(), 10);
     if (isNaN(numberValue)) {
       return '-';
-    } else {
-      duration = {
-        seconds: numberValue,
-      };
     }
+    const duration: Duration = { seconds: numberValue };
 
     switch (format) {
       case 'workdays':
         return formatWorkdays(numberValue, hoursInDay);
       case 'hh:mm:ss':
-        return toHHMMSS(durationFns.toSeconds(duration));
+        return toHHMMSS(numberValue);
       case 'hh:mm':
-        return toHHMMSS(durationFns.toSeconds(duration), false);
+        return toHHMMSS(numberValue, false);
       case 'normalize':
-        return formatDuration(durationFns.normalize(duration));
+        return formatDuration(normalize(duration));
       default:
         if (format.length === 1) {
           return formatDuration(
-            { [format[0]]: durationFns.toUnit(duration, format[0]) },
+            { [format[0]]: toUnit(duration, format[0]) },
             {
               format: format,
             },
           );
         } else {
-          return formatDuration(durationFns.normalize(duration), {
+          return formatDuration(normalize(duration), {
             format: format,
           });
         }

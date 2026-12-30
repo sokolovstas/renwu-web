@@ -6,11 +6,6 @@ import { RwShortcutService } from '../shortcut/shortcut.service';
 import { ShortcutServiceStub } from '../../test/shortcut-service-stub';
 import { RwTimePickerComponent } from './time-picker.component';
 
-jest.mock('duration-fns', () => ({
-  __esModule: true,
-  default: jest.requireActual('duration-fns'),
-}));
-
 describe('RwTimePickerComponent', () => {
   let component: RwTimePickerComponent;
   let fixture: ComponentFixture<RwTimePickerComponent>;
