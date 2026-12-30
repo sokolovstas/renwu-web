@@ -3,7 +3,9 @@ import { inject, TestBed } from '@angular/core/testing';
 
 import { provideLocationMocks } from '@angular/common/testing';
 import { provideRouter } from '@angular/router';
-import { firstValueFrom, of, Subject } from 'rxjs';
+import { EMPTY, firstValueFrom, of, Subject, throwError } from 'rxjs';
+import { RwAlertService, RwToastService } from '@renwu/components';
+import { Status } from '../settings/dictionary.model';
 import { RwContainerService } from '../container/container.service';
 import { RwDataService } from '../data/data.service';
 import { RwSettingsService } from '../settings/settings.service';
@@ -77,6 +79,7 @@ describe('RwIssueService', () => {
               of({ id: '1', key: 'LAST-1', container: settingsService.user.last_used_container }),
             ),
             getIssue,
+            changeStatusIssue: jest.fn().mockReturnValue(of({ result: 'OK' })),
             getIssueTransitions: jest.fn().mockReturnValue(of([])),
             saveIssue: jest.fn().mockReturnValue(of({})),
           },
@@ -157,6 +160,76 @@ describe('RwIssueService', () => {
       });
     },
   ));
+
+  describe('status changes', () => {
+    const from = { id: 'from', label: 'Open' } as Status;
+    const to = { id: 'to', label: 'Done', completed: true } as Status;
+    let service: RwIssueService;
+    let api: RwDataService;
+    let toast: RwToastService;
+    beforeEach(() => {
+      service = TestBed.inject(RwIssueService);
+      api = TestBed.inject(RwDataService);
+      toast = TestBed.inject(RwToastService);
+      jest.spyOn(toast, 'success').mockImplementation(jest.fn());
+      jest.spyOn(toast, 'error').mockImplementation(jest.fn());
+      service.patchIssue({ id: '1', key: 'P-1', status: from });
+      service.setPrevState();
+      getIssue.mockReturnValue(of({ id: '1', status: from }));
+    });
+    it('sends just the chosen target to the transition endpoint', () => {
+      service.changeIssueStatus(from, to);
+      expect(api.changeStatusIssue).toHaveBeenCalledWith('1', to);
+      expect(api.saveIssue).not.toHaveBeenCalled();
+      expect(service.prevValue.value.status).toEqual(to);
+      expect(toast.success).toHaveBeenCalledTimes(1);
+    });
+    it('rolls the field back on empty responses and errors, then allows another attempt', () => {
+      const change = jest.mocked(api.changeStatusIssue);
+      change
+        .mockReturnValueOnce(EMPTY)
+        .mockReturnValueOnce(throwError(() => new Error('failed')));
+      for (let i = 0; i < 2; i++) {
+        service.changeIssueStatus(from, to);
+        expect(service.issueForm.controls.status.value).toEqual(from);
+        expect(service.prevValue.value.status).toEqual(from);
+        expect(toast.success).not.toHaveBeenCalled();
+      }
+      service.changeIssueStatus(from, to);
+      expect(service.prevValue.value.status).toEqual(to);
+      expect(change).toHaveBeenCalledTimes(3);
+    });
+    it('does not transition if validation is unavailable or a checklist is incomplete', () => {
+      const alert = jest
+        .spyOn(TestBed.inject(RwAlertService), 'alert')
+        .mockReturnValue(of({ label: 'OK' }));
+      getIssue.mockReturnValueOnce(EMPTY).mockReturnValueOnce(
+        of({
+          id: '1',
+          status: from,
+          todos: [{ is_done: false }],
+        }),
+      );
+      service.changeIssueStatus(from, to);
+      service.changeIssueStatus(from, to);
+      expect(service.issueForm.controls.status.value).toEqual(from);
+      expect(alert).toHaveBeenCalledTimes(1);
+      expect(api.changeStatusIssue).not.toHaveBeenCalled();
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+    it('ignores a late response after another issue is opened', () => {
+      const late = new Subject<{ result: 'OK' }>();
+      jest.mocked(api.changeStatusIssue).mockReturnValueOnce(late);
+      service.changeIssueStatus(from, to);
+      service.patchIssue({ id: '2', key: 'P-2', status: from });
+      service.setPrevState();
+      late.next({ result: 'OK' });
+      late.complete();
+      expect(service.issueForm.controls.status.value).toEqual(from);
+      expect(service.prevValue.value.id).toBe('2');
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+  });
 
   it('reloads the issue from the API on websocket update', inject(
     [RwIssueService],

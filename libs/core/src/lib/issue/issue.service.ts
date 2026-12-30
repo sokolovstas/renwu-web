@@ -17,6 +17,7 @@ import {
 import {
   catchError,
   debounceTime,
+  defaultIfEmpty,
   distinctUntilChanged,
   filter,
   map,
@@ -511,20 +512,17 @@ export class RwIssueService implements OnDestroy {
       diff.links = this.normalizeIssueLinksForSave(diff.links) as IssueLinks;
     }
 
-    // Skip status on save
-    if (issuePrev.status.id !== issue.status.id) {
-      delete diff.status;
+    if (issue.status?.id && issuePrev.status?.id !== issue.status.id) {
       return this.transitIssue(issuePrev.status, issue.status);
     }
 
     if (this.diffNotEmpty(diff)) {
       return this.dataService.saveIssue(String(issue.id), diff).pipe(
-        // transit issue
         catchError(() => {
           this.toastService.error(
             this.transloco.translate('core.failed-to-save-issue'),
           );
-          return of(issuePrev);
+          return EMPTY;
         }),
         map(() => {
           this.toastService.success(
@@ -663,117 +661,51 @@ export class RwIssueService implements OnDestroy {
     return this.setWatchingSelf(!this.isCurrentUserWatching());
   }
 
-  // toggleTimeLogger(issue: Issue, newStatus?: Status): Observable<boolean> {
-  //   return of(true);
-  //   const timelog: TimelogComponent = this.modalService.add(
-  //     TimelogComponent,
-  //     { issue: issue, newStatus: newStatus },
-  //   );
-  //   timelog.completed.subscribe((changed) => {
-  //     if (changed) {
-  //       this.onSave();
-  //       if (newStatus) {
-  //         this.onPostTimeHandler(issue, newStatus);
-  //       } else {
-  //         this.loadIssue(issue);
-  //       }
-  //       this.modalService.close();
-  //       observer.next(true);
-  //     }
-  //   });
-  // }
-  // onPostTimeHandler(issue: Issue, newStatus: Status) {
-  //   this.dataService
-  //     .changeStatusIssue(issue.id, newStatus)
-  //     .subscribe((data) => {
-  //       this.loadIssue(issue);
-  //       // this.onSave();
-  //     });
-  // }
   changeIssueStatus(from: Status, to: Status) {
     this.patchIssue({ status: to }, { emitEvent: true });
   }
   transitIssue(from: Status, to: Status) {
-    const issueInput = this.issueForm.getRawValue();
-    return this.dataService.getIssue(issueInput.key || issueInput.id).pipe(
+    const { id, key } = this.issueForm.getRawValue();
+    const current = () => {
+      const form = this.issueForm.getRawValue();
+      return form.id === id && form.status?.id === to.id;
+    };
+    return this.dataService.getIssue(key || id).pipe(
       switchMap((issue) => {
-        if (to.completed && !issue.status.completed && issue.todos) {
-          for (let i = 0; i < issue.todos.length; ++i) {
-            if (!issue.todos[i].is_done) {
-              return this.alertService
-                .alert(
-                  this.transloco.translate(
-                    'core.you-can-not-completed-this-issue',
-                  ),
-                  this.transloco.translate('core.make-all-todo'),
-                )
-                .pipe(map((): null => null));
-            }
-          }
+        if (!current() || !issue?.id || issue.id !== id) return EMPTY;
+        if (
+          to.completed &&
+          !issue.status?.completed &&
+          issue.todos?.some((todo) => !todo.is_done)
+        ) {
+          return this.alertService
+            .alert(
+              this.transloco.translate('core.you-can-not-completed-this-issue'),
+              this.transloco.translate('core.make-all-todo'),
+            )
+            .pipe(map(() => false));
         }
-        if (to.log_time && !issue.have_childs) {
-          return of(issue);
-          // this.toggleTimeLogger(issue, to).subscribe(() => {
-          //   issueInput.status = to;
-          //   if (this.originalIssue) {
-          //     this.originalIssue.status = to;
-          //   }
-          //   observer.next(true);
-          // });
-        }
-        return of(issue);
-        // else if (
-        //   !issue.have_childs &&
-        //   ((issue.status.completed && !to.completed) ||
-        //     (issue.status.in_progress && !to.in_progress))
-        // ) {
-        // const timelog: TimelogComponent = this.modalService.add(
-        //   TimelogComponent,
-        //   { issue: issue, to: to }
-        // );
-        // timelog.completed.subscribe((changed) => {
-        //   if (changed) {
-        //     issueInput.status = to;
-        //     if (this.originalIssue) {
-        //       this.originalIssue.status = to;
-        //     }
-        //     this.onSave();
-        //     this.onPostTimeHandler(issue, to);
-        //     this.modalService.close();
-        //   }
-        //   observer.next(true);
-        // });
-        // } else {
-        // issueInput.status = to;
-        // if (this.originalIssue) {
-        //   this.originalIssue.status = to;
-        // }
-        // this.onPostTimeHandler(issue, to);
-        // observer.next(true);
-        // }
+        return this.dataService.changeStatusIssue(id, to).pipe(map(() => true));
       }),
-      switchMap((issue) => {
-        if (issue) {
-          return this.dataService.changeStatusIssue(String(issue.id), to).pipe(
-            catchError(() => {
-              this.toastService.error(
-                this.transloco.translate('core.failed-to-save-issue'),
-              );
-              this.patchIssue({ status: from });
-              return of(issueInput);
-            }),
-            tap(() => {
-              this.toastService.success(
-                this.transloco.translate('core.issue-saved-successfully'),
-              );
-              this.patchIssue({ status: to });
-              this.setPrevState();
-            }),
-          );
+      // The HTTP layer already reports network failures and completes without a value.
+      defaultIfEmpty(false),
+      catchError(() => {
+        this.toastService.error(
+          this.transloco.translate('core.failed-to-save-issue'),
+        );
+        return of(false);
+      }),
+      map((saved) => {
+        if (!current()) return null;
+        if (!saved) {
+          this.patchIssue({ status: from });
+          return null;
         }
-        this.patchIssue({ status: from });
-        this.setPrevState();
-        return of(null);
+        this.prevValue.next({ ...this.prevValue.value, status: to });
+        this.toastService.success(
+          this.transloco.translate('core.issue-saved-successfully'),
+        );
+        return this.issueForm.getRawValue();
       }),
     );
   }
