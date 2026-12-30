@@ -9,7 +9,11 @@ jest.mock('@floating-ui/dom', () => ({
 
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { computePosition, ComputePositionReturn } from '@floating-ui/dom';
+import {
+  autoUpdate,
+  computePosition,
+  ComputePositionReturn,
+} from '@floating-ui/dom';
 import { RwTooltipContainerComponent } from './tooltip-container/tooltip-container.component';
 import { RwTooltipService } from './tooltip.service';
 
@@ -68,6 +72,22 @@ describe('RwTooltipService', () => {
       service.remove(tooltip);
     },
   );
+
+  it('keeps the latest position if a previous measurement finishes last', async () => {
+    const tooltip = service.add('A');
+    const host: HTMLElement = tooltip.componentRef.location.nativeElement;
+    service.place(tooltip, anchor);
+    const update = jest.mocked(autoUpdate).mock.lastCall[2];
+    jest.mocked(computePosition).mockResolvedValueOnce(position);
+    update();
+    await Promise.resolve();
+    expect(host.style.left).toBe('64px');
+    setPosition({ ...position, x: 0, y: 0 });
+    await Promise.resolve();
+    expect(host.style.left).toBe('64px');
+    expect(host.style.top).toBe('131px');
+    service.remove(tooltip);
+  });
 
   it('ignores a late placement after a hint is removed', async () => {
     const tooltip = service.add('A');

@@ -6,7 +6,7 @@ import { RwTooltipService } from './tooltip.service';
 @Component({
   imports: [RwTooltipDirective],
   template:
-    '<button rwTooltip="Ready" [tooltipOnFocus]="keyboard" [tooltipTimeout]="100">R</button>',
+    '<button rwTooltip="Ready" tooltipPlacement="right" [tooltipOnFocus]="keyboard" [tooltipTimeout]="100">R</button>',
 })
 class Host {
   keyboard = false;
@@ -47,6 +47,9 @@ describe('RwTooltipDirective', () => {
     jest.advanceTimersByTime(101);
     expect(service.add).toHaveBeenCalledTimes(1);
     expect(service.place).toHaveBeenCalledTimes(1);
+    expect(service.place).toHaveBeenCalledWith(expect.anything(), button, {
+      placements: 'right',
+    });
     button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     button.dispatchEvent(new FocusEvent('focusout'));
     expect(service.remove).toHaveBeenCalledTimes(1);

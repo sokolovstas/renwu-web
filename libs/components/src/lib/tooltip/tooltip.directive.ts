@@ -49,7 +49,7 @@ export class RwTooltipDirective implements OnDestroy {
   _tooltipDisabled = false;
 
   @Input()
-  tooltipPlacement: Placement = 'top';
+  tooltipPlacement?: Placement;
 
   @Input()
   tooltipType: Type<unknown>;
@@ -146,6 +146,8 @@ export class RwTooltipDirective implements OnDestroy {
     if (!this.tooltip) {
       return;
     }
-    this.tooltipService.place(this.tooltip, this.el.nativeElement);
+    this.tooltipService.place(this.tooltip, this.el.nativeElement, {
+      placements: this.tooltipPlacement,
+    });
   }
 }
