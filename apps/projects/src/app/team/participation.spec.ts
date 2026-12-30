@@ -105,8 +105,15 @@ describe('project participation', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('40%');
     expect(chart.weeks()[0]).toBe(week);
+    const heading = fixture.nativeElement.querySelector('th[title]');
+    const cell = fixture.nativeElement.querySelector('td');
+    expect(heading.title).toBe('2027-01-04');
     chart.shift(1);
     fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('th[title]')).toBe(heading);
+    expect(fixture.nativeElement.querySelector('td')).toBe(cell);
+    expect(heading.title).toBe('2027-03-01');
+    expect(cell.textContent).not.toContain('40%');
     expect(chart.empty()).toBe(true);
     expect(api.sendToAPI).toHaveBeenCalledTimes(2);
   });
