@@ -35,7 +35,9 @@
     "page-previous": "上一页",
     "page-label": "页码",
     "confirm": "确认",
-    "cancel": "取消"
+    "cancel": "取消",
+    "calendar-back": "上一页",
+    "calendar-forward": "下一页"
   },
   "boards": {
     "add-task": "boards.add-task"

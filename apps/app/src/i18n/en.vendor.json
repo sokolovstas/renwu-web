@@ -35,7 +35,9 @@
     "page-previous": "Previous page",
     "page-label": "Page",
     "confirm": "Confirm",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "calendar-back": "Previous",
+    "calendar-forward": "Next"
   },
   "boards": {
     "add-task": "Add task"

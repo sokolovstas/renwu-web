@@ -35,7 +35,9 @@
     "page-previous": "Предыдущая страница",
     "page-label": "Страница",
     "confirm": "Подтвердить",
-    "cancel": "Отмена"
+    "cancel": "Отмена",
+    "calendar-back": "Назад",
+    "calendar-forward": "Вперёд"
   },
   "boards": {
     "add-task": "Добавить задачу"

@@ -1,33 +1,34 @@
-
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   addDays,
   addMonths,
   addYears,
-  differenceInMonths,
   eachDayOfInterval,
-  eachMonthOfInterval,
   endOfISOWeek,
   endOfMonth,
-  endOfYear,
-  format,
-  getDate,
   getISODay,
-  getMonth,
-  getYear,
-  isAfter,
-  isBefore,
   isSameDay,
   isValid,
   setMonth,
   setYear,
+  startOfDay,
   startOfISOWeek,
   startOfMonth,
-  startOfYear,
-  subDays,
-  subMonths,
-  subYears,
 } from 'date-fns';
+import { RwButtonComponent } from '../button/button.component';
 
 export interface RwCalendarDay {
   date: Date;
@@ -43,273 +44,187 @@ export interface RwCalendarDay {
   holiday: boolean;
   period: boolean;
 }
-
 type RwCalendarViewState = 'month' | 'months' | 'years';
 
 @Component({
   selector: 'rw-calendar',
   standalone: true,
-  imports: [],
+  imports: [RwButtonComponent, TranslocoPipe],
   templateUrl: './calendar.component.html',
   styleUrl: './calendar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RwCalendarComponent implements OnInit, OnChanges {
-  private cd = inject(ChangeDetectorRef);
+  private readonly cd = inject(ChangeDetectorRef);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly locale = inject(TranslocoService).getActiveLang() || 'en';
+  private readonly monthName = new Intl.DateTimeFormat(this.locale, {
+    month: 'long',
+  });
+  private readonly weekday = new Intl.DateTimeFormat(this.locale, {
+    weekday: 'short',
+  });
+  readonly fullDate = new Intl.DateTimeFormat(this.locale, {
+    dateStyle: 'long',
+  });
 
-  @Input()
-  hideOverflow: boolean;
+  @Input() hideOverflow: boolean;
+  @Input() selectionStart: Date;
+  @Input() selectionEnd: Date;
+  @Input() holidays: Date[];
+  @Input() hideMonthYearSelection: boolean;
+  @Input() currentDate: Date = new Date();
+  @Input() minDate: Date;
+  @Input() maxDate: Date;
+  @Output() changed = new EventEmitter<Date>();
 
-  @Input()
-  selectionStart: Date;
-
-  @Input()
-  selectionEnd: Date;
-
-  @Input()
-  holidays: Array<Date>;
-
-  @Input()
-  hideMonthYearSelection: boolean;
-
-  @Output()
-  changed = new EventEmitter<Date>();
-
-  @Input()
-  currentDate: Date = new Date();
-
-  @Input()
-  minDate: Date;
-
-  @Input()
-  maxDate: Date;
-
-  dateCells: RwCalendarDay[];
-
-  weekCells: RwCalendarDay[][];
-
-  weekdays: string[];
-
+  dateCells: RwCalendarDay[] = [];
   currentState: RwCalendarViewState = 'month';
-
-  months: string[];
-
-  years: number[];
-
   currentMonth: number;
   currentYear: number;
+  years: number[] = [];
   currentEra: string;
+  activeDate: RwCalendarDay;
+  readonly weekdays = Array.from({ length: 7 }, (_, i) =>
+    this.weekday.format(new Date(2024, 0, 1 + i)),
+  );
+  readonly months = Array.from({ length: 12 }, (_, i) =>
+    this.monthName.format(new Date(2024, i, 1)),
+  );
 
   ngOnInit(): void {
-    const now = new Date();
-    this.weekdays = eachDayOfInterval({
-      start: startOfISOWeek(now),
-      end: endOfISOWeek(now),
-    }).map((day) => format(day, 'EE'));
-    this.months = eachMonthOfInterval({
-      start: startOfYear(now),
-      end: endOfYear(now),
-    }).map((month) => format(month, 'MMMM'));
-    this.render();
+    if (!this.dateCells.length) this.render();
   }
-
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['currentDate']) {
-      this.currentDate = isValid(changes['currentDate'].currentValue)
-        ? new Date(changes['currentDate'].currentValue as Date)
+    if (
+      changes['currentDate'] ||
+      changes['holidays'] ||
+      changes['hideOverflow']
+    ) {
+      this.currentDate = isValid(this.currentDate)
+        ? new Date(this.currentDate)
         : new Date();
       this.render();
-    }
-    if (changes['holidays']) {
-      this.render();
-    }
-    if (changes['selectionStart'] || changes['selectionEnd']) {
+    } else {
       this.setSelection();
-      this.cd.markForCheck();
     }
   }
-
   render(): void {
     const now = new Date();
-    let monthStart = startOfMonth(this.currentDate);
-    let monthEnd = endOfMonth(this.currentDate);
-
-    this.currentYear = getYear(this.currentDate);
-    this.currentMonth = getMonth(this.currentDate);
-
-    if (getISODay(monthStart) !== 1) {
-      monthStart = subDays(monthStart, getISODay(monthStart) - 1);
-    }
-    if (getISODay(monthStart) !== 7) {
-      monthEnd = addDays(monthEnd, 7 - getISODay(monthEnd));
-    }
-
-    if (this.currentState === 'years') {
-      this.years = [];
-      for (let y = this.currentYear - 12; y < this.currentYear + 13; y++) {
-        this.years.push(y);
-      }
-      this.currentEra = `${this.currentYear - 12} - ${this.currentYear + 13}`;
-    }
-
-    this.dateCells = [];
-    let safeCounter = 100;
-
-    while (isBefore(monthStart, monthEnd) && safeCounter > 0) {
-      const day = {
-        date: new Date(monthStart),
-        label: String(getDate(monthStart)),
-        isoweekday: getISODay(monthStart),
-        overflow: getMonth(monthStart) !== this.currentMonth,
-        today: isSameDay(monthStart, now),
+    this.currentYear = this.currentDate.getFullYear();
+    this.currentMonth = this.currentDate.getMonth();
+    this.years = Array.from(
+      { length: 25 },
+      (_, i) => this.currentYear - 12 + i,
+    );
+    this.currentEra = this.years[0] + ' – ' + this.years.at(-1);
+    const days = eachDayOfInterval({
+      start: startOfISOWeek(startOfMonth(this.currentDate)),
+      end: endOfISOWeek(endOfMonth(this.currentDate)),
+    });
+    this.dateCells = days.map((date, i) => {
+      const overflow = date.getMonth() !== this.currentMonth;
+      return {
+        date,
+        label: this.hideOverflow && overflow ? '' : String(date.getDate()),
+        isoweekday: getISODay(date),
+        overflow,
+        today: isSameDay(date, now),
+        first: i === 0,
+        last: i === days.length - 1,
         selected: false,
-        first: false,
-        last: false,
         selectedStart: false,
         selectedEnd: false,
-        holiday: false,
         period: false,
+        holiday:
+          this.holidays?.some((holiday) => isSameDay(date, holiday)) ?? false,
       };
-      const hideDay = this.hideOverflow && day.overflow;
-      if (hideDay) {
-        day.label = '';
-      }
-
-      if (
-        this.holidays &&
-        this.holidays.some((holiday) => {
-          return format(day.date, 'DDMMYYYY') === format(holiday, 'DDMMYYYY');
-        })
-      ) {
-        if (!day.overflow || (day.overflow && !this.hideOverflow)) {
-          day.holiday = true;
-        }
-      }
-
-      this.dateCells.push(day);
-      monthStart = addDays(monthStart, 1);
-      safeCounter--;
-    }
-
-    this.dateCells[0].first = true;
-    this.dateCells[this.dateCells.length - 1].last = true;
-
-    this.weekCells = [
-      this.dateCells.slice(0, 7),
-      this.dateCells.slice(7, 14),
-      this.dateCells.slice(14, 21),
-      this.dateCells.slice(21, 28),
-      this.dateCells.slice(28, 35),
-      this.dateCells.slice(35, 42),
-    ];
+    });
     this.setSelection();
     this.cd.markForCheck();
   }
-
-  /** Clears selected/period flags when there is no range to show. */
-  private clearDateCellSelection(): void {
-    if (!this.dateCells) {
-      return;
-    }
-    for (const dateCell of this.dateCells) {
-      dateCell.selected = false;
-      dateCell.selectedStart = false;
-      dateCell.selectedEnd = false;
-      dateCell.period = false;
-    }
-  }
-
   setSelection(): void {
-    const start = this.selectionStart;
-    // Single-day / open-end: only `selectionStart` may be set; `!selectionEnd` must not skip painting.
-    const end = this.selectionEnd ?? this.selectionStart;
-
-    if (!start || !end) {
-      this.clearDateCellSelection();
-      return;
+    const start = startOfDay(this.selectionStart);
+    const end = startOfDay(this.selectionEnd ?? this.selectionStart);
+    for (const day of this.dateCells) {
+      day.selectedStart = isSameDay(day.date, start);
+      day.selectedEnd = isSameDay(day.date, end);
+      day.selected = day.selectedStart || day.selectedEnd;
+      day.period = day.date > start && day.date < end;
     }
-
-    const period = differenceInMonths(start, end) >= 1;
-    if (this.dateCells) {
-      for (const dateCell of this.dateCells) {
-        dateCell.selectedStart = false;
-        dateCell.selectedEnd = false;
-
-        const selected =
-          (isAfter(dateCell.date, start) || isSameDay(dateCell.date, start)) &&
-          (isBefore(dateCell.date, end) || isSameDay(dateCell.date, end));
-        dateCell.selected = !period && selected;
-        dateCell.period = period && selected;
-        if (isSameDay(dateCell.date, start) && period) {
-          dateCell.selectedStart = true;
-        }
-        if (isSameDay(dateCell.date, end) && period) {
-          dateCell.selectedEnd = true;
-        }
-      }
-    }
+    const enabled = this.dateCells.filter(
+      (day) => !day.overflow && !this.isDateDisabled(day),
+    );
+    this.activeDate =
+      enabled.find((day) => isSameDay(day.date, this.currentDate)) ??
+      enabled.find((day) => day.selected) ??
+      enabled[0];
+  }
+  isDateDisabled(day: RwCalendarDay): boolean {
+    return !!(
+      (this.hideOverflow && day.overflow) ||
+      (this.minDate && day.date < startOfDay(this.minDate)) ||
+      (this.maxDate && day.date > startOfDay(this.maxDate))
+    );
   }
   onClick(day: RwCalendarDay): void {
-    this.changed.next(day.date);
+    if (!this.isDateDisabled(day)) this.changed.emit(day.date);
   }
   setState(state: RwCalendarViewState): void {
     this.currentState = state;
     this.render();
   }
-  prev(): void {
-    switch (this.currentState) {
-      case 'month':
-        this.currentDate = subMonths(this.currentDate, 1);
-        break;
-      case 'months':
-        this.currentDate = subYears(this.currentDate, 1);
-        break;
-      case 'years':
-        this.currentDate = subYears(this.currentDate, 25);
-        break;
-    }
-    this.render();
-  }
-  next(): void {
-    switch (this.currentState) {
-      case 'month':
-        this.currentDate = addMonths(this.currentDate, 1);
-        break;
-      case 'months':
-        this.currentDate = addYears(this.currentDate, 1);
-        break;
-      case 'years':
-        this.currentDate = addYears(this.currentDate, 25);
-        break;
-    }
-
+  navigate(step: number): void {
+    this.currentDate =
+      this.currentState === 'month'
+        ? addMonths(this.currentDate, step)
+        : addYears(
+            this.currentDate,
+            step * (this.currentState === 'years' ? 25 : 1),
+          );
     this.render();
   }
   setMonth(value: number): void {
     this.currentDate = setMonth(this.currentDate, value);
     this.setState('month');
-    this.render();
+    this.focusActive();
   }
   setYear(value: number): void {
-    this.currentDate = setYear(this.currentDate, value);
+    this.currentDate = setYear(startOfMonth(this.currentDate), value);
     this.setState('months');
+    this.focusActive();
   }
-  getCurrentMonthName(): string {
-    return format(this.currentDate, 'MMMM');
+  onDayKey(event: KeyboardEvent, cell: RwCalendarDay): void {
+    const steps: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -7,
+      ArrowDown: 7,
+      Home: 1 - cell.isoweekday,
+      End: 7 - cell.isoweekday,
+    };
+    const offset = steps[event.key];
+    const page = event.key === 'PageUp' ? -1 : event.key === 'PageDown' ? 1 : 0;
+    if (offset === undefined && !page) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const date = page ? addMonths(cell.date, page) : addDays(cell.date, offset);
+    if (
+      (this.hideMonthYearSelection && date.getMonth() !== this.currentMonth) ||
+      (this.minDate && date < startOfDay(this.minDate)) ||
+      (this.maxDate && date > startOfDay(this.maxDate))
+    )
+      return;
+    this.currentDate = date;
+    this.render();
+    this.focusActive();
   }
-  updateDisplayPeriod(): void {
-    this.cd.markForCheck();
-  }
-
-  isDateDisabled(date: RwCalendarDay): boolean {
-    if (this.minDate && isBefore(date.date, this.minDate)) {
-      return true;
-    }
-
-    if (this.maxDate && isAfter(date.date, this.maxDate)) {
-      return true;
-    }
-
-    return false;
+  focusActive(): void {
+    this.cd.detectChanges();
+    this.element.nativeElement
+      .querySelector<HTMLElement>(
+        '.choices .selected, .rw-calendar-date[tabindex="0"]',
+      )
+      ?.focus();
   }
 }

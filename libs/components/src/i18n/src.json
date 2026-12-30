@@ -34,5 +34,7 @@
   "page-previous": "components.page-previous",
   "page-label": "components.page-label",
   "confirm": "components.confirm",
-  "cancel": "components.cancel"
+  "cancel": "components.cancel",
+  "calendar-back": "components.calendar-back",
+  "calendar-forward": "components.calendar-forward"
 }
