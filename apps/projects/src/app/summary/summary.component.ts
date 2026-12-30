@@ -7,6 +7,7 @@ import { RwDatePipe, RwIconComponent } from '@renwu/components';
 import { RwContainerService } from '@renwu/core';
 import { map, switchMap } from 'rxjs';
 import { BacklogComponent } from '../backlog/backlog.component';
+import { dateValue } from '../milestone-date';
 import { ProjectService } from '../project.service';
 
 @Component({
@@ -34,13 +35,19 @@ export class SummaryComponent {
     switchMap((container) =>
       this.containerService.getMilestones(container.id, false),
     ),
-    map((v) =>
-      v
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-        .map((v) => ({
-          ...v,
-          isDue: this.containerService.isMilestoneExceededDeadline(v),
-        })),
+    map((items) =>
+      (items ?? [])
+        .filter((item) => !item.archived)
+        .map((item) => ({
+          ...item,
+          date: dateValue(item.date),
+          date_calc: dateValue(item.date_calc),
+          isDue: this.containerService.isMilestoneExceededDeadline(item),
+        }))
+        .sort((a, b) => {
+          if (!a.date || !b.date) return Number(!!b.date) - Number(!!a.date);
+          return Date.parse(a.date) - Date.parse(b.date);
+        }),
     ),
   );
 }

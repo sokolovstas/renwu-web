@@ -24,16 +24,22 @@ describe('MilestonesComponent', () => {
   beforeEach(async () => {
     list = jest.fn();
     sort = jest.fn();
-    await TestBed.configureTestingModule({ imports: [MilestonesComponent] })
+    await TestBed.configureTestingModule({
+      imports: [MilestonesComponent],
+      providers: [
+        RwContainerService,
+        {
+          provide: RwWebsocketService,
+          useValue: { container: NEVER, onContainerEvent: () => NEVER },
+        },
+      ],
+    })
       .overrideComponent(MilestonesComponent, {
         set: { template: '', imports: [] },
       })
       .compileComponents();
     Object.assign(TestBed.inject(RwContainerService), { getMilestones: list });
     Object.assign(TestBed.inject(RwDataService), { sortMilestones: sort });
-    Object.assign(TestBed.inject(RwWebsocketService), {
-      onContainerEvent: () => NEVER,
-    });
     project = TestBed.inject(ProjectService);
     component = TestBed.createComponent(MilestonesComponent).componentInstance;
   });

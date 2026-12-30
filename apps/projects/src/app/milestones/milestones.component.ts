@@ -48,7 +48,7 @@ import { ProjectService } from '../project.service';
 
 import { dateValue } from '../milestone-date';
 
-function milestoneRow(item: Milestone) {
+function milestoneRow(item: Milestone, late: boolean) {
   const target = dateValue(item.date);
   const forecast = dateValue(item.date_calc);
   const total = Math.max(0, item.childs_total || 0);
@@ -60,13 +60,7 @@ function milestoneRow(item: Milestone) {
     total,
     done,
     percent: total ? Math.round((100 * done) / total) : 0,
-    late: !!(
-      target &&
-      forecast &&
-      !item.archived &&
-      new Date(forecast).setHours(0, 0, 0, 0) >
-        new Date(target).setHours(0, 0, 0, 0)
-    ),
+    late,
   };
 }
 
@@ -107,7 +101,12 @@ export class MilestonesComponent {
   readonly rows = computed(() =>
     (this.items() ?? [])
       .filter((m) => this.showArchived() || !m.archived)
-      .map(milestoneRow),
+      .map((item) =>
+        milestoneRow(
+          item,
+          this.containerService.isMilestoneExceededDeadline(item),
+        ),
+      ),
   );
 
   constructor() {

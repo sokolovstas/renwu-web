@@ -1,5 +1,4 @@
 import { Injectable, inject } from '@angular/core';
-import { isBefore, parseJSON } from 'date-fns';
 import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
 import { debounceTime, map, tap } from 'rxjs/operators';
 import { RwDataService } from '../data/data.service';
@@ -244,10 +243,23 @@ export class RwContainerService {
   ): Observable<Milestone[]> {
     return this.dataService
       .getMilestones(containerID, archived)
-      .pipe(map((v) => v.sort((a, b) => b.sort - a.sort)));
+      .pipe(
+        map((items) =>
+          [...(items ?? [])].sort((a, b) => (b.sort ?? 0) - (a.sort ?? 0)),
+        ),
+      );
   }
   isMilestoneExceededDeadline(milestone: Milestone): boolean {
-    return isBefore(parseJSON(milestone.date), parseJSON(milestone.date_calc));
+    if (milestone?.archived || !milestone?.date || !milestone.date_calc)
+      return false;
+    const target = new Date(milestone.date);
+    const forecast = new Date(milestone.date_calc);
+    // The UI shows calendar dates. Ignore invalid and zero Go timestamps.
+    return (
+      target.getTime() >= 0 &&
+      forecast.getTime() >= 0 &&
+      forecast.setHours(0, 0, 0, 0) > target.setHours(0, 0, 0, 0)
+    );
   }
   getDictionaryMap(dictionary: 'status' | 'priority' | 'type' | 'resolution') {
     switch (dictionary) {

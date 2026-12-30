@@ -22,24 +22,27 @@
                   <span>{{
                     'projects.%resolved%-from-%total%'
                       | transloco
-                        : { resolved: m.childs_resolved, total: m.childs_total }
+                        : {
+                            resolved: m.childs_resolved ?? 0,
+                            total: m.childs_total ?? 0,
+                          }
                   }}</span>
                   <progress
                     [attr.aria-label]="m.title"
                     [max]="m.childs_estimated_total || m.childs_total || 1"
                     [value]="
                       m.childs_estimated_total
-                        ? m.childs_estimated_resolved
-                        : m.childs_resolved
+                        ? (m.childs_estimated_resolved ?? 0)
+                        : (m.childs_resolved ?? 0)
                     "
                   ></progress>
                   <div [class.late]="m.isDue">
                     <span>{{ 'projects.date-estimated' | transloco }}</span>
-                    {{ m.date | rwDate: 'PP' }}
+                    {{ m.date ? (m.date | rwDate: 'PP') : '—' }}
                   </div>
                   <div>
                     <span>{{ 'projects.date-calculated' | transloco }}</span>
-                    {{ m.date_calc | rwDate: 'PP' }}
+                    {{ m.date_calc ? (m.date_calc | rwDate: 'PP') : '—' }}
                   </div>
                 </a>
               }
