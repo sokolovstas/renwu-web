@@ -22,7 +22,11 @@ export class SelectModelTransition extends SelectModelBase<Status> {
   }
   override dataHandler = async (): Promise<ISelectItem<Status>[]> => {
     if (!this.id || this.id === 'new') return [];
-    const items = await (this.options ??= this.loadOptions(this.id));
+    const request = (this.options ??= this.loadOptions(this.id));
+    const items = await request.catch((error) => {
+      if (this.options === request) this.options = undefined;
+      throw error;
+    });
     const search = this.searchString.trim().toLocaleLowerCase();
     return (items ?? [])
       .filter(
