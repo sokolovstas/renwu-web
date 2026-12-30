@@ -53,65 +53,35 @@ export class UserStatic {
     if (weightA < weightB) {
       return 1;
     }
-    if (weightA === weightB) {
-      if (weightA === 0.6 || weightA === 0.2) {
-        if (userA.username.toLowerCase() < userB.username.toLowerCase()) {
-          return -1;
-        }
-        if (userA.username.toLowerCase() > userB.username.toLowerCase()) {
-          return 1;
-        }
-      } else {
-        if (userA.full_name.toLowerCase() < userB.full_name.toLowerCase()) {
-          return -1;
-        }
-        if (userA.full_name.toLowerCase() > userB.full_name.toLowerCase()) {
-          return 1;
-        }
-      }
-      return 0;
-    }
-    return 0;
+    const label = (user: User) =>
+      (weightA === 0.6 || weightA === 0.2
+        ? user.username || user.full_name
+        : user.full_name || user.username
+      )?.toLocaleLowerCase() ?? '';
+    const a = label(userA);
+    const b = label(userB);
+    return a < b ? -1 : a > b ? 1 : 0;
   }
 
   static getWeight(user: User, search: string) {
-    if (
-      UserStatic.getShortFullname(user)
-        .toLowerCase()
-        .indexOf(search.toLowerCase()) === 0
-    ) {
-      return 1;
-    }
-    if (
-      UserStatic.getShortFullname(user)
-        .toLowerCase()
-        .indexOf(search.toLowerCase()) > 0
-    ) {
-      return 0.8;
-    }
-    if (user.username.toLowerCase().indexOf(search.toLowerCase()) === 0) {
-      return 0.6;
-    }
-    if (user.full_name.toLowerCase().indexOf(search.toLowerCase()) === 0) {
-      return 0.4;
-    }
-    if (user.full_name.toLowerCase().indexOf(search.toLowerCase()) > 0) {
-      return 0.2;
-    }
-    if (user.username.toLowerCase().indexOf(search.toLowerCase()) > 0) {
-      return 0;
-    }
+    const term = search.toLocaleLowerCase();
+    const initials = UserStatic.getShortFullname(user).toLocaleLowerCase();
+    const username = user.username?.toLocaleLowerCase();
+    const name = user.full_name?.toLocaleLowerCase();
+    if (initials.startsWith(term)) return 1;
+    if (initials.includes(term)) return 0.8;
+    if (username?.startsWith(term)) return 0.6;
+    if (name?.startsWith(term)) return 0.4;
+    if (name?.includes(term)) return 0.2;
     return 0;
   }
 
   static getShortFullname(user: User): string {
-    let ret = '';
-    if (user.full_name) {
-      user.full_name.split(' ').forEach((item: string) => {
-        ret += item[0];
-      });
-    }
-    return ret;
+    return (user.full_name ?? '')
+      .trim()
+      .split(/\s+/)
+      .map((part) => part.charAt(0))
+      .join('');
   }
   static getSearchString(user: User): string {
     let ret = '';
