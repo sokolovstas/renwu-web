@@ -54,6 +54,57 @@ describe('Issue history', () => {
     ]);
     expect(rows[2].before.issue.key).toBe('B');
   });
+  it('recovers typed field values from nested BSON documents without treating arrays as objects', () => {
+    const doc = (value: Record<string, unknown>) =>
+      Object.entries(value).map(([Key, Value]) => ({ Key, Value }));
+    const existing = doc({ _id: 'one', key: 'T-1' });
+    const linked = doc({ id: 'two', key: 'T-2', title: 'Related' });
+    expect(
+      historyRows(
+        event(
+          'links',
+          doc({ related: [existing] }),
+          doc({ related: [existing, linked] }),
+        ),
+        '_id',
+      ),
+    ).toEqual([
+      {
+        label: 'core.history-link-related',
+        after: { issue: { id: 'two', key: 'T-2', title: 'Related' } },
+      },
+    ]);
+    const status = { label: 'Open', color: '#00f' };
+    expect(
+      historyRows(event('status', null, doc(status)))[0].after.status,
+    ).toEqual(status);
+    expect(
+      historyRows(
+        event('assignes', null, [doc({ id: 'a', full_name: 'Ada' })]),
+      )[0].after.user.id,
+    ).toBe('a');
+    expect(
+      historyRows(event('labels', null, ['One', 'Two'])).map(
+        (row) => row.after.text,
+      ),
+    ).toEqual(['One', 'Two']);
+  });
+
+  it('identifies known changes without inventing users or exposing raw records', () => {
+    expect(historyRows(event('links', {}, {}))).toEqual([
+      { label: 'core.history-item-field-links' },
+    ]);
+    expect(historyRows(event('assignes', [], []))).toEqual([
+      { label: 'core.history-item-field-assignee' },
+    ]);
+    expect(
+      historyRows(event('reporter', null, { full_name: 'Ada' }))[0].after,
+    ).toEqual({ text: 'Ada' });
+    expect(historyRows(event('unknown', null, { private: true }))).toEqual([
+      { label: 'core.history-updated' },
+    ]);
+  });
+
   it('preserves changed todos, removed assignees and partial time logs', () => {
     expect(
       historyRows(

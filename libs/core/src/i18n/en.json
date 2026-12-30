@@ -171,6 +171,7 @@
   "history-created": "Task created",
   "history-deleted": "Task deleted",
   "history-updated": "Task updated",
+  "history-item-field-links": "Task links changed",
   "history-link-next": "Successor",
   "history-link-prev": "Predecessor",
   "history-link-related": "Related task",

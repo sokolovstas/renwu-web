@@ -171,6 +171,7 @@
   "history-created": "core.history-created",
   "history-deleted": "core.history-deleted",
   "history-updated": "core.history-updated",
+  "history-item-field-links": "core.history-item-field-links",
   "history-link-next": "core.history-link-next",
   "history-link-prev": "core.history-link-prev",
   "history-link-related": "core.history-link-related",

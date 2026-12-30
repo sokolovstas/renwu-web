@@ -21,10 +21,19 @@ export interface HistoryRow {
 }
 
 type Raw = Record<string, unknown>;
-const object = (value: unknown): Raw =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Raw)
-    : {};
+// A document held in a Mongo interface field can be encoded as a list of
+// BSON key/value pairs. Decode just that document, never arbitrary arrays.
+function object(value: unknown): Raw {
+  if (!value || typeof value !== 'object') return {};
+  if (!Array.isArray(value)) return value as Raw;
+  if (
+    !value.every(
+      (pair) => typeof pair?.Key === 'string' && Object.hasOwn(pair, 'Value'),
+    )
+  )
+    return {};
+  return Object.fromEntries(value.map(({ Key, Value }) => [Key, Value]));
+}
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 const list = (value: unknown): unknown[] =>
   Array.isArray(value) ? value.filter((v) => v != null) : [];
@@ -86,9 +95,12 @@ const fields: Record<string, string> = {
 };
 
 function user(value: Raw): HistoryValue {
+  // A missing id in rwFormatUser resolves to the current user.
+  const id = text(value['id']) || text(value['_id']);
+  if (!id) return { text: text(value['full_name']) || text(value['username']) };
   return {
     user: {
-      id: text(value['id']) || text(value['_id']),
+      id,
       full_name: text(value['full_name']),
       username: text(value['username']),
     },
@@ -254,6 +266,9 @@ export function historyRows(
     const previous = data['old_value'],
       next = data['new_value'];
     if (field === 'links') {
+      const before = object(previous);
+      const after = object(next);
+      const start = rows.length;
       for (const [name, kind] of Object.entries({
         next_issue: 'next',
         prev_issue: 'prev',
@@ -264,12 +279,14 @@ export function historyRows(
           ...listRows(
             'core.history-link-' + kind,
             field,
-            object(previous)[name],
-            object(next)[name],
+            before[name],
+            after[name],
             idField,
           ),
         );
       }
+      if (rows.length === start)
+        rows.push({ label: 'core.history-item-field-links' });
       continue;
     }
     if (!Object.hasOwn(fields, field)) continue;
@@ -288,9 +305,12 @@ export function historyRows(
       case 'milestones':
       case 'attachments':
       case 'time_logs':
-      case 'todos':
-        rows.push(...listRows(label, field, previous, next, idField));
+      case 'todos': {
+        const changes = listRows(label, field, previous, next, idField);
+        if (changes.length) rows.push(...changes);
+        else rows.push({ label });
         break;
+      }
       case 'custom_fields':
         rows.push({ label });
         break;
