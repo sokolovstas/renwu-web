@@ -1,21 +1,16 @@
-<div
-  class="wrapper-progress"
-  [class.disabled]="disabled"
-  (click)="onClickProgress($event)"
->
-  <div class="progress" [class.filled]="filled">
-    <div
-      class="progress-val"
-      [style.width.%]="!filled ? 100 : sliderLeft"
-    ></div>
-    <div
-      class="slider"
-      [class.filled]="filled"
-      [class.disabled]="disabled"
-      [style.left.%]="sliderLeft"
-      [style.opacity]="sliderOpacity"
-      #elementSlider
-      (mousedown)="onMouseDown($event)"
-    ></div>
-  </div>
-</div>
+<input
+  #slider
+  type="range"
+  [min]="min"
+  [max]="max"
+  [step]="step"
+  [value]="value"
+  [disabled]="disabled"
+  [attr.aria-label]="ariaLabel"
+  [class.filled]="filled"
+  [style.--position]="percent + '%'"
+  (input)="onInput(slider.valueAsNumber)"
+  (change)="onChangeEnd(slider.valueAsNumber)"
+  (blur)="onTouched()"
+  (keydown.enter)="enter.emit()"
+/>
