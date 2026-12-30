@@ -1,27 +1,58 @@
-@if (statusChilds) {
+@if (statusChilds.length) {
   <div
     class="progress-childs"
+    [class.compact]="compact"
     rwTooltip
     [tooltipData]="progress"
     [tooltipType]="tooltipParents"
-    [tooltipTimeout]="1000"
-    [tooltipDisabled]="statusChilds.length === 0"
-    [class.empty]="statusChilds.length === 0"
-    >
-    @for (child of statusChilds; track child) {
+    [tooltipTimeout]="500"
+  >
+    @for (child of statusChilds; track child.value.id) {
       <div
-        class="child"
-        [style.width.%]="child.progress"
-        [style.background-color]="child.value.color || '#777'"
-        (click)="itemClick.next(child.value)"
-        rwTooltip="{{ child.value.label }}: {{ child.count }} ({{
-        child.duration | rwDurationToString: 'workdays'
-        }})"
-        [tooltipTimeout]="1000"
-        tooltipDirection="bottom"
-        >
-        {{ child.value.label }}
+        class="segment"
+        [style.flex-grow]="child.progress"
+        [style.background-color]="child.value.color || 'var(--gray-400)'"
+        [style.color]="child.textColor"
+      >
+        @if (compact) {
+          <span>{{
+            child.value.id === null
+              ? ('core.group-empty' | transloco)
+              : child.value.label
+          }}</span>
+        }
       </div>
     }
   </div>
+  @if (!compact) {
+    <div class="legend">
+      @for (child of statusChilds; track child.value.id) {
+        @let label =
+          child.value.id === null
+            ? ('core.group-empty' | transloco)
+            : child.value.label;
+        <rw-button
+          typeButton="quiet"
+          [timeout]="0"
+          padding="5px 7px"
+          [attr.title]="label"
+          (clicked)="itemClick.emit(child.value)"
+        >
+          <span class="summary">
+            <span
+              class="dot"
+              [style.background-color]="child.value.color"
+            ></span>
+            <span class="label">{{ label }}</span>
+            <strong>{{ child.count }}</strong>
+            @if (child.duration) {
+              <span class="duration">{{
+                child.duration | rwDurationToString: 'workdays'
+              }}</span>
+            }
+          </span>
+        </rw-button>
+      }
+    </div>
+  }
 }

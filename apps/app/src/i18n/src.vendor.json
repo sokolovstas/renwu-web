@@ -204,7 +204,9 @@
     "query-run": "core.query-run",
     "query-choose": "core.query-choose",
     "query-hints": "core.query-hints",
-    "query-loading": "core.query-loading"
+    "query-loading": "core.query-loading",
+    "group-empty": "core.group-empty",
+    "task-count-unit": "core.task-count-unit"
   },
   "renwu": {
     "dashboard": "renwu.dashboard",

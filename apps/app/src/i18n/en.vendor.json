@@ -204,7 +204,9 @@
     "query-run": "Apply filter",
     "query-choose": "Saved filters and history",
     "query-hints": "Filter suggestions",
-    "query-loading": "Loading filters…"
+    "query-loading": "Loading filters…",
+    "group-empty": "No value",
+    "task-count-unit": "tasks"
   },
   "renwu": {
     "dashboard": "Dashboard",

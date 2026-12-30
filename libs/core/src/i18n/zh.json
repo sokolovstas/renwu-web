@@ -141,5 +141,7 @@
   "query-run": "应用筛选",
   "query-choose": "已保存的筛选和历史记录",
   "query-hints": "筛选建议",
-  "query-loading": "正在加载筛选…"
+  "query-loading": "正在加载筛选…",
+  "group-empty": "无值",
+  "task-count-unit": "个任务"
 }

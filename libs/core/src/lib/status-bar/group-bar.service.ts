@@ -39,7 +39,7 @@ export class IssueGroupBarService {
     }
 
     const segments: GroupBarSegment[] = [];
-    const byId: Record<string, GroupBarSegment> = {};
+    const byId: Record<string, GroupBarSegment> = Object.create(null);
 
     for (const issue of issues) {
       for (const field of groupBy) {
@@ -135,8 +135,5 @@ function normalizeGroupValue(
 }
 
 function contrastTextColor(background: string): string {
-  return new Color(background).getTextColor(
-    'var(--always-white)',
-    'var(--always-black)',
-  );
+  return new Color(background).getLuminance() > 0.179 ? '#000' : '#fff';
 }

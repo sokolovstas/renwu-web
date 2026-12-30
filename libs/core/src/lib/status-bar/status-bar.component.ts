@@ -1,60 +1,45 @@
-
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, Output, Type, inject } from '@angular/core';
-import { RwDurationToStringPipe, RwTooltipDirective } from '@renwu/components';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  inject,
+} from '@angular/core';
+import { TranslocoPipe } from '@jsverse/transloco';
+import {
+  RwButtonComponent,
+  RwDurationToStringPipe,
+  RwTooltipDirective,
+} from '@renwu/components';
 import { Issue, IssueChilds } from '../issue/issue.model';
+import {
+  GroupBarSegment,
+  GroupBarValue,
+  IssueGroupBarService,
+} from './group-bar.service';
 import { ParentProgressTooltipComponent } from './parent-progress-tooltip/parent-progress-tooltip.component';
 
 @Component({
   selector: 'renwu-issue-status-bar',
   standalone: true,
   imports: [
+    RwButtonComponent,
     RwTooltipDirective,
-    RwDurationToStringPipe
-],
+    RwDurationToStringPipe,
+    TranslocoPipe,
+  ],
   templateUrl: './status-bar.component.html',
   styleUrl: './status-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IssuesStatusBarComponent {
-  private cd = inject(ChangeDetectorRef);
-
-  @Input()
-  set childs(childs: IssueChilds) {
-    if (!childs) {
-      return;
-    }
-    this.progress.issueTotal = childs.childs_total;
-    this.progress.issueResolved = childs.childs_resolved;
-    this.progress.estimatedTotal = childs.childs_estimated_total;
-    this.progress.estimatedResolved = childs.childs_completed_total;
-
-    this.calculateCountAndPercents();
-    if (childs.childs) {
-      this.mapStatuses(childs.childs);
-    }
-    this.cd.markForCheck();
-  }
-  @Input()
-  set issues(childs: Issue[]) {
-    this._issues = childs;
-    this.calculateProgress(this._issues);
-    this.mapStatuses(this._issues);
-  }
-
-  _issues: Issue[] = [];
-
-  @Input()
-  set groupBy(value: string[]) {
-    this._groupBy = value || [];
-    this.calculateProgress(this._issues);
-    this.mapStatuses(this._issues);
-  }
-
-  _groupBy: string[] = ['status'];
-
-  @Output()
-  itemClick = new EventEmitter<GroupItem['value']>();
-
+  private readonly groups = inject(IssueGroupBarService);
+  private items: Issue[] = [];
+  private fields = ['status'];
+  protected compact = false;
+  protected readonly tooltipParents = ParentProgressTooltipComponent;
+  statusChilds: GroupBarSegment[] = [];
   progress = {
     issueTotal: 0,
     issueResolved: 0,
@@ -63,90 +48,58 @@ export class IssuesStatusBarComponent {
     estimateRemaining: 0,
     percents: 0,
   };
-  statusChilds: GroupItem[];
 
-  tooltipParents: Type<void> = ParentProgressTooltipComponent;
+  @Output() itemClick = new EventEmitter<GroupBarValue>();
 
-  constructor() {
-    this.progress.issueTotal = 0;
-    this.progress.issueResolved = 0;
-    this.progress.estimatedTotal = 0;
-    this.progress.estimatedResolved = 0;
+  @Input()
+  set childs(value: IssueChilds) {
+    this.compact = true;
+    this.setItems(value?.childs, value);
   }
 
-  calculateProgress(issues: Issue[]) {
-    this.progress.issueTotal = 0;
-    this.progress.issueResolved = 0;
-    this.progress.estimatedTotal = 0;
-    this.progress.estimatedResolved = 0;
-
-    if (issues) {
-      for (let i = 0; i < issues.length; ++i) {
-        this.progress.issueTotal++;
-        this.progress.estimatedTotal += issues[i].estimated_time;
-        if (issues[i].status && issues[i].status.completed) {
-          this.progress.issueResolved++;
-          this.progress.estimatedResolved += issues[i].estimated_time;
-        }
-      }
-      this.calculateCountAndPercents();
-    }
+  @Input()
+  set issues(items: Issue[]) {
+    this.compact = false;
+    this.setItems(items);
   }
 
-  calculateCountAndPercents() {
-    this.progress.estimateRemaining =
-      this.progress.estimatedTotal - this.progress.estimatedResolved;
-    this.progress.percents = Math.round(
-      (this.progress.estimatedResolved / this.progress.estimatedTotal) * 100,
-    );
+  @Input()
+  set groupBy(fields: string[]) {
+    this.fields = fields ?? [];
+    this.statusChilds = this.groups.buildSegments(this.items, this.fields);
   }
 
-  mapStatuses(issues: Issue[]) {
-    const estimatedTotal = this.progress.estimatedTotal;
-    this.statusChilds = [];
-    const mapStatusChilds: Record<string, GroupItem> = {};
-    if (issues) {
-      for (let i = 0; i < issues.length; ++i) {
-        for (const groupBy of this._groupBy) {
-          let groupValue: any = issues[i][groupBy as keyof Issue];
-          if (groupValue && Array.isArray(groupValue) && groupValue[0]) {
-            groupValue = {
-              id: groupValue[0].id,
-              label: groupValue[0].title,
-              color: groupValue[0].color,
-            };
-          }
-          if (!groupValue) {
-            groupValue = { id: null, label: 'Null' };
-          }
-          if (!mapStatusChilds[groupValue.id]) {
-            const statusMapItem: GroupItem = {
-              value: groupValue,
-              duration: issues[i].estimated_time,
-              count: 1,
-              progress: (issues[i].estimated_time * 100) / estimatedTotal,
-            };
-            if (estimatedTotal > 0) {
-              statusMapItem.progress =
-                (statusMapItem.duration * 100) / estimatedTotal;
-            }
-            mapStatusChilds[groupValue.id] = statusMapItem;
-            this.statusChilds.push(statusMapItem);
-          } else {
-            mapStatusChilds[groupValue.id].count += 1;
-            mapStatusChilds[groupValue.id].duration += issues[i].estimated_time;
-            mapStatusChilds[groupValue.id].progress =
-              (mapStatusChilds[groupValue.id].duration * 100) / estimatedTotal;
-          }
-        }
+  private setItems(items: Issue[], totals?: IssueChilds): void {
+    this.items = items || [];
+    let estimated = 0;
+    let resolved = 0;
+    let completed = 0;
+    for (const issue of this.items) {
+      const duration = issue.estimated_time || 0;
+      estimated += duration;
+      if (issue.status?.completed) {
+        resolved++;
+        completed += duration;
       }
     }
+    const issueTotal = totals?.childs_total ?? this.items.length;
+    const issueResolved = totals?.childs_resolved ?? resolved;
+    const estimatedTotal = totals?.childs_estimated_total ?? estimated;
+    const estimatedResolved = totals?.childs_completed_total ?? completed;
+    const fraction =
+      estimatedTotal > 0
+        ? estimatedResolved / estimatedTotal
+        : issueTotal > 0
+          ? issueResolved / issueTotal
+          : 0;
+    this.progress = {
+      issueTotal,
+      issueResolved,
+      estimatedTotal,
+      estimatedResolved,
+      estimateRemaining: Math.max(0, estimatedTotal - estimatedResolved),
+      percents: Math.round(Math.max(0, Math.min(1, fraction)) * 100),
+    };
+    this.statusChilds = this.groups.buildSegments(this.items, this.fields);
   }
-}
-
-interface GroupItem {
-  value: { id: string; label: string; color?: string };
-  duration: number;
-  count: 1;
-  progress: number;
 }

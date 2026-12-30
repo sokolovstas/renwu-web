@@ -204,7 +204,9 @@
     "query-run": "Применить фильтр",
     "query-choose": "Сохранённые фильтры и история",
     "query-hints": "Подсказки фильтра",
-    "query-loading": "Загрузка фильтров…"
+    "query-loading": "Загрузка фильтров…",
+    "group-empty": "Без значения",
+    "task-count-unit": "задач"
   },
   "renwu": {
     "dashboard": "Дашборд",
