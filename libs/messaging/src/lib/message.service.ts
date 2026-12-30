@@ -77,7 +77,10 @@ export class RwMessageService {
   mapDestination = new Map<string, MessageDestination>();
   mention: boolean;
   // selectedTab: string;
-  subscribeDestinationMap: Map<string, Destination>;
+  private readonly subscribeDestinationMap = new Map<
+    string,
+    { destination: Destination; listeners: number }
+  >();
 
   private directoryReady = false;
   readonly recentChatsState = signal<'idle' | 'loading' | 'ready' | 'failed'>(
@@ -117,8 +120,6 @@ export class RwMessageService {
     this.taskDestinations = new BehaviorSubject<TaskMessageDestination[]>([]);
     // this.selectedMessage = new BehaviorSubject<{ id: string }>(null);
     // this.selectedDestination = new BehaviorSubject<MessageDestination>(null);
-
-    this.subscribeDestinationMap = new Map();
 
     this.markreadBuffer = new Subject();
 
@@ -162,8 +163,11 @@ export class RwMessageService {
         if (isConnected) {
           // Subscribe after reconnect
           if (this.subscribeDestinationMap.size > 0) {
-            this.subscribeDestinationMap.forEach((value: Destination) => {
-              this.subject.send({ command: 'subscribe_chat', data: value });
+            this.subscribeDestinationMap.forEach(({ destination }) => {
+              this.subject.send({
+                command: 'subscribe_chat',
+                data: destination,
+              });
             });
           }
           if (this.displayDisconnected) {
@@ -226,13 +230,23 @@ export class RwMessageService {
     if (destination.id === 'new') {
       return;
     }
-    this.subscribeDestinationMap.set(destination.id, destination);
+    const active = this.subscribeDestinationMap.get(destination.id);
+    if (active) {
+      active.listeners++;
+      return;
+    }
+    this.subscribeDestinationMap.set(destination.id, {
+      destination,
+      listeners: 1,
+    });
     this.subject.send({ command: 'subscribe_chat', data: destination });
   }
   unsubscribeDestination(destination: Destination) {
     if (destination.id === 'new') {
       return;
     }
+    const active = this.subscribeDestinationMap.get(destination.id);
+    if (!active || --active.listeners > 0) return;
     this.subscribeDestinationMap.delete(destination.id);
     this.subject.send({ command: 'unsubscribe_chat', data: destination });
   }

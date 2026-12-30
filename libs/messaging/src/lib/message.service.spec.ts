@@ -55,7 +55,56 @@ describe('recent conversations', () => {
     });
     service = TestBed.inject(RwMessageService);
   });
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('shares a live thread, retries its first page and releases the last viewer', () => {
+    const send = jest.fn();
+    service.subject = { send } as unknown as typeof service.subject;
+    const messages = jest
+      .spyOn(service, 'loadMessages')
+      .mockReturnValueOnce(throwError(() => new Error('502')))
+      .mockReturnValue(of({ items: [], leftAfter: 0, leftBefore: 0 }));
+    jest.spyOn(service, 'loadPinnedMessages').mockReturnValue(EMPTY);
+    jest
+      .spyOn(service, 'loadSubThreads')
+      .mockReturnValue(throwError(() => new Error('502')));
+    const chat = service.getOrCreateDestination(task);
+    chat.show(30);
+    chat.show(30);
+    expect(chat.loadState()).toBe('failed');
+    expect(messages).toHaveBeenCalledTimes(1);
+    chat.reload(30);
+    expect(messages).toHaveBeenLastCalledWith(
+      undefined,
+      task.destination,
+      30,
+      0,
+      false,
+    );
+    expect(chat.loadState()).toBe('ready');
+    expect(send).toHaveBeenCalledTimes(1);
+    chat.hide();
+    expect(send).toHaveBeenCalledTimes(1);
+    chat.hide();
+    expect(send).toHaveBeenLastCalledWith({
+      command: 'unsubscribe_chat',
+      data: task.destination,
+    });
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+  it('retains the socket subscription used by another panel', () => {
+    const send = jest.fn();
+    service.subject = { send } as unknown as typeof service.subject;
+    service.subscribeDestination(task.destination);
+    service.subscribeDestination(task.destination);
+    service.unsubscribeDestination(task.destination);
+    expect(send).toHaveBeenCalledTimes(1);
+    service.unsubscribeDestination(task.destination);
+    service.unsubscribeDestination(task.destination);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
 
   it('coalesces requests, retains recent order and counts on profile changes, and retries offline', () => {
     const pending = new Subject<DestinationInfo[]>();

@@ -1,6 +1,18 @@
+import { signal, Signal } from '@angular/core';
 import { Attachment, Issue, User } from '@renwu/core';
 import { filterFalsy } from '@renwu/utils';
-import { BehaviorSubject, Observable, Subscription, forkJoin, of } from 'rxjs';
+import {
+  BehaviorSubject,
+  Observable,
+  Subscription,
+  forkJoin,
+  of,
+  throwIfEmpty,
+  timeout,
+  take,
+  EMPTY,
+  catchError,
+} from 'rxjs';
 import { switchMap, tap } from 'rxjs/operators';
 import {
   DestinationInfo,
@@ -23,7 +35,11 @@ export interface MessageDestinationInfo extends DestinationInfo {
   message?: MessageItem;
 }
 
+type ChatLoadState = 'idle' | 'loading' | 'ready' | 'failed';
+
 export class CommonMessageDestination implements IMessageDestination {
+  readonly loadState = signal<ChatLoadState>('idle');
+  private viewers = 0;
   readonly type: DestinationType;
   info:
     | IssueDestinationInfo
@@ -99,7 +115,7 @@ export class CommonMessageDestination implements IMessageDestination {
           this.info.name = (
             info as MessageDestinationInfo
           ).message.text.getValue();
-        } catch (e) {
+        } catch {
           this.info.name = '';
         }
         break;
@@ -107,38 +123,51 @@ export class CommonMessageDestination implements IMessageDestination {
 
     // this.setSubDestination(this as MessageDestination);
   }
-  show(pageSize: number) {
-    this.latestAction = 'show';
-
+  reload(pageSize: number): void {
+    if (this.loadState() === 'loading') return;
+    this.loadState.set('loading');
     this.service
       .loadPinnedMessages(this.info.destination, false)
+      .pipe(
+        timeout({ first: 10000 }),
+        catchError(() => EMPTY),
+      )
       .subscribe((data) => {
-        if (data.items) {
-          data.items.forEach((i) => {
-            this.pinnedMessagesMap.set(
-              i.id,
-              new MessageItem(i, this as MessageDestination),
-            );
-          });
-          this.messagesMapToArray();
+        this.pinnedMessagesMap.clear();
+        for (const item of data.items ?? []) {
+          this.pinnedMessagesMap.set(
+            item.id,
+            new MessageItem(item, this as MessageDestination),
+          );
         }
+        this.messagesMapToArray();
       });
 
-    if (this.firstInit) {
-      this.service
-        .loadMessages(undefined, this.info.destination, pageSize, 0, false)
-        .subscribe((data) => {
-          this.leftBefore.next(data.leftBefore);
-          this.leftAfter.next(data.leftAfter);
-          data.items.forEach((i) => this.upsertMessage(i));
-          this.messagesMapToArray();
-        });
-      this.firstInit = false;
-    } else {
-      this.loadNext(pageSize).subscribe();
-    }
-
+    const request = this.firstInit
+      ? this.service
+          .loadMessages(undefined, this.info.destination, pageSize, 0, false)
+          .pipe(
+            tap((data) => {
+              this.leftBefore.next(data.leftBefore);
+              this.leftAfter.next(data.leftAfter);
+              for (const message of data.items ?? [])
+                this.upsertMessage(message);
+              this.messagesMapToArray();
+              this.firstInit = false;
+            }),
+          )
+      : this.loadNext(pageSize);
+    request.pipe(timeout({ first: 10000 }), throwIfEmpty()).subscribe({
+      next: () => this.loadState.set('ready'),
+      error: () => this.loadState.set('failed'),
+    });
     this.updateSubdestinations();
+  }
+  show(pageSize: number) {
+    // The task panel and messenger can show the same discussion at once.
+    if (this.viewers++ > 0) return;
+    this.latestAction = 'show';
+    this.reload(pageSize);
 
     this.service.subscribeDestination(this.info.destination);
     if (this.rootDestination) {
@@ -234,6 +263,7 @@ export class CommonMessageDestination implements IMessageDestination {
     this.messages.next(messagesArray);
   }
   hide(): void {
+    if (!this.viewers || --this.viewers) return;
     this.service.unsubscribeDestination(this.info.destination);
     if (this.rootDestination) {
       this.service.unsubscribeDestination(
@@ -443,7 +473,7 @@ export class CommonMessageDestination implements IMessageDestination {
     ) {
       this.service.dataService
         .getIssuesByIDBackgroundBuffered(this.info.destination.id)
-        .pipe(filterFalsy())
+        .pipe(filterFalsy(), take(1))
         .subscribe((issue) => {
           (this.info as IssueDestinationInfo).issue = issue;
           this.item.next(issue);
@@ -492,6 +522,7 @@ export class CommonMessageDestination implements IMessageDestination {
           });
           return forkJoin(getMessages);
         }),
+        catchError(() => EMPTY),
       )
       .subscribe();
   }
@@ -528,24 +559,25 @@ export class FavMessageDestination
     });
   }
   override show(): void {
-    this.updateFavs();
+    this.reload();
   }
-  updateFavs(): void {
-    this.service.loadFavMessage().subscribe((messages) => {
-      if (messages) {
-        const oldKeys = new Set(Array.from(this.messagesMap.keys()));
-
-        messages.forEach((i) => {
-          const message = this.upsertMessage(i);
-          oldKeys.delete(message.id);
-        });
-
-        for (const k of oldKeys) {
-          this.messagesMap.delete(k);
-        }
-        this.messagesMapToArray();
-      }
-    });
+  override reload(): void {
+    if (this.loadState() === 'loading') return;
+    this.loadState.set('loading');
+    this.service
+      .loadFavMessage()
+      .pipe(timeout({ first: 10000 }), throwIfEmpty())
+      .subscribe({
+        next: (messages) => {
+          const previous = new Set(this.messagesMap.keys());
+          for (const item of messages ?? [])
+            previous.delete(this.upsertMessage(item).id);
+          for (const id of previous) this.messagesMap.delete(id);
+          this.messagesMapToArray();
+          this.loadState.set('ready');
+        },
+        error: () => this.loadState.set('failed'),
+      });
   }
   override postFile() {
     return;
@@ -604,6 +636,8 @@ export class FavMessageDestination
 }
 
 export interface IMessageDestination {
+  readonly loadState: Signal<ChatLoadState>;
+  reload(pageSize: number): void;
   readonly type: DestinationType;
   info:
     | IssueDestinationInfo

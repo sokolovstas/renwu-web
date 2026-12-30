@@ -1,10 +1,28 @@
 import scrollmonitor, { ScrollMonitorContainer, Watcher } from 'scrollmonitor';
 
-
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostBinding, Input, OnDestroy, Output, QueryList, ViewChildren, ViewEncapsulation, inject } from '@angular/core';
+import {
+  afterNextRender,
+  AfterRenderRef,
+  Injector,
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostBinding,
+  Input,
+  OnDestroy,
+  Output,
+  QueryList,
+  ViewChildren,
+  ViewEncapsulation,
+  inject,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwButtonComponent, RwIconComponent } from '@renwu/components';
-import { Subject } from 'rxjs';
+import { Subject, merge, timeout, throwIfEmpty, finalize } from 'rxjs';
+import { nextThreadScrollTop } from './thread-scroll';
 import { takeUntil } from 'rxjs/operators';
 import { DestinationType } from '../data/messages.model';
 import { MessageItemComponent } from '../item/item.component';
@@ -20,8 +38,8 @@ import { MessageItem } from '../message-item';
     MessageItemComponent,
     RwButtonComponent,
     RwIconComponent,
-    TranslocoPipe
-],
+    TranslocoPipe,
+  ],
   templateUrl: './thread.component.html',
   styleUrl: './thread.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,7 +50,13 @@ export class MessageThreadComponent implements AfterViewInit, OnDestroy {
 
   DestinationType = DestinationType;
 
-  destroy: Subject<boolean> = new Subject<boolean>();
+  private readonly injector = inject(Injector);
+  private readonly destroy = new Subject<void>();
+  private readonly detached = new Subject<void>();
+  private openView?: AfterRenderRef;
+  private watchView?: AfterRenderRef;
+  private attached = false;
+  protected failedPage?: 'prev' | 'next';
 
   @ViewChildren('scroller')
   scroller: QueryList<ElementRef>;
@@ -58,24 +82,20 @@ export class MessageThreadComponent implements AfterViewInit, OnDestroy {
 
   @Input()
   set destination(value: MessageDestination) {
-    if (this.destination && this.destination !== value) {
-      this.messages = [];
-
-      this.removeScrollWatchers();
-      this.leftMessagesBefore = 0;
-      this.leftMessagesAfter = 0;
-      this.cd.detectChanges();
-      this.destination.hide();
-    }
-    setTimeout(() => {
-      if (value && value.id && value.id !== 'new') {
-        this._destination = value;
-        this.destination.show(this.pagesize);
+    if (this._destination === value) return;
+    this.detach();
+    this._destination = value;
+    if (!value?.id || value.id === 'new') return;
+    this.openView = afterNextRender(
+      () => {
+        this.attached = true;
+        value.show(this.pagesize);
         this.setDestination();
         this.setScrollWatchers();
-        this.cd.detectChanges();
-      }
-    }, 100);
+        this.cd.markForCheck();
+      },
+      { injector: this.injector },
+    );
   }
   get destination(): MessageDestination {
     return this._destination;
@@ -90,165 +110,148 @@ export class MessageThreadComponent implements AfterViewInit, OnDestroy {
   leftMessagesAfter = 0;
   loadingMessages: boolean;
   fromSidebar: boolean;
-  messages: MessageItem[];
-  pinnedMessages: MessageItem[];
+  messages: MessageItem[] = [];
+  pinnedMessages: MessageItem[] = [];
   threadStartMessage: MessageItem;
 
   scrollMonitorContainer: ScrollMonitorContainer;
   scrollMonitorNextWatcher: Watcher;
   scrollMonitorPrevWatcher: Watcher;
 
-  action: string;
-  ngOnDestroy() {
+  private detach() {
+    this.openView?.destroy();
+    this.detached.next();
     this.removeScrollWatchers();
-  }
-  setDestination() {
-    if (!this.destination) {
-      return;
-    }
-    this.destination.leftBefore
-      .pipe(takeUntil(this.destroy))
-      .subscribe((count) => {
-        setTimeout(() => {
-          this.leftMessagesBefore = count;
-          this.setScrollWatchers();
-          this.cd.markForCheck();
-        });
-      });
-
-    this.destination.leftAfter
-      .pipe(takeUntil(this.destroy))
-      .subscribe((count) => {
-        setTimeout(() => {
-          this.leftMessagesAfter = count;
-          this.setScrollWatchers();
-          this.cd.markForCheck();
-        });
-      });
-
-    this.destination.messages
-      .pipe(takeUntil(this.destroy))
-      .subscribe((messages) => {
-        const initScrollHeight = this.scroller.first.nativeElement.scrollHeight;
-        const initScrollTop = this.scroller.first.nativeElement.scrollTop;
-        this.messages = messages;
-        this.cd.detectChanges();
-        if (
-          this.destination.scrollTop === undefined ||
-          this.destination.latestAction === 'prev' ||
-          this.destination.latestAction === 'next'
-        ) {
-          this.scroller.first.nativeElement.scrollTop =
-            initScrollTop +
-            this.scroller.first.nativeElement.scrollHeight -
-            initScrollHeight;
-        } else if (this.destination.latestAction === 'new') {
-          this.scroller.first.nativeElement.scrollTop = initScrollHeight;
-        } else if (
-          this.destination.latestAction === 'show' ||
-          this.destination.scrollTop
-        ) {
-          this.scroller.first.nativeElement.scrollTop =
-            this.destination.scrollTop;
-        } else if (this.messages.length > 0 && this.scrollMonitorContainer) {
-          this.scroller.first.nativeElement.scrollTop = initScrollHeight;
-        }
-        this.setScrollWatchers();
-      });
-
-    this.destination.pinnedMessages
-      .pipe(takeUntil(this.destroy))
-      .subscribe((messages) => {
-        this.pinnedMessages = messages;
-        this.cd.markForCheck();
-      });
-
+    if (this.attached) this.destination.hide();
+    this.attached = false;
+    this.messages = [];
+    this.pinnedMessages = [];
     this.threadStartMessage = undefined;
+    this.leftMessagesBefore = this.leftMessagesAfter = 0;
+    this.failedPage = undefined;
+    this.loadingMessages = false;
+  }
 
-    if (this.destination.type === DestinationType.MESSAGE) {
-      this.threadStartMessage = (
-        this.destination.info as MessageDestinationInfo
-      ).message;
-    }
-    this.cd.markForCheck();
+  ngOnDestroy() {
+    this.detach();
+    this.destroy.next();
+    this.destroy.complete();
+    this.detached.complete();
+  }
+
+  private setDestination() {
+    const chat = this.destination;
+    chat.leftBefore.pipe(takeUntil(this.detached)).subscribe((count) => {
+      this.leftMessagesBefore = count;
+      this.cd.markForCheck();
+    });
+    chat.leftAfter.pipe(takeUntil(this.detached)).subscribe((count) => {
+      this.leftMessagesAfter = count;
+      this.cd.markForCheck();
+    });
+    if (chat.type === DestinationType.MESSAGE)
+      this.threadStartMessage = (chat.info as MessageDestinationInfo).message;
+    chat.pinnedMessages.pipe(takeUntil(this.detached)).subscribe((messages) => {
+      this.pinnedMessages = messages;
+      this.cd.markForCheck();
+    });
+    chat.messages.pipe(takeUntil(this.detached)).subscribe((messages) => {
+      const element = this.scroller.first?.nativeElement as HTMLElement;
+      this.messages = messages;
+      if (!element) return;
+      const prevScrollHeight = element.scrollHeight,
+        prevScrollTop = element.scrollTop;
+      this.cd.detectChanges();
+      if (!this.noScroll) {
+        element.scrollTop = nextThreadScrollTop({
+          action: chat.latestAction,
+          savedScrollTop: chat.scrollTop,
+          prevScrollHeight,
+          prevScrollTop,
+          nextScrollHeight: element.scrollHeight,
+        });
+      }
+      this.setScrollWatchers();
+    });
   }
   ngAfterViewInit() {
-    this.scroller.changes.pipe(takeUntil(this.destroy)).subscribe(() => {
-      this.setScrollWatchers();
-    });
-
-    this.loadPrev.changes.pipe(takeUntil(this.destroy)).subscribe(() => {
-      this.setScrollWatchers();
-    });
-
-    this.loadNext.changes.pipe(takeUntil(this.destroy)).subscribe(() => {
-      this.setScrollWatchers();
-    });
+    merge(this.scroller.changes, this.loadPrev.changes, this.loadNext.changes)
+      .pipe(takeUntil(this.destroy))
+      .subscribe(() => this.setScrollWatchers());
   }
-  setScrollWatchers() {
-    setTimeout(() => {
-      if (this.scroller && this.scroller.length) {
+  private setScrollWatchers() {
+    this.watchView?.destroy();
+    this.watchView = afterNextRender(
+      () => {
+        this.watchView = undefined;
         this.removeScrollWatchers();
-        const scroller =
+        if (!this.attached || !this.scroller.first) return;
+        const element =
           this.scrollContainer || this.scroller.first.nativeElement;
-        this.scrollMonitorContainer = scrollmonitor.createContainer(scroller);
+        this.scrollMonitorContainer = scrollmonitor.createContainer(element);
         if (this.autoload) {
           if (this.loadPrev.first) {
             this.scrollMonitorPrevWatcher = this.scrollMonitorContainer.create(
               this.loadPrev.first.nativeElement,
             );
-            this.scrollMonitorPrevWatcher.fullyEnterViewport(() => {
-              if (this.loadingMessages) {
-                return;
-              }
-              this.loadingMessages = true;
-              this.cd.markForCheck();
-              this.destination
-                .loadPrev(this.pagesize)
-                .subscribe(() => (this.loadingMessages = false));
-            }, true);
+            this.scrollMonitorPrevWatcher.fullyEnterViewport(
+              () => this.loadPage('prev', true),
+              true,
+            );
           }
           if (this.loadNext.first) {
             this.scrollMonitorNextWatcher = this.scrollMonitorContainer.create(
               this.loadNext.first.nativeElement,
             );
-            this.scrollMonitorNextWatcher.fullyEnterViewport(() => {
-              if (this.loadingMessages) {
-                return;
-              }
-              this.loadingMessages = true;
-              this.cd.markForCheck();
-              this.destination
-                .loadNext(this.pagesize)
-                .subscribe(() => (this.loadingMessages = false));
-            }, true);
+            this.scrollMonitorNextWatcher.fullyEnterViewport(
+              () => this.loadPage('next', true),
+              true,
+            );
           }
         }
         this.cd.markForCheck();
-      }
-    }, 100);
+      },
+      { injector: this.injector },
+    );
   }
-  onLoadPrev() {
-    this.action = 'prev';
+  protected loadPage(direction: 'next' | 'prev', automatic = false) {
+    if (
+      !this.attached ||
+      this.loadingMessages ||
+      (automatic && this.failedPage)
+    )
+      return;
+    const request =
+      direction === 'prev'
+        ? this.destination.loadPrev(this.pagesize)
+        : this.destination.loadNext(this.pagesize);
     this.loadingMessages = true;
-    this.destination
-      .loadPrev(this.pagesize)
-      .subscribe(() => (this.loadingMessages = false));
-  }
-  onLoadNext() {
-    this.action = 'next';
-    this.loadingMessages = true;
-    this.destination
-      .loadNext(this.pagesize)
-      .subscribe(() => (this.loadingMessages = false));
+    this.failedPage = undefined;
+    this.cd.markForCheck();
+    request
+      .pipe(
+        timeout({ first: 10000 }),
+        throwIfEmpty(),
+        takeUntil(this.detached),
+        finalize(() => {
+          this.loadingMessages = false;
+          this.cd.markForCheck();
+        }),
+      )
+      .subscribe({
+        error: () => {
+          this.failedPage = direction;
+        },
+      });
   }
   onScroll() {
     if (this.messages.length > 0 && this.scrollMonitorContainer) {
       this.destination.setScroll(this.scroller.first.nativeElement.scrollTop);
     }
   }
-  removeScrollWatchers() {
-    this.cd.markForCheck();
+  private removeScrollWatchers() {
+    this.watchView?.destroy();
+    this.watchView = undefined;
     if (this.scrollMonitorContainer) {
       this.scrollMonitorContainer.destroy();
       this.scrollMonitorContainer = undefined;

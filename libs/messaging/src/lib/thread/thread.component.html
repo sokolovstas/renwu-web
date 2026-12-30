@@ -1,15 +1,42 @@
 <div class="renwu-messaging-thread__scroller" #scroller (scroll)="onScroll()">
+  @if (destination; as chat) {
+    @if (chat.loadState() === 'failed' || failedPage) {
+      <div role="alert" class="thread-notice">
+        {{ 'messaging.load-failed' | transloco }}
+        <rw-button
+          typeButton="link"
+          [text]="'messaging.retry' | transloco"
+          (clicked)="failedPage ? loadPage(failedPage) : chat.reload(pagesize)"
+        />
+      </div>
+    } @else if (
+      !messages.length &&
+      !pinnedMessages.length &&
+      !threadStartMessage &&
+      !noScroll
+    ) {
+      <div role="status" class="thread-notice">
+        {{
+          (chat.loadState() !== 'ready'
+            ? 'messaging.loading'
+            : chat.type === DestinationType.FAV
+              ? 'messaging.no-favorites'
+              : 'messaging.no-messages'
+          ) | transloco
+        }}
+      </div>
+    }
+  }
   @if (pinnedMessages?.length > 0) {
-    <div
-      class="renwu-messaging-thread__pinned"
-      >
+    <div class="renwu-messaging-thread__pinned">
       <rw-icon icon="pin-1" />
       @for (message of pinnedMessages; track message; let i = $index) {
-        <renwu-messaging-item [message]="message"
+        <renwu-messaging-item
+          [message]="message"
           [destination]="destination"
           [scrollMonitorContainer]="scrollMonitorContainer"
           (clickSubDestination)="clickedSubDestination($event)"
-         />
+        />
       }
     </div>
   }
@@ -18,42 +45,44 @@
       <rw-button
         class="renwu-messaging-thread__load-button"
         typeButton="link"
-        (clicked)="onLoadPrev()"
+        (clicked)="loadPage('prev')"
         [inProgress]="loadingMessages"
         >{{
-        'messaging.%leftMessagesBefore%-previous-messages'
-        | transloco: { leftMessagesBefore }
+          'messaging.%leftMessagesBefore%-previous-messages'
+            | transloco: { leftMessagesBefore }
         }}</rw-button
-        >
-      </div>
-    }
-    @if (threadStartMessage) {
-      <renwu-messaging-item [message]="threadStartMessage"
-        [threadStarter]="true"
-        [destination]="destination"
-        (clickSubDestination)="clickedSubDestination($event)"
-       />
-    }
-
-    @for (message of messages; track message; let i = $index) {
-      <renwu-messaging-item [message]="message"
-        [destination]="destination"
-        [scrollMonitorContainer]="scrollMonitorContainer"
-        (clickSubDestination)="clickedSubDestination($event)"
-       />
-    }
-    @if (leftMessagesAfter) {
-      <div #loadNext>
-        <rw-button
-          class="renwu-messaging-thread__load-button"
-          typeButton="link"
-          (clicked)="onLoadNext()"
-          [inProgress]="loadingMessages"
-          >{{
-          'messaging.%leftMessagesAfter%-next-messages'
-          | transloco: { leftMessagesAfter }
-          }}</rw-button
-          >
-        </div>
-      }
+      >
     </div>
+  }
+  @if (threadStartMessage) {
+    <renwu-messaging-item
+      [message]="threadStartMessage"
+      [threadStarter]="true"
+      [destination]="destination"
+      (clickSubDestination)="clickedSubDestination($event)"
+    />
+  }
+
+  @for (message of messages; track message; let i = $index) {
+    <renwu-messaging-item
+      [message]="message"
+      [destination]="destination"
+      [scrollMonitorContainer]="scrollMonitorContainer"
+      (clickSubDestination)="clickedSubDestination($event)"
+    />
+  }
+  @if (leftMessagesAfter) {
+    <div #loadNext>
+      <rw-button
+        class="renwu-messaging-thread__load-button"
+        typeButton="link"
+        (clicked)="loadPage('next')"
+        [inProgress]="loadingMessages"
+        >{{
+          'messaging.%leftMessagesAfter%-next-messages'
+            | transloco: { leftMessagesAfter }
+        }}</rw-button
+      >
+    </div>
+  }
+</div>

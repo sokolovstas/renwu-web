@@ -12,6 +12,20 @@ renwu-messaging-thread {
     width: 100%;
     overflow: auto;
   }
+  &__scroller .thread-notice {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 14px;
+    color: var(--gray-600);
+    font-size: 14px;
+    text-align: center;
+    &:only-child {
+      margin: auto;
+    }
+  }
   &__load-button {
     width: 100%;
   }
