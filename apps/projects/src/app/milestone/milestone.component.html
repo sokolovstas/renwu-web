@@ -1,49 +1,90 @@
-@if (milestone()) {
-  <renwu-page
-    title="{{ milestone().title }} - {{ milestone().date | rwDate: 'P' }}"
-    [breadcrumbs]="[
+<renwu-page
+  [title]="milestone()?.title || ('projects.milestones' | transloco)"
+  [breadcrumbs]="[
     { title: 'projects.projects' | transloco, url: '../../../' },
-    { title: currentProject().key, url: '../../' },
-    { title: 'projects.milestones' | transloco, url: '../' }
-    ]"
+    { title: currentProject()?.key, url: '../../' },
+    { title: 'projects.milestones' | transloco, url: '../' },
+  ]"
+>
+  @if (milestone()?.date; as date) {
+    <span subtitle
+      >{{ 'projects.date-estimated' | transloco }} ·
+      {{ date | rwDate: 'PP' }}</span
     >
-    @if (tasks | async; as tasks) {
-      <div>
+  }
+  @if (milestone()) {
+    <rw-button
+      action
+      iconClass="add-bold"
+      typeButton="primary"
+      [text]="'projects.add-task' | transloco"
+      (clicked)="addTaskToMilestone()"
+    />
+  }
+  @if (milestone(); as item) {
+    @if (item.description) {
+      <p class="description">{{ item.description }}</p>
+    }
+    @if (
+      listOptions().queryString && listOptions().queryString !== baseQuery()
+    ) {
+      <div class="filter">
+        <span>{{ listOptions().queryString }}</span>
+        <rw-button
+          typeButton="quiet"
+          [text]="'projects.reset-filter' | transloco"
+          (clicked)="resetFilter()"
+        />
+      </div>
+    }
+    @if (results | async; as result) {
+      @if (result.state === 'loading') {
+        <div class="notice" role="status">
+          {{ 'projects.loading' | transloco }}
+        </div>
+      } @else if (result.state === 'failed') {
+        <div class="notice" role="alert">
+          {{ 'projects.tasks-failed' | transloco }}
+          <rw-button
+            typeButton="secondary"
+            [text]="'projects.retry' | transloco"
+            (clicked)="issueTableService.reload()"
+          />
+        </div>
+      } @else if (!result.issues.length) {
+        <div class="notice" role="status">
+          {{ 'projects.milestone-no-tasks' | transloco }}
+        </div>
+      } @else {
         <renwu-issue-table
-          class="text-sm"
-          [issues]="tasks"
+          [issues]="result.issues"
           (clicked)="issueClick($event)"
           [groupable]="true"
           [sortable]="true"
           [showExport]="true"
           [listOptions]="listOptions()"
           (listOptionsChange)="updateListOptions($event)"
-          >
-          <renwu-issue-status-bar header
-            class="mb-4"
-            [issues]="tasks"
+        >
+          <renwu-issue-status-bar
+            header
+            class="mb-2"
+            [issues]="result.issues"
             [groupBy]="[listOptions().group.field]"
             (itemClick)="filterByBar($event)"
-           />
-          <div
-            footer
-            class="text-sm text-gray-500 flex flex-row flex-wrap items-center"
-            >
-            {{ listOptions().queryString }}&nbsp;&nbsp;<rw-button
-            typeButton="link"
-            (clicked)="resetFilter()"
-            >{{ 'projects.reset-filter' | transloco }}</rw-button
-            >
-          </div></renwu-issue-table
-          >
-        </div>
+          />
+        </renwu-issue-table>
       }
-      <rw-button
-        action
-        iconClass="add-bold"
-        typeButton="primary"
-        (clicked)="addTaskToMilestone()"
-        >{{ 'projects.add-task' | transloco }}</rw-button
-        >
-      </renwu-page>
     }
+  } @else if (milestone() === null) {
+    <div class="notice" role="alert">
+      {{ 'projects.milestone-failed' | transloco }}
+      <rw-button
+        typeButton="secondary"
+        [text]="'projects.retry' | transloco"
+        (clicked)="reload.next()"
+      />
+    </div>
+  } @else {
+    <div class="notice" role="status">{{ 'projects.loading' | transloco }}</div>
+  }
+</renwu-page>

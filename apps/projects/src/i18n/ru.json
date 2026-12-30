@@ -93,5 +93,10 @@
   "milestone-updated": "Веха обновлена",
   "are-you-sure-you-want-to-archive-version \"%title%\"?": "Вы действительно хотите архивировать веху \"{{title}}\"?",
   "all-not-closed-issue-will-be-moved-to-unplanned.": "Веха будет удалена из всех не закрытых задач и они передвинутся в незапланированные",
-  "are-you-sure-you-want-to-unarchive-version \"%title%\"?": "Вы хотите разархивировать веху \"{{title}}\"?"
+  "are-you-sure-you-want-to-unarchive-version \"%title%\"?": "Вы хотите разархивировать веху \"{{title}}\"?",
+  "loading": "Загрузка…",
+  "retry": "Повторить",
+  "tasks-failed": "Не удалось загрузить задачи.",
+  "milestone-failed": "Не удалось загрузить веху.",
+  "milestone-no-tasks": "Задач по этому фильтру нет."
 }

@@ -93,5 +93,10 @@
   "milestone-updated": "Milestone updated",
   "are-you-sure-you-want-to-archive-version \"%title%\"?": "Are you sure you want to archive version \"{{title}}\"?",
   "all-not-closed-issue-will-be-moved-to-unplanned.": "Milestones will be deleted for all tasks and task will be unplanned",
-  "are-you-sure-you-want-to-unarchive-version \"%title%\"?": "Are you sure you want to unarchive version \"{{title}}\"?"
+  "are-you-sure-you-want-to-unarchive-version \"%title%\"?": "Are you sure you want to unarchive version \"{{title}}\"?",
+  "loading": "Loading…",
+  "retry": "Retry",
+  "tasks-failed": "Could not load tasks.",
+  "milestone-failed": "Could not load milestone.",
+  "milestone-no-tasks": "No matching tasks."
 }

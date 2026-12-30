@@ -1,26 +1,23 @@
 import { inject } from '@angular/core';
 import {
-  ActivatedRouteSnapshot,
+  RedirectCommand,
+  ResolveFn,
   createUrlTreeFromSnapshot,
 } from '@angular/router';
-import { RwDataService } from '@renwu/core';
-import { defaultIfEmpty, firstValueFrom } from 'rxjs';
+import { RwDataService, SavedSearchQuery } from '@renwu/core';
+import { defaultIfEmpty, map } from 'rxjs';
 
-/**
- * Open a saved filter by its own id.
- * The list endpoint can fail independently (dev currently 500s while decoding
- * `update`), and that must not bounce a real filter back to an empty index.
- */
-export const checkEmptyFilter = async (route: ActivatedRouteSnapshot) => {
+// Resolve the filter by its own id once, independently of the sidebar catalogue.
+export const checkEmptyFilter: ResolveFn<SavedSearchQuery> = (route) => {
   const id = route.paramMap.get('id');
-  if (!id) {
-    return true;
-  }
-  const query = await firstValueFrom(
-    inject(RwDataService).getSearchQuery(id).pipe(defaultIfEmpty(null)),
-  );
-  if (!query?.id) {
-    return createUrlTreeFromSnapshot(route, ['..']);
-  }
-  return true;
+  return inject(RwDataService)
+    .getSearchQuery(id)
+    .pipe(
+      defaultIfEmpty(null),
+      map((query) =>
+        query?.id
+          ? query
+          : new RedirectCommand(createUrlTreeFromSnapshot(route, ['..'])),
+      ),
+    );
 };

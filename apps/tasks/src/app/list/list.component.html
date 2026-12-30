@@ -1,7 +1,9 @@
 <renwu-page
   title="{{ query()?.title }}"
-  [breadcrumbs]="[{ title: 'tasks.filters' | transloco, url: '..', showSidebar: true }]"
-  >
+  [breadcrumbs]="[
+    { title: 'tasks.filters' | transloco, url: '..', showSidebar: true },
+  ]"
+>
   @if (queryString()) {
     <rw-button
       action
@@ -16,32 +18,63 @@
     />
   }
   <div subtitle>
-    <renwu-query-builder [query]="queryString()"
+    <renwu-query-builder
+      [query]="queryString()"
       (queryChange)="updateQuery($event)"
-     />
+    />
   </div>
-  @if (allTask | async; as issues) {
-    <renwu-issue-table
-      class="w-full text-sm"
-      [issues]="issues"
-      (clicked)="issueClick($event)"
-      [sortable]="true"
-      [groupable]="true"
-      [showExport]="true"
-      [listOptions]="listOptions()"
-      (listOptionsChange)="updateListOptions($event)"
-      >
-      <renwu-issue-status-bar header
-        class="mb-2"
+  @if (isDirty()) {
+    <div class="reset">
+      <rw-button
+        typeButton="quiet"
+        [text]="'tasks.reset-query' | transloco"
+        (clicked)="resetFilter()"
+      />
+    </div>
+  }
+  @if (results | async; as result) {
+    @let issues = result.issues;
+    @if (result.state === 'loading') {
+      <div class="message" role="status">{{ 'tasks.loading' | transloco }}</div>
+    } @else if (result.state === 'failed') {
+      <div class="message" role="alert">
+        {{ 'tasks.load-error' | transloco }}
+        <rw-button
+          typeButton="secondary"
+          [text]="'tasks.retry' | transloco"
+          (clicked)="issueTableService.reload()"
+        />
+      </div>
+    } @else if (!issues.length) {
+      <div class="message" role="status">
+        {{
+          (queryString() ? 'tasks.no-matches' : 'tasks.start-query') | transloco
+        }}
+      </div>
+    } @else {
+      <renwu-issue-table
+        class="w-full text-sm"
         [issues]="issues"
-        [groupBy]="[listOptions().group.field]"
-        (itemClick)="filterByBar($event)"
-       />
-    </renwu-issue-table>
+        (clicked)="issueClick($event)"
+        [sortable]="true"
+        [groupable]="true"
+        [showExport]="true"
+        [listOptions]="listOptions()"
+        (listOptionsChange)="updateListOptions($event)"
+      >
+        <renwu-issue-status-bar
+          header
+          class="mb-2"
+          [issues]="issues"
+          [groupBy]="[listOptions().group.field]"
+          (itemClick)="filterByBar($event)"
+        />
+      </renwu-issue-table>
+    }
   }
   <rw-button
     action
-    [disabled]="!isDirty()"
+    [disabled]="!queryString() || !isDirty()"
     (clicked)="saveFilter()"
     >{{ 'tasks.save-filter' | transloco }}</rw-button
   >

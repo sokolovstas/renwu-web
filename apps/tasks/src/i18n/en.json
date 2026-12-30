@@ -22,5 +22,7 @@
   "show-children": "Show subtasks of",
   "more": "Show more",
   "loading": "Loading tasks…",
-  "no-matches": "No matching tasks"
+  "no-matches": "No matching tasks",
+  "reset-query": "Restore saved filter",
+  "start-query": "Enter a query or choose a saved filter."
 }

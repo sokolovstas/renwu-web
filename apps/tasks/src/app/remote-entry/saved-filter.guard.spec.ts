@@ -23,7 +23,7 @@ describe('checkEmptyFilter', () => {
               { path: '', pathMatch: 'full', component: OutletStub },
               {
                 path: ':id',
-                canActivate: [checkEmptyFilter],
+                resolve: { filter: checkEmptyFilter },
                 component: OutletStub,
               },
             ],
@@ -45,6 +45,7 @@ describe('checkEmptyFilter', () => {
     await expect(navigate(getSearchQuery, '/list/abc')).resolves.toBe(
       '/list/abc',
     );
+    expect(getSearchQuery).toHaveBeenCalledTimes(1);
     expect(getSearchQuery).toHaveBeenCalledWith('abc');
   });
 

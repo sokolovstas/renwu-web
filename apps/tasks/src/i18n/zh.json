@@ -22,5 +22,7 @@
   "show-children": "显示子任务",
   "more": "显示更多",
   "loading": "正在加载任务…",
-  "no-matches": "未找到匹配的任务"
+  "no-matches": "未找到匹配的任务",
+  "reset-query": "恢复已保存的筛选",
+  "start-query": "输入查询或选择已保存的筛选。"
 }

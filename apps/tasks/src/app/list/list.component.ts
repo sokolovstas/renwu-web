@@ -2,19 +2,14 @@ import { AsyncPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnDestroy,
   computed,
-  effect,
   inject,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwPageComponent, RwSidebarService } from '@renwu/app-ui';
-import {
-  RwButtonComponent,
-  RwModalService,
-} from '@renwu/components';
+import { RwButtonComponent, RwModalService } from '@renwu/components';
 
 import {
   Issue,
@@ -26,10 +21,9 @@ import {
   RwIssueTableComponent,
   RwQueryBuilderService,
   RwSearchService,
-  RwWebsocketService,
   SavedSearchQuery,
 } from '@renwu/core';
-import { distinctUntilChanged, map, of, shareReplay, switchMap, tap } from 'rxjs';
+import { map, switchMap, tap } from 'rxjs';
 import { SaveFilterComponent } from '../save-filter/save-filter.component';
 
 @Component({
@@ -50,12 +44,11 @@ import { SaveFilterComponent } from '../save-filter/save-filter.component';
   styleUrl: './list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ListComponent implements OnDestroy {
+export class ListComponent {
   sidebarService = inject(RwSidebarService);
   dataService = inject(RwDataService);
   searchService = inject(RwSearchService);
   queryBuilderService = inject(RwQueryBuilderService);
-  websocketService = inject(RwWebsocketService);
   issueTableService = inject(IssueTableService);
   modalService = inject(RwModalService);
   router = inject(Router);
@@ -63,12 +56,9 @@ export class ListComponent implements OnDestroy {
 
   listOptions = toSignal(this.searchService.listOptions);
   query = toSignal(
-    this.route.paramMap.pipe(
-      map((params) => params.get('id')),
-      distinctUntilChanged(),
-      switchMap((id) =>
-        id ? this.dataService.getSearchQuery(id) : of(null),
-      ),
+    this.route.data.pipe(
+      map((data) => data['filter'] as SavedSearchQuery),
+      tap((query) => this.searchService.setListOptions(new ListOptions(query))),
     ),
   );
 
@@ -82,25 +72,7 @@ export class ListComponent implements OnDestroy {
     return (saved.query_string || '') !== current;
   });
 
-  allTask = this.searchService.listOptions.pipe(
-    switchMap((q: ListOptions) => {
-      if (q.queryString || q.hash) {
-        return this.searchService.search(q.queryString, '', q.hash);
-      }
-      return of({ issues: [] });
-    }),
-    map((r) => r.issues),
-    this.issueTableService.getRefreshedList(this.searchService.listOptions),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
-  setListOptionsFromQuery = effect(() =>
-    this.searchService.setListOptions(new ListOptions(this.query())),
-  );
-
-  ngOnDestroy(): void {
-    this.websocketService.clearId('issuelist');
-  }
+  readonly results = this.issueTableService.watch(this.searchService);
 
   issueClick(issue: Issue) {
     this.sidebarService.currentTask.next(issue);
@@ -118,7 +90,7 @@ export class ListComponent implements OnDestroy {
   updateQuery(value: string) {
     this.searchService.updateQuery(value);
   }
-  async resetFilter() {
+  resetFilter() {
     this.searchService.setListOptions(new ListOptions(this.query()));
   }
 

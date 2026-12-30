@@ -11,6 +11,9 @@
   flex: 1;
   min-height: 0;
   padding: 16px;
+  @media (width < 852px) {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
   overflow: auto;
 }
 
@@ -29,15 +32,6 @@
   margin-bottom: 12px;
 }
 
-.profile-tasks__footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 16px;
-  margin-top: 16px;
-}
-
 .profile-tasks__filter {
   display: flex;
   flex-wrap: wrap;
@@ -45,11 +39,19 @@
   gap: 8px;
   min-width: 0;
   font-size: 0.875rem;
-  color: var(--gray-500);
+  color: var(--gray-700);
 }
 
 .profile-tasks__filter-query {
-  word-break: break-word;
+  display: flex;
+  gap: 8px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--black);
+  strong {
+    color: var(--gray-700);
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .profile-tasks__empty {

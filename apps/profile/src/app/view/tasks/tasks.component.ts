@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwSidebarService } from '@renwu/app-ui';
-import { RwButtonComponent, RwPagerComponent } from '@renwu/components';
+import { RwButtonComponent } from '@renwu/components';
 import {
   Issue,
   IssueTableService,
@@ -21,17 +21,7 @@ import {
   RwUserService,
   User,
 } from '@renwu/core';
-import {
-  BehaviorSubject,
-  combineLatest,
-  distinctUntilChanged,
-  filter,
-  map,
-  of,
-  shareReplay,
-  switchMap,
-  tap,
-} from 'rxjs';
+import { distinctUntilChanged, filter, tap } from 'rxjs';
 import { ProfileUserService } from '../../profile-user.service';
 
 @Component({
@@ -41,7 +31,6 @@ import { ProfileUserService } from '../../profile-user.service';
     AsyncPipe,
     TranslocoPipe,
     RwIssueTableComponent,
-    RwPagerComponent,
     RwButtonComponent,
     IssuesStatusBarComponent,
   ],
@@ -54,12 +43,9 @@ export class ViewTasksComponent {
   private readonly profileProfileUserService = inject(ProfileUserService);
   private readonly userService = inject(RwUserService);
   private readonly searchService = inject(RwSearchService);
-  private readonly issueTableService = inject(IssueTableService);
+  protected readonly issueTableService = inject(IssueTableService);
   private readonly sidebarService = inject(RwSidebarService);
   private readonly destroyRef = inject(DestroyRef);
-
-  protected readonly page = new BehaviorSubject(0);
-  protected readonly pageSize = 10;
 
   /** Base OQL for the profile user; reset returns to this. */
   protected baseQuery = '';
@@ -76,27 +62,7 @@ export class ViewTasksComponent {
     () => Boolean(this.baseQuery) && this.queryString() !== this.baseQuery,
   );
 
-  protected readonly issues = this.searchService.listOptions.pipe(
-    switchMap((options: ListOptions) => {
-      if (!options.queryString && !options.hash) {
-        return of({ issues: [] as Issue[] });
-      }
-      this.page.next(0);
-      return this.searchService.search(options.queryString, '', options.hash);
-    }),
-    map((r) => r.issues ?? []),
-    this.issueTableService.getRefreshedList(this.searchService.listOptions),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
-  protected readonly issuesDisplay = combineLatest([
-    this.page,
-    this.issues,
-  ]).pipe(
-    map(([p, list]) =>
-      list.slice(p * this.pageSize, (p + 1) * this.pageSize),
-    ),
-  );
+  protected readonly results = this.issueTableService.watch(this.searchService);
 
   constructor() {
     this.profileProfileUserService.currentUser
@@ -137,8 +103,7 @@ export class ViewTasksComponent {
   }
 
   private buildBaseQuery(user: User): string {
-    const username =
-      this.userService.getUsername(user) || user.username || '';
+    const username = this.userService.getUsername(user) || user.username || '';
     if (!username) return '';
     const isMe = Boolean(user.id && this.userService.getIsCurrent(user.id));
     const assignee = isMe ? '$me' : `"${username}"`;

@@ -46,7 +46,7 @@ export const ROUTES: Route[] = [
           },
           {
             path: ':id',
-            canActivate: [checkEmptyFilter],
+            resolve: { filter: checkEmptyFilter },
             component: ListComponent,
           },
         ],

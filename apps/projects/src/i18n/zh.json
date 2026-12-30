@@ -93,5 +93,10 @@
   "milestone-updated": "projects.milestone-updated",
   "are-you-sure-you-want-to-archive-version \"%title%\"?": "projects.are-you-sure-you-want-to-archive-version \"%title%\"?",
   "all-not-closed-issue-will-be-moved-to-unplanned.": "projects.all-not-closed-issue-will-be-moved-to-unplanned.",
-  "are-you-sure-you-want-to-unarchive-version \"%title%\"?": "projects.are-you-sure-you-want-to-unarchive-version \"%title%\"?"
+  "are-you-sure-you-want-to-unarchive-version \"%title%\"?": "projects.are-you-sure-you-want-to-unarchive-version \"%title%\"?",
+  "loading": "正在加载…",
+  "retry": "重试",
+  "tasks-failed": "任务加载失败。",
+  "milestone-failed": "无法加载里程碑。",
+  "milestone-no-tasks": "没有匹配的任务。"
 }

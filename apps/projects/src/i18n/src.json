@@ -93,5 +93,10 @@
   "milestone-updated": "projects.milestone-updated",
   "are-you-sure-you-want-to-archive-version \"%title%\"?": "projects.are-you-sure-you-want-to-archive-version \"%title%\"?",
   "all-not-closed-issue-will-be-moved-to-unplanned.": "projects.all-not-closed-issue-will-be-moved-to-unplanned.",
-  "are-you-sure-you-want-to-unarchive-version \"%title%\"?": "projects.are-you-sure-you-want-to-unarchive-version \"%title%\"?"
+  "are-you-sure-you-want-to-unarchive-version \"%title%\"?": "projects.are-you-sure-you-want-to-unarchive-version \"%title%\"?",
+  "loading": "projects.loading",
+  "retry": "projects.retry",
+  "tasks-failed": "projects.tasks-failed",
+  "milestone-failed": "projects.milestone-failed",
+  "milestone-no-tasks": "projects.milestone-no-tasks"
 }

@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   effect,
+  computed,
   inject,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -25,15 +26,17 @@ import {
   RwIssueTableComponent,
   RwQueryBuilderService,
   RwSearchService,
-  RwWebsocketService,
 } from '@renwu/core';
 import {
   distinctUntilChanged,
   map,
-  merge,
-  shareReplay,
   switchMap,
   tap,
+  of,
+  catchError,
+  throwIfEmpty,
+  Subject,
+  startWith,
 } from 'rxjs';
 import { AddMilestoneComponent } from '../add-milestone/add-milestone.component';
 import { ProjectService } from '../project.service';
@@ -65,35 +68,40 @@ export class MilestoneComponent {
   projectService = inject(ProjectService);
   modalService = inject(RwModalService);
   router = inject(Router);
-  websocketService = inject(RwWebsocketService);
-  milestone = toSignal(
+  readonly reload = new Subject<void>();
+  readonly milestone = toSignal(
     inject(ActivatedRoute).paramMap.pipe(
       map((p) => p.get('id')),
       distinctUntilChanged(),
-      switchMap((id) => this.dataService.getMilestone(id)),
-      distinctUntilChanged((p, c) => p.id === c.id),
+      switchMap((id) =>
+        this.reload.pipe(
+          startWith(undefined),
+          switchMap(() =>
+            this.dataService.getMilestone(id).pipe(
+              throwIfEmpty(),
+              map((item) => (item?.title ? item : null)),
+              catchError(() => of(null)),
+              startWith(undefined),
+            ),
+          ),
+        ),
+      ),
     ),
   );
-  currentProject = toSignal(this.projectService.currentProject);
-
-  setListOptionsFromQuery = effect(() => {
-    this.searchService.updateQuery(
-      `milestones="${this.milestone().title}" AND project="${
-        this.milestone().container.key
-      }"`,
+  readonly currentProject = toSignal(this.projectService.currentProject);
+  readonly baseQuery = computed(() => {
+    const milestone = this.milestone();
+    const key = milestone?.container?.key || this.currentProject()?.key;
+    if (!milestone?.title || !key) return '';
+    const quote = (value: string) => '"' + value.replaceAll('"', '""') + '"';
+    return (
+      'milestones=' + quote(milestone.title) + ' AND project=' + quote(key)
     );
   });
-
-  tasks = this.searchService.listOptions.pipe(
-    switchMap((options) =>
-      this.searchService.search(options.queryString, '', options.hash),
-    ),
-    map((r) => r.issues),
-    this.issueTableService.getRefreshedList(
-      merge(this.searchService.listOptions),
-    ),
-    shareReplay({ bufferSize: 1, refCount: true }),
+  readonly setListOptionsFromQuery = effect(() =>
+    this.searchService.updateQuery(this.baseQuery()),
   );
+  readonly results = this.issueTableService.watch(this.searchService);
 
   listOptions = toSignal(this.searchService.listOptions);
 
@@ -120,8 +128,8 @@ export class MilestoneComponent {
   updateListOptions(value: ListOptions) {
     this.searchService.updateListOptions(value);
   }
-  async resetFilter() {
-    this.searchService.updateQuery(`milestones="${this.milestone().title}"`);
+  resetFilter(): void {
+    this.searchService.updateQuery(this.baseQuery());
   }
   async addTaskToMilestone() {
     await this.router.navigate([{ outlets: { section: ['task', 'new'] } }]);

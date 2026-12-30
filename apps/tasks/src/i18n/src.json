@@ -22,5 +22,7 @@
   "show-children": "tasks.show-children",
   "more": "tasks.more",
   "loading": "tasks.loading",
-  "no-matches": "tasks.no-matches"
+  "no-matches": "tasks.no-matches",
+  "reset-query": "tasks.reset-query",
+  "start-query": "tasks.start-query"
 }

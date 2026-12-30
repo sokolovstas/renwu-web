@@ -9,8 +9,7 @@ import {
   RwSearchService,
   RwWebsocketService,
 } from '@renwu/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { shareReplay } from 'rxjs/operators';
+import { BehaviorSubject, of } from 'rxjs';
 import { ListComponent } from './list.component';
 
 describe('ListComponent', () => {
@@ -18,11 +17,6 @@ describe('ListComponent', () => {
 
   beforeEach(async () => {
     const listOptions = new BehaviorSubject<ListOptions>(new ListOptions());
-    const getRefreshedListMock = () => {
-      return <T>(source: Observable<T>) =>
-        source.pipe(shareReplay({ bufferSize: 1, refCount: true }));
-    };
-
     await TestBed.configureTestingModule({
       imports: [ListComponent],
       providers: [
@@ -67,7 +61,7 @@ describe('ListComponent', () => {
             {
               provide: IssueTableService,
               useValue: {
-                getRefreshedList: getRefreshedListMock,
+                watch: () => of({ state: 'ready', issues: [] }),
               },
             },
           ],
