@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { RenwuSidebarService } from '@renwu/app-ui';
+import { RwSidebarService } from '@renwu/app-ui';
 import { RwDataService, RwUserService } from '@renwu/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { RenwuSearchService } from './search.service';
@@ -25,7 +25,7 @@ describe('RenwuSearchService', () => {
           useValue: { userList: new BehaviorSubject([]) },
         },
         {
-          provide: RenwuSidebarService,
+          provide: RwSidebarService,
           useValue: { setCurrentTask: () => undefined },
         },
       ],
@@ -42,8 +42,8 @@ describe('RenwuSearchService', () => {
   });
 
   it('keeps the query when opening an issue', () => {
-    const sidebar = TestBed.inject(RenwuSidebarService);
-    spyOn(sidebar, 'setCurrentTask');
+    const sidebar = TestBed.inject(RwSidebarService);
+    jest.spyOn(sidebar, 'setCurrentTask');
     service.setQuery('alpha');
     service.showOverlay();
     service.openItem({

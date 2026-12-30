@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { RenwuSidebarService } from '@renwu/app-ui';
+import { RwSidebarService } from '@renwu/app-ui';
 import {
   Container,
   RwDataService,
@@ -38,7 +38,7 @@ export class RenwuSearchService {
   private readonly dataService = inject(RwDataService);
   private readonly userService = inject(RwUserService);
   private readonly router = inject(Router);
-  private readonly sidebarService = inject(RenwuSidebarService);
+  private readonly sidebarService = inject(RwSidebarService);
   private readonly shortcuts = inject(RwShortcutService);
 
   readonly overlayOpen = new BehaviorSubject(false);
