@@ -52,6 +52,9 @@
     background: color-mix(in srgb, var(--accent-color) 14%, transparent);
     color: var(--nav-active);
     font-weight: 600;
+    .label {
+      letter-spacing: -0.025em;
+    }
   }
   &.add-task {
     color: var(--nav-active);
