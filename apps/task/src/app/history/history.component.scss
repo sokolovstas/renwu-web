@@ -4,26 +4,113 @@
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+  color: var(--black);
 }
 h2 {
   margin: 0 0 8px;
   font-weight: 600;
   font-size: 18px;
 }
+h2 span {
+  margin-inline-start: 4px;
+  font-size: 16px;
+  color: var(--gray-600);
+  font-variant-numeric: tabular-nums;
+}
 p {
   margin: 0;
   color: var(--gray-700);
 }
-
-.events {
-  max-height: min(28rem, 60dvh);
-  overflow-y: auto;
+section + section {
+  margin-top: 16px;
 }
-renwu-issue-history-item {
-  padding: 10px 0;
+h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nav-active);
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--gray-200);
+  }
 }
-renwu-issue-history-item:not(:empty) + renwu-issue-history-item:not(:empty) {
-  border-top: 1px solid var(--gray-200);
+article {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5ch minmax(0, 1fr);
+  gap: 22px;
+  font-variant-numeric: tabular-nums;
+}
+article:not(:last-child) {
+  padding-block-end: 16px;
+  &::before {
+    position: absolute;
+    content: '';
+    inset-inline-start: calc(5ch + 10px);
+    top: 10px;
+    bottom: -10px;
+    width: 1px;
+    background: var(--gray-300);
+  }
+}
+article::after {
+  position: absolute;
+  content: '';
+  inset-inline-start: calc(5ch + 7px);
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nav-active);
+}
+.anonymous {
+  &::after {
+    background: var(--gray-500);
+  }
+  .event {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+  }
+  header {
+    order: 1;
+    margin: 0;
+    font-size: 13px;
+  }
+  renwu-issue-history-item {
+    max-width: 100%;
+  }
+}
+time {
+  color: var(--gray-700);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 21px;
+}
+.event {
+  grid-column: 2;
+  min-width: 0;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block-end: 4px;
+  color: var(--gray-700);
+}
+strong {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--black);
+}
+renwu-avatar {
+  flex: none;
 }
 [role='alert'] {
   display: flex;
@@ -34,4 +121,8 @@ renwu-issue-history-item:not(:empty) + renwu-issue-history-item:not(:empty) {
 }
 rw-button {
   color: var(--nav-active);
+}
+.more {
+  width: 100%;
+  margin-top: 8px;
 }

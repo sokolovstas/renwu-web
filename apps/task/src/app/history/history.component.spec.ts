@@ -1,20 +1,29 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RwDataService } from '@renwu/core';
+import {
+  IssueChangeEvent,
+  RwDataService,
+  RwIssueService,
+  RwSettingsService,
+} from '@renwu/core';
 import { EMPTY, of, throwError, Subject } from 'rxjs';
 
 import { HistoryComponent } from './history.component';
-import { provideRwIssueServiceShellMock } from '../../testing/task-rw-issue-service.mock';
+import { createRwIssueServiceShellMock } from '../../testing/task-rw-issue-service.mock';
 
 describe('HistoryComponent', () => {
   let component: HistoryComponent;
   let fixture: ComponentFixture<HistoryComponent>;
 
+  let shell: ReturnType<typeof createRwIssueServiceShellMock>;
+
   beforeEach(() => {
+    shell = createRwIssueServiceShellMock();
     TestBed.configureTestingModule({
       imports: [HistoryComponent],
       providers: [
-        provideRwIssueServiceShellMock(),
+        { provide: RwIssueService, useValue: shell.mock },
+        { provide: RwSettingsService, useValue: { user: {} } },
         {
           provide: RwDataService,
           useValue: { getIssueEvents: jest.fn().mockReturnValue(of([])) },
@@ -25,6 +34,42 @@ describe('HistoryComponent', () => {
     fixture = TestBed.createComponent(HistoryComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('keeps the full count, pages locally and resets the visible entries for a new issue', () => {
+    const api = jest.mocked(TestBed.inject(RwDataService).getIssueEvents);
+    const events = Array.from(
+      { length: 14 },
+      (_, i) =>
+        ({
+          id: String(i),
+          type: 'issue_update',
+          date: new Date(2026, 11, 29, 10, i).toISOString(),
+        }) as IssueChangeEvent,
+    );
+    api.mockReturnValue(of(events));
+    component.sections.reloadHistory.next('1');
+    fixture.detectChanges();
+    const root = fixture.nativeElement;
+    const rendered = () => root.querySelectorAll('article').length;
+    const more = () => root.querySelector('rw-button.more');
+    expect(rendered()).toBe(6);
+    expect(root.querySelector('h2 span').textContent).toBe('14');
+    expect(root.querySelector('time').textContent.trim()).toBe('10:13');
+    expect(root.querySelector('header strong')).toBeNull();
+    more().click();
+    fixture.detectChanges();
+    expect(rendered()).toBe(12);
+    expect(component.nextCount()).toBe(2);
+    more().click();
+    fixture.detectChanges();
+    expect(rendered()).toBe(14);
+    expect(more()).toBeNull();
+    expect(api).toHaveBeenCalledTimes(2);
+    shell.issue$.next({ ...shell.issue$.value, id: '2' });
+    fixture.detectChanges();
+    expect(rendered()).toBe(6);
+    expect(api).toHaveBeenLastCalledWith('2');
   });
 
   it('distinguishes an empty timeline from a failed fetch and retries on demand', () => {

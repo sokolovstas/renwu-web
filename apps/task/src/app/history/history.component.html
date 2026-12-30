@@ -1,7 +1,12 @@
-<h2>{{ 'task.history' | transloco }}</h2>
-@let issueId = sections.issueId$ | async;
-@if (sections.history$ | async; as result) {
-  @switch (result.state) {
+@let current = result();
+<h2>
+  {{ 'task.history' | transloco }}
+  @if (current?.data?.length) {
+    <span>{{ current.data.length }}</span>
+  }
+</h2>
+@if (current) {
+  @switch (current.state) {
     @case ('new') {
       <p>{{ 'task.history-save-first' | transloco }}</p>
     }
@@ -14,23 +19,79 @@
         <rw-button
           typeButton="quiet"
           [timeout]="0"
-          (clicked)="sections.reloadHistory.next(issueId)"
+          (clicked)="sections.reloadHistory.next(issueId())"
           [text]="'task.retry' | transloco"
         />
       </div>
     }
     @case ('ready') {
       <div class="events">
-        @for (ev of result.data; track ev.id || $index) {
-          <renwu-issue-history-item
-            [value]="ev"
-            [showSource]="false"
-            idField="_id"
-          />
+        @for (day of days(); track day.date) {
+          <section>
+            <h3>
+              {{
+                day.date !== null
+                  ? (day.date | rwDate: 'PPP')
+                  : ('task.history-undated' | transloco)
+              }}
+            </h3>
+            @for (ev of day.entries; track ev.id || $index) {
+              @let hasAuthor =
+                ev.author &&
+                (ev.author.id || ev.author.full_name || ev.author.username);
+              <article [class.anonymous]="!hasAuthor">
+                @if (day.date !== null) {
+                  <time
+                    [attr.datetime]="ev.date"
+                    [rwTooltip]="ev.date | rwDate: 'PPP pp'"
+                  >
+                    {{ ev.date | rwDate: 'HH:mm' }}
+                  </time>
+                }
+                <div class="event">
+                  <header>
+                    @if (hasAuthor) {
+                      <renwu-avatar
+                        [user]="ev.author"
+                        size="20px"
+                        [showOnline]="false"
+                        [showTooltip]="false"
+                        aria-hidden="true"
+                      />
+                      <strong>{{
+                        ev.author.id
+                          ? (ev.author | rwFormatUser)
+                          : ev.author.full_name || ev.author.username
+                      }}</strong>
+                    } @else {
+                      <span>{{ 'task.history-no-author' | transloco }}</span>
+                    }
+                  </header>
+                  <renwu-issue-history-item
+                    [value]="ev"
+                    [showSource]="false"
+                    [showTime]="false"
+                    [showAuthor]="false"
+                    [previewText]="true"
+                    idField="_id"
+                  />
+                </div>
+              </article>
+            }
+          </section>
         } @empty {
           <p>{{ 'task.history-empty' | transloco }}</p>
         }
       </div>
+      @if (nextCount(); as count) {
+        <rw-button
+          class="more"
+          typeButton="quiet"
+          [timeout]="0"
+          [text]="'task.history-more' | transloco: { count }"
+          (clicked)="showMore()"
+        />
+      }
     }
   }
 }
