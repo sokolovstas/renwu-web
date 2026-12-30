@@ -191,7 +191,8 @@
     "theme-light": "Светлое",
     "theme-dark": "Тёмное",
     "scope-self": "Только свои задачи",
-    "scope-external": "Все внешние задачи проекта"
+    "scope-external": "Все внешние задачи проекта",
+    "change-avatar": "Изменить аватар"
   },
   "renwu": {
     "dashboard": "Дашборд",

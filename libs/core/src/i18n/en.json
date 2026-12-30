@@ -133,5 +133,6 @@
   "theme-light": "Light",
   "theme-dark": "Dark",
   "scope-self": "Own tasks only",
-  "scope-external": "All external project tasks"
+  "scope-external": "All external project tasks",
+  "change-avatar": "Change avatar"
 }

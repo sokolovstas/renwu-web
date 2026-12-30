@@ -191,7 +191,8 @@
     "theme-light": "浅色",
     "theme-dark": "深色",
     "scope-self": "仅自己的任务",
-    "scope-external": "所有外部项目任务"
+    "scope-external": "所有外部项目任务",
+    "change-avatar": "更换头像"
   },
   "renwu": {
     "dashboard": "renwu.dashboard",

@@ -5,40 +5,45 @@
   [style.height]="size"
   [class.add]="newUser"
   [class.editable]="editable"
-  [rwTooltip]="editable ? '' : name"
+  [rwTooltip]="tooltip"
   tooltipDirection="bottom"
-  [tooltipDisabled]="!showTooltip || editable"
-  (click)="onAvatarClick()"
-  >
-  @if ((!newUser && !avatarUrl) || error) {
-    <div
-      class="initials"
-      [style.background-color]="color"
-      [style.color]="textColor"
-      >
-      <div class="initials-text" [style.fontSize]="fontSize">
-        {{ initials }}
-      </div>
-    </div>
-  }
-  @if (!newUser && !!avatarUrl && !error) {
-    <div
-      class="initials"
-      [style.background-color]="'#fff'"
-      >
-      <img src="{{ avatarUrl }}" class="image" (error)="error = true" />
-    </div>
-  }
-
+  [tooltipDisabled]="!showTooltip || editable || !tooltip"
+>
   @if (newUser) {
-    <rw-icon icon="add" />
+    <rw-icon icon="add" aria-hidden="true" />
+  } @else if (avatarUrl && !error) {
+    <img [src]="avatarUrl" class="image" [alt]="name" (error)="imageFailed()" />
+  } @else {
+    <div
+      class="initials"
+      [style.background-color]="background"
+      [style.color]="textColor"
+      role="img"
+      [attr.aria-label]="name || displayInitials"
+    >
+      <span class="initials-text" [style.fontSize]="fontSize">{{
+        displayInitials
+      }}</span>
+    </div>
   }
   @if (editable) {
-    <div class="edit-overlay">
-      <rw-icon icon="picture" size="small" />
-    </div>
+    <rw-button
+      typeButton="icon"
+      class="edit-overlay"
+      [timeout]="0"
+      color="var(--always-white)"
+      [attr.aria-label]="'core.change-avatar' | transloco"
+      (clicked)="editClick.emit()"
+    >
+      <rw-icon
+        class="edit-icon"
+        icon="picture"
+        size="large"
+        aria-hidden="true"
+      />
+    </rw-button>
   }
-  @if (showOnline && !editable) {
-    <div class="status" [class.online]="online"></div>
+  @if (showOnline && !editable && !newUser) {
+    <span class="status" [class.online]="online" aria-hidden="true"></span>
   }
 </div>

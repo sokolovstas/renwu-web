@@ -133,5 +133,6 @@
   "theme-light": "core.theme-light",
   "theme-dark": "core.theme-dark",
   "scope-self": "core.scope-self",
-  "scope-external": "core.scope-external"
+  "scope-external": "core.scope-external",
+  "change-avatar": "core.change-avatar"
 }

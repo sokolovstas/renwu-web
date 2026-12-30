@@ -7,6 +7,7 @@ import {
   EventEmitter,
   HostBinding,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
   Output,
@@ -14,287 +15,202 @@ import {
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RwIconComponent, RwTooltipDirective } from '@renwu/components';
+import { TranslocoPipe } from '@jsverse/transloco';
+import {
+  RwButtonComponent,
+  RwIconComponent,
+  RwTooltipDirective,
+} from '@renwu/components';
 import { Color } from '@renwu/utils';
 import { User } from '../user/user.model';
 import { RwUserService } from '../user/user.service';
 
-/** Shared canvas context for measuring initials text width. */
-let measureCtx: CanvasRenderingContext2D | null = null;
+const palette = [
+  '#3269a8',
+  '#bde4db',
+  '#6b53aa',
+  '#f5d6b0',
+  '#ac4464',
+  '#c4ddf8',
+  '#186e69',
+  '#e6d7fb',
+  '#925126',
+  '#ffcfd8',
+];
 
+function defaultColor(key: string): string {
+  if (!key) return '#e1e6ec';
+  let hash = 0;
+  for (const letter of key) hash = (hash * 31 + letter.codePointAt(0)) >>> 0;
+  return palette[hash % palette.length];
+}
+
+function defaultInitials(fullName: string, username: string): string {
+  const parts = fullName
+    ? fullName.split(/\s+/)
+    : username.split(/[._-]+/).filter(Boolean);
+  if (parts.length > 1)
+    return (
+      Array.from(parts[0])[0] + Array.from(parts.at(-1))[0]
+    ).toUpperCase();
+  return (
+    Array.from(parts[0] || '')
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || '–'
+  );
+}
+
+let measureCtx: CanvasRenderingContext2D | null = null;
 function getMeasureContext(): CanvasRenderingContext2D | null {
-  if (!measureCtx) {
-    measureCtx = document.createElement('canvas').getContext('2d');
-  }
-  return measureCtx;
+  return (measureCtx ??= document.createElement('canvas').getContext('2d'));
 }
 
 @Component({
   selector: 'renwu-avatar',
   standalone: true,
-  imports: [RwTooltipDirective, RwIconComponent],
+  imports: [
+    RwTooltipDirective,
+    RwIconComponent,
+    RwButtonComponent,
+    TranslocoPipe,
+  ],
   templateUrl: './avatar.component.html',
   styleUrl: './avatar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AvatarComponent implements OnInit, OnDestroy {
-  userService = inject(RwUserService);
-  private cd = inject(ChangeDetectorRef);
+export class AvatarComponent implements OnInit, OnChanges, OnDestroy {
+  private readonly userService = inject(RwUserService);
+  private readonly cd = inject(ChangeDetectorRef);
+  private readonly destroy = inject(DestroyRef);
+  @ViewChild('avatarEl') avatarEl?: ElementRef<HTMLElement>;
 
-  destroy = inject(DestroyRef);
-
-  @ViewChild('avatarEl')
-  avatarEl?: ElementRef<HTMLElement>;
-
-  @Input()
-  set user(value: User | null) {
-    this.__user = value;
-    this.update();
-  }
-  get user(): User | null {
-    return this.__user;
-  }
-  __user: User | null;
-
-  @Input()
-  set userId(value: string) {
-    this.__user = this.userService.getUser(value);
-    this.update();
-  }
-
-  @Input()
-  showOnline = true;
-
-  @Input()
-  showTooltip = true;
-
-  @Input()
-  forceInitials = false;
-
-  /** `undefined` — user avatar; `''` — no image (initials). */
-  @Input()
-  set imageUrl(value: string | undefined) {
-    this._imageUrl = value;
-    this.update();
-  }
-  get imageUrl(): string | undefined {
-    return this._imageUrl;
-  }
-  private _imageUrl: string | undefined;
-
-  @Input()
-  @HostBinding('class.editable')
-  editable = false;
-
-  @Output()
-  editClick = new EventEmitter<void>();
-
-  @Input()
-  set size(value: string) {
-    this._size = value;
-    this.update();
-  }
-  get size(): string {
-    return this._size;
-  }
-  _size = '30px';
-
-  @Input()
-  newUser: boolean;
-
-  @Input()
-  set previewText(value: string | null | undefined) {
-    this._previewText = value;
-    this.update();
-  }
-  private _previewText: string | null | undefined;
-
-  @Input()
-  set previewColor(value: string | null | undefined) {
-    this._previewColor = value;
-    this.update();
-  }
-  private _previewColor: string | null | undefined;
+  @Input() user: User | null = null;
+  @Input() userId?: string;
+  @Input() showOnline = true;
+  @Input() showTooltip = true;
+  @Input() forceInitials = false;
+  /** undefined uses the profile photo. An empty URL hides it during removal. */
+  @Input() imageUrl?: string;
+  @Input() @HostBinding('class.editable') editable = false;
+  @Output() editClick = new EventEmitter<void>();
+  @Input() size = '30px';
+  @Input() newUser = false;
+  @Input() previewText?: string | null;
+  @Input() previewColor?: string | null;
+  @Input() initials?: string;
+  @Input() color?: string;
 
   fontSize = '13px';
-
-  error: boolean;
-
-  avatarUrl: string;
-  @Input()
-  initials = '-';
-  online: boolean;
-  @Input()
-  color = '#eee';
-  name: string;
-
-  textColor = 'var(--always-black)';
-
+  error = false;
+  avatarUrl?: string;
+  online = false;
+  name = '';
+  tooltip = '';
+  displayInitials = '';
+  background = '';
+  textColor = '#000';
+  private profileId?: string;
   private fitFrame = 0;
+
+  ngOnChanges(): void {
+    this.update();
+  }
 
   ngOnInit(): void {
     this.userService.userList
       .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe(() => {
-        this.update();
-      });
+      .subscribe(() => this.update());
     this.userService.onlineMap
       .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe(() => {
-        this.online = this.getOnline();
-        this.cd.markForCheck();
-      });
+      .subscribe(() => this.updatePresence());
   }
 
   ngOnDestroy(): void {
-    if (this.fitFrame) {
-      cancelAnimationFrame(this.fitFrame);
-    }
-    this.user = null;
+    if (this.fitFrame) cancelAnimationFrame(this.fitFrame);
   }
 
-  onAvatarClick(): void {
-    if (!this.editable) {
-      return;
-    }
-    this.editClick.emit();
-  }
-
-  update(): void {
-    if (!this.user?.id && this.user?.username) {
-      const user = this.userService.getUserByUsername(this.user.username);
-      if (user) {
-        this.user.id = user.id;
-      }
-    }
-    const nextUrl = this.getUrl();
-    if (nextUrl !== this.avatarUrl) {
-      this.error = false;
-    }
-    this.avatarUrl = nextUrl;
-    this.initials = this.getInitials();
-    this.color = this.getColor();
-    this.textColor = new Color(this.color).getTextColor(
-      'var(--always-white)',
-      'var(--always-black)',
-    );
-    this.name = this.getName();
+  protected imageFailed(): void {
+    this.error = true;
     this.scheduleFitFontSize();
+  }
 
+  private updatePresence(): void {
+    this.online =
+      !!this.profileId && this.userService.getIsOnline(this.profileId);
     this.cd.markForCheck();
   }
 
-  getUrl(): string {
-    if (this._imageUrl !== undefined) {
-      return this._imageUrl || undefined;
-    }
-    if (this.forceInitials) {
-      return undefined;
-    }
-    if (!this.newUser && this.user && this.user.id) {
-      return this.userService.getAvatar(this.user.id);
-    }
-    return undefined;
+  private update(): void {
+    const user = this.user;
+    const id = this.userId || user?.id;
+    // An empty ID passed to getUser() means the signed-in user.
+    const profile = id
+      ? this.userService.getUser(id)
+      : user?.username
+        ? this.userService.getUserByUsername(user.username)
+        : null;
+    this.profileId = id || profile?.id;
+    const nextUrl =
+      this.imageUrl !== undefined
+        ? this.imageUrl
+        : this.newUser || this.forceInitials || !this.profileId
+          ? undefined
+          : this.userService.getAvatar(this.profileId);
+    if (nextUrl !== this.avatarUrl) this.error = false;
+    this.avatarUrl = nextUrl;
+    const fullName =
+      user?.full_name?.trim() || profile?.full_name?.trim() || '';
+    const username = user?.username?.trim() || profile?.username?.trim() || '';
+    this.name =
+      fullName && username && fullName !== username
+        ? `${fullName} (${username})`
+        : fullName || username;
+    this.tooltip = this.name
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
+    const text =
+      this.previewText ??
+      (this.initials || user?.initials_text || profile?.initials_text);
+    this.displayInitials = text?.trim() || defaultInitials(fullName, username);
+    const color =
+      this.previewColor ??
+      (this.color || user?.initials_color || profile?.initials_color);
+    this.background =
+      color?.trim() ||
+      defaultColor(this.profileId || username || fullName || this.initials);
+    // The background is user-defined and does not change with the theme.
+    this.textColor =
+      new Color(this.background).getLuminance() > 0.179 ? '#000' : '#fff';
+    this.updatePresence();
+    this.scheduleFitFontSize();
   }
-
-  getInitials(): string {
-    if (typeof this._previewText === 'string') {
-      return this._previewText || '-';
-    }
-    if (this.user) {
-      if (typeof this.user.initials_text === 'string') {
-        return this.user.initials_text || '-';
-      }
-      if (this.user.id) {
-        return this.userService.getInitials(this.user) || '-';
-      }
-    }
-    return this.initials || '-';
-  }
-
-  getOnline(): boolean {
-    if (this.user && this.user.id) {
-      return this.userService.getIsOnline(this.user.id);
-    }
-    return false;
-  }
-
-  getColor(): string {
-    if (this._previewColor) {
-      return this._previewColor;
-    }
-    if (this.user) {
-      const fromUser = this.user.initials_color;
-      if (fromUser) {
-        return fromUser;
-      }
-      if (this.user.id) {
-        return this.userService.getInitialsColor(this.user);
-      }
-    }
-    return this.color;
-  }
-  getName(): string {
-    if (this.user && this.user.id) {
-      let fullName = this.userService.getFullName(this.user);
-      fullName = fullName.replace(' ', '&nbsp;');
-      return `${fullName} (${this.userService.getUsername(this.user)})`;
-    } else {
-      return '';
-    }
-  }
-
   private scheduleFitFontSize(): void {
-    if (this.fitFrame) {
-      cancelAnimationFrame(this.fitFrame);
-    }
+    if (this.fitFrame) cancelAnimationFrame(this.fitFrame);
+    this.fitFrame = 0;
+    if (this.newUser || (this.avatarUrl && !this.error)) return;
     this.fitFrame = requestAnimationFrame(() => {
       this.fitFrame = 0;
-      this.fitFontSize();
-    });
-  }
-
-  private fitFontSize(): void {
-    if (!this.initials || this.avatarUrl) {
-      return;
-    }
-    const diameter =
-      this.avatarEl?.nativeElement.clientWidth ||
-      this.parseSizeToPx(this.size);
-    if (!diameter) {
-      return;
-    }
-
-    // Keep padding from the circle edge so glyphs aren't clipped.
-    const available = diameter * 0.68;
-    const ctx = getMeasureContext();
-    if (!ctx) {
-      this.fontSize = `${available * 0.5}px`;
-      this.cd.markForCheck();
-      return;
-    }
-
-    const fontFamily =
-      getComputedStyle(this.avatarEl?.nativeElement || document.body)
-        .fontFamily || 'sans-serif';
-    const fontWeight = '700';
-
-    let lo = 4;
-    let hi = available;
-    for (let i = 0; i < 14; i++) {
-      const mid = (lo + hi) / 2;
-      ctx.font = `${fontWeight} ${mid}px ${fontFamily}`;
-      const width = ctx.measureText(this.initials).width;
-      const height = mid * 1.1;
-      if (width <= available && height <= available) {
-        lo = mid;
-      } else {
-        hi = mid;
+      const el = this.avatarEl?.nativeElement;
+      const diameter = el?.clientWidth || this.parseSizeToPx(this.size);
+      if (!diameter) return;
+      // Measure once at a reference size, then scale to the available circle.
+      const available = diameter * 0.7;
+      const ctx = getMeasureContext();
+      let factor = 0.5;
+      if (ctx) {
+        const family =
+          getComputedStyle(el || document.body).fontFamily || 'sans-serif';
+        ctx.font = `700 32px ${family}`;
+        factor = Math.min(
+          0.85,
+          32 / ctx.measureText(this.displayInitials).width,
+        );
       }
-    }
-
-    this.fontSize = `${Math.max(4, lo)}px`;
-    this.cd.markForCheck();
+      this.fontSize = `${Math.max(4, available * factor)}px`;
+      this.cd.markForCheck();
+    });
   }
 
   private parseSizeToPx(size: string): number {
@@ -303,14 +219,14 @@ export class AvatarComponent implements OnInit, OnDestroy {
       return 0;
     }
     if (size.endsWith('rem')) {
-      const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const root = parseFloat(
+        getComputedStyle(document.documentElement).fontSize,
+      );
       return value * (root || 16);
     }
     if (size.endsWith('em')) {
       const parent = this.avatarEl?.nativeElement.parentElement;
-      const base = parent
-        ? parseFloat(getComputedStyle(parent).fontSize)
-        : 16;
+      const base = parent ? parseFloat(getComputedStyle(parent).fontSize) : 16;
       return value * (base || 16);
     }
     return value;
