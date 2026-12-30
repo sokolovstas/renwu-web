@@ -52,8 +52,8 @@ describe('MessageInputComponent', () => {
             connected: new BehaviorSubject(true),
             mention: false,
             getTempMessage: () => '',
-            setTempMessage: () => undefined,
-            clearTempMessage: () => undefined,
+            setTempMessage: jest.fn(),
+            clearTempMessage: jest.fn(),
           },
         },
         {
@@ -75,7 +75,7 @@ describe('MessageInputComponent', () => {
         },
         {
           provide: RwToastService,
-          useValue: { success: () => undefined, error: () => undefined },
+          useValue: { success: jest.fn(), error: jest.fn() },
         },
         {
           provide: TranslocoService,
@@ -143,7 +143,7 @@ describe('MessageInputComponent', () => {
 
     it('does not send while mention autocomplete is open', () => {
       component.sendWithModifier = false;
-      component.messageService.mention = true;
+      TestBed.inject(RwMessageService).mention = true;
       expect(component.trySendOnEnter(enterEvent())).toBe(false);
       expect(sendMessageSpy).not.toHaveBeenCalled();
     });
