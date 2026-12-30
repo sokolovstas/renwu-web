@@ -1,4 +1,5 @@
 import { TimelineIssue } from '../models/timeline-issue.model';
+import { timelineStatus } from '../../../testing/timeline-status';
 import { timelineGroupLaneBars } from './timeline-group-lane';
 
 describe('timelineGroupLaneBars', () => {
@@ -14,7 +15,7 @@ describe('timelineGroupLaneBars', () => {
         {
           id: 'a',
           title: 'A',
-          status: { color: '#112233' },
+          status: timelineStatus,
           date_start_calc: '2026-01-01T00:00:00.000Z',
           date_end_calc: '2026-01-02T00:00:00.000Z',
         },

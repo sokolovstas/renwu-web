@@ -1,5 +1,6 @@
 import { buildTimelineParentScopeLayouts } from './parent-scope-layout';
 import { TimelineIssue } from '../models/timeline-issue.model';
+import { timelineStatus } from '../../../testing/timeline-status';
 
 describe('buildTimelineParentScopeLayouts', () => {
   const dateStart = new Date(Date.UTC(2026, 0, 1, 0, 0, 0));
@@ -10,7 +11,7 @@ describe('buildTimelineParentScopeLayouts', () => {
       id: 'parent-1',
       title: 'Parent',
       type: { color: '#336699' },
-      status: { color: '#112233' },
+      status: timelineStatus,
       date_start_calc: '2026-01-02T00:00:00.000Z',
       date_end_calc: '2026-01-10T00:00:00.000Z',
       _SHOWCHILDS: true,
@@ -43,7 +44,7 @@ describe('buildTimelineParentScopeLayouts', () => {
     const parent: TimelineIssue = {
       id: 'parent-started',
       title: 'Parent',
-      status: { in_progress: true },
+      status: { ...timelineStatus, in_progress: true },
       date_start_progress: '2026-01-01T00:00:00.000Z',
       date_start_calc: '2026-01-08T00:00:00.000Z',
       date_end_calc: '2026-01-10T00:00:00.000Z',
@@ -52,7 +53,7 @@ describe('buildTimelineParentScopeLayouts', () => {
         {
           id: 'child-started',
           title: 'Child',
-          status: { in_progress: true },
+          status: { ...timelineStatus, in_progress: true },
           date_start_progress: '2026-01-01T00:00:00.000Z',
           date_start_calc: '2026-01-08T00:00:00.000Z',
           date_end_calc: '2026-01-05T00:00:00.000Z',
