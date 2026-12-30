@@ -1,4 +1,5 @@
 /* tslint:disable */
+import { AsyncPipe } from '@angular/common';
 import { Component, forwardRef, OnInit } from '@angular/core';
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { RwButtonComponent } from '../button/button.component';
@@ -14,7 +15,7 @@ export const SELECT_GROUP_VALUE_ACCESSOR = {
 @Component({
   selector: 'rw-select-old-group',
   standalone: true,
-  imports: [RwButtonComponent, RwTextInputComponent, FormsModule],
+  imports: [AsyncPipe, RwButtonComponent, RwTextInputComponent, FormsModule],
   templateUrl: './select-group.component.html',
   styleUrl: './select-group.component.scss',
   providers: [SELECT_GROUP_VALUE_ACCESSOR],
