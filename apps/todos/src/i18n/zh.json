@@ -1,1 +1,24 @@
-{}
+{
+  "title": "我的事项",
+  "inbox": "个人清单",
+  "today": "今天",
+  "overdue": "已逾期",
+  "add": "添加",
+  "new": "新事项",
+  "edit": "编辑",
+  "cancel": "取消",
+  "remove": "删除",
+  "ask": "删除此事项？",
+  "save": "保存",
+  "done": "已完成",
+  "active": "未完成",
+  "empty": "清单暂无内容",
+  "all-done": "全部事项已完成",
+  "no-tasks": "今天没有安排任务",
+  "retry": "重新加载",
+  "loading": "加载中…",
+  "saving": "保存中…",
+  "failed": "清单加载失败",
+  "save-failed": "保存失败，请重试。",
+  "refresh": "刷新"
+}

@@ -1,4 +1,125 @@
 :host {
+  display: block;
+  width: min(100%, 820px);
+  margin-inline: auto;
+  container: checklist / inline-size;
+}
+.note,
+.error {
+  padding: 22px 14px;
+  text-align: center;
+  color: var(--gray-600);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.error {
+  color: var(--error-color);
+}
+.checklist {
+  padding: 4px 2px;
+}
+.composer,
+.edit-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
   width: 100%;
-  height: 100%;
+}
+rw-text-input {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.composer rw-button {
+  font-size: 14px;
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-block: 16px 22px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gray-600);
+}
+progress {
+  min-width: 0;
+  flex: 1;
+  height: 6px;
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--gray-200);
+  &::-webkit-progress-bar {
+    background: var(--gray-200);
+  }
+  &::-webkit-progress-value {
+    background: var(--accent-primary-color);
+  }
+  &::-moz-progress-bar {
+    background: var(--accent-primary-color);
+  }
+}
+section + section {
+  margin-top: 22px;
+}
+h2 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-700);
+  margin: 0 0 8px;
+  span {
+    margin-left: 4px;
+    color: var(--gray-600);
+    font-size: 13px;
+  }
+}
+.todo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--gray-200);
+  min-width: 0;
+  &:hover {
+    background: var(--gray-100);
+  }
+}
+rw-checkbox {
+  flex: 1;
+  padding-inline: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.completed rw-checkbox {
+  --rw-checkbox-label-decoration: line-through;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--gray-600);
+}
+.confirm {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@container checklist (max-width:510px) {
+  .confirm {
+    flex-basis: 100%;
+  }
+  .edit-row rw-text-input {
+    flex-basis: 100%;
+  }
 }

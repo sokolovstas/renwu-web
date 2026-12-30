@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { InlineLoader, TRANSLOCO_SCOPE } from '@jsverse/transloco';
+import { TodayComponent } from '../today/today.component';
 import { DetailComponent } from '../detail/detail.component';
 import { MainComponent } from '../main/main.component';
 
@@ -35,11 +36,12 @@ export const ROUTES: Route[] = [
       },
       {
         path: 'today',
-        component: DetailComponent,
+        component: TodayComponent,
       },
+      { path: '', pathMatch: 'full', redirectTo: 'inbox' },
       {
         path: 'label/:label',
-        component: DetailComponent,
+        redirectTo: 'inbox',
       },
     ],
   },

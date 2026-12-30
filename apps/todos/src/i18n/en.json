@@ -1,1 +1,24 @@
-{}
+{
+  "title": "My work",
+  "inbox": "Personal checklist",
+  "today": "Today",
+  "overdue": "Overdue",
+  "add": "Add",
+  "new": "New item",
+  "edit": "Edit",
+  "cancel": "Cancel",
+  "remove": "Delete",
+  "ask": "Delete this item?",
+  "save": "Save",
+  "done": "Completed",
+  "active": "Remaining",
+  "empty": "Your list is empty",
+  "all-done": "All items completed",
+  "no-tasks": "No tasks scheduled for today",
+  "retry": "Reload",
+  "loading": "Loading…",
+  "saving": "Saving…",
+  "failed": "Could not load the list",
+  "save-failed": "Could not save changes. Please try again.",
+  "refresh": "Refresh"
+}

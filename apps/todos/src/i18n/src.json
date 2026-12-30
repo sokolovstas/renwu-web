@@ -1,1 +1,24 @@
-{}
+{
+  "title": "todos.title",
+  "inbox": "todos.inbox",
+  "today": "todos.today",
+  "overdue": "todos.overdue",
+  "add": "todos.add",
+  "new": "todos.new",
+  "edit": "todos.edit",
+  "cancel": "todos.cancel",
+  "remove": "todos.remove",
+  "ask": "todos.ask",
+  "save": "todos.save",
+  "done": "todos.done",
+  "active": "todos.active",
+  "empty": "todos.empty",
+  "all-done": "todos.all-done",
+  "no-tasks": "todos.no-tasks",
+  "retry": "todos.retry",
+  "loading": "todos.loading",
+  "saving": "todos.saving",
+  "failed": "todos.failed",
+  "save-failed": "todos.save-failed",
+  "refresh": "todos.refresh"
+}

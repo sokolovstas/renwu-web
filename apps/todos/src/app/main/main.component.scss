@@ -1,0 +1,43 @@
+:host {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+}
+renwu-page-with-sidebar,
+renwu-page {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+}
+nav {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  a {
+    padding-block: 8px;
+    color: var(--gray-600);
+    text-decoration: none;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    &:hover {
+      color: var(--black);
+    }
+    &.active {
+      color: var(--accent-secondary-color);
+      border-color: var(--accent-primary-color);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--accent-color);
+    }
+  }
+}
+.scroll {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding-bottom: 12px;
+}

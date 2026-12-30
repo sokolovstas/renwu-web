@@ -1,1 +1,166 @@
-<p>WORK IN PROGRESS</p>
+@if (state() === 'load-error') {
+  <div class="note" role="alert">
+    {{ 'todos.failed' | transloco }}
+    <rw-button
+      typeButton="secondary"
+      [text]="'todos.retry' | transloco"
+      (clicked)="reload()"
+    />
+  </div>
+} @else if (state() === 'loading' || state() === 'idle') {
+  <div class="note" role="status">{{ 'todos.loading' | transloco }}</div>
+} @else {
+  <div class="checklist">
+    <div class="composer">
+      <rw-text-input
+        #draftInput
+        [placeholder]="'todos.new' | transloco"
+        [ariaLabel]="'todos.new' | transloco"
+        [live]="true"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+        [disabled]="saving()"
+        [showClear]="true"
+        (enter)="add()"
+      />
+      <rw-button
+        typeButton="primary"
+        iconClass="add"
+        iconSize="normal"
+        padding="7px 12px"
+        [text]="'todos.add' | transloco"
+        [disabled]="saving() || !draft().trim()"
+        (clicked)="add()"
+      />
+    </div>
+    @if (state() === 'save-error') {
+      <div role="alert" class="error">
+        {{ 'todos.save-failed' | transloco }}
+      </div>
+    }
+    @if (todos().length) {
+      <div class="progress">
+        <progress
+          [value]="doneCount()"
+          [max]="todos().length"
+          [attr.aria-label]="'todos.done' | transloco"
+        ></progress>
+        <span role="status">{{
+          saving()
+            ? ('todos.saving' | transloco)
+            : doneCount() + ' / ' + todos().length
+        }}</span>
+      </div>
+    }
+    @if (!todos().length || doneCount() === todos().length) {
+      <div class="note">
+        {{ (todos().length ? 'todos.all-done' : 'todos.empty') | transloco }}
+      </div>
+    }
+    @for (group of groups(); track group.id) {
+      @if (group.rows.length) {
+        <section>
+          <h2>
+            {{ 'todos.' + group.id | transloco }}
+            <span>{{ group.rows.length }}</span>
+          </h2>
+          @for (row of group.rows; track row.index) {
+            @let i = row.index;
+            @let todo = row.todo;
+            <div class="todo-row" [class.completed]="todo.is_done">
+              @if (editing() === i) {
+                <div class="edit-row" (keydown.escape)="editing.set(null)">
+                  <rw-text-input
+                    #editor
+                    [ngModel]="editText()"
+                    (ngModelChange)="editText.set($event)"
+                    [live]="true"
+                    [ariaLabel]="'todos.edit' | transloco"
+                    [disabled]="saving()"
+                    (enter)="update(i, { description: editText().trim() })"
+                  />
+                  <div class="actions">
+                    <rw-button
+                      typeButton="quiet"
+                      [text]="'todos.cancel' | transloco"
+                      [disabled]="saving()"
+                      (clicked)="editing.set(null)"
+                    />
+                    <rw-button
+                      [text]="'todos.save' | transloco"
+                      [disabled]="saving() || !editText().trim()"
+                      (clicked)="update(i, { description: editText().trim() })"
+                    />
+                  </div>
+                </div>
+              } @else {
+                <rw-checkbox
+                  [label]="todo.description"
+                  [ngModel]="
+                    saving() && pendingCheck()?.index === i
+                      ? pendingCheck()?.done
+                      : todo.is_done
+                  "
+                  [disabled]="
+                    saving() || editing() !== null || confirming() !== null
+                  "
+                  (ngModelChange)="update(i, { is_done: $event })"
+                />
+                @if (confirming() === i) {
+                  <div
+                    class="actions confirm"
+                    (keydown.escape)="confirming.set(null)"
+                  >
+                    <span>{{ 'todos.ask' | transloco }}</span>
+                    <rw-button
+                      typeButton="quiet"
+                      [text]="'todos.cancel' | transloco"
+                      [disabled]="saving()"
+                      (clicked)="confirming.set(null)"
+                    />
+                    <rw-button
+                      typeButton="secondary"
+                      [isAttention]="true"
+                      [text]="'todos.remove' | transloco"
+                      [disabled]="saving()"
+                      (clicked)="remove(i)"
+                    />
+                  </div>
+                } @else {
+                  <div class="actions">
+                    <rw-button
+                      typeButton="quiet"
+                      iconClass="pen"
+                      iconSize="normal"
+                      padding="8px"
+                      [attr.aria-label]="
+                        ('todos.edit' | transloco) + ' ' + todo.description
+                      "
+                      [disabled]="
+                        saving() || editing() !== null || confirming() !== null
+                      "
+                      (clicked)="edit(i)"
+                    />
+                    <rw-button
+                      typeButton="quiet"
+                      iconClass="trash"
+                      iconSize="normal"
+                      padding="8px"
+                      [attr.aria-label]="
+                        ('todos.remove' | transloco) + ' ' + todo.description
+                      "
+                      [disabled]="
+                        saving() || editing() !== null || confirming() !== null
+                      "
+                      (clicked)="confirming.set(i)"
+                    />
+                  </div>
+                }
+              }
+            </div>
+          }
+        </section>
+      }
+    }
+  </div>
+}

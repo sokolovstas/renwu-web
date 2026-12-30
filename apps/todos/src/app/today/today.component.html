@@ -1,0 +1,35 @@
+<div class="date-bar">
+  <span>{{ dayLabel() }}</span>
+  <rw-button
+    typeButton="quiet"
+    [disabled]="state() === 'loading'"
+    [text]="'todos.refresh' | transloco"
+    (clicked)="refresh.next()"
+  />
+</div>
+@if (state() === 'failed') {
+  <div class="note" role="alert">{{ 'todos.failed' | transloco }}</div>
+} @else if (state() === 'loading') {
+  <div class="note" role="status">{{ 'todos.loading' | transloco }}</div>
+} @else {
+  @for (group of groups(); track group.id) {
+    <section [class.overdue]="group.id === 'overdue'">
+      <h2>
+        {{ 'todos.' + group.id | transloco }}
+        <span>{{ group.issues.length }}</span>
+      </h2>
+      <div class="cards">
+        @for (issue of group.issues; track issue.id || issue.key) {
+          <a
+            [routerLink]="['/', { outlets: { section: ['task', issue.key] } }]"
+            queryParamsHandling="preserve"
+          >
+            <renwu-task-block type="card" [issue]="issue" />
+          </a>
+        }
+      </div>
+    </section>
+  } @empty {
+    <p role="status" class="note">{{ 'todos.no-tasks' | transloco }}</p>
+  }
+}
