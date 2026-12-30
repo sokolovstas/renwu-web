@@ -1,20 +1,14 @@
-jest.mock('markdown-it/lib/token', () => ({
-  __esModule: true,
-  default: class MockToken {},
-}));
+// markdown-it requires the constructor directly, our plugin imports its default.
+jest.mock('markdown-it/lib/token', () => {
+  const Token = jest.requireActual('markdown-it/lib/token');
+  return class extends Token {
+    static default = this;
+  };
+});
 
 jest.mock('markdown-it', () => ({
   __esModule: true,
-  default: class MarkdownItMock {
-    core = { ruler: { after: jest.fn() } };
-    renderer = { rules: {} as Record<string, unknown> };
-    use() {
-      return this;
-    }
-    render() {
-      return '';
-    }
-  },
+  default: jest.requireActual('markdown-it'),
 }));
 
 jest.mock('markdown-it-emoji', () => ({
@@ -32,18 +26,14 @@ describe('RwMarkdownService', () => {
     (globalThis as { emojies_defs?: Record<string, unknown> }).emojies_defs =
       {};
     TestBed.configureTestingModule({
-      providers: [
-        RwMarkdownService,
-        provideRouter([]),
-        provideLocationMocks(),
-      ],
+      providers: [RwMarkdownService, provideRouter([]), provideLocationMocks()],
     });
   });
 
-  it('should be created', inject(
+  it('renders Markdown with the same tokenizer used in the editor', inject(
     [RwMarkdownService],
     (service: RwMarkdownService) => {
-      expect(service).toBeTruthy();
+      expect(service.render('**Renwu**')).toContain('<strong>Renwu</strong>');
     },
   ));
 });
