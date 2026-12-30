@@ -2,7 +2,7 @@
 @let gate = timeLogSection$ | async;
 @let logs = timeLogs$ | async;
 <div class="mt-4 mx-2">
-  <div class="font-extralight text-2xl mb-2">{{ 'task.timelog' | transloco }}</div>
+  <div class="font-semibold text-lg mb-2">{{ 'task.timelog' | transloco }}</div>
   @if (isNew) {
     <p class="text-sm opacity-70 mb-2">{{ 'task.time-log-save-first' | transloco }}</p>
   }

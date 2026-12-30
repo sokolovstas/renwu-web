@@ -58,7 +58,7 @@ import { TaskDecompositeModalComponent } from './task-decomposite-modal.componen
     @let pending = pendingSubtasks$ | async;
     <div class="mt-4 mx-2">
       <div
-        class="font-extralight text-2xl mb-2 flex flex-row flex-wrap items-center justify-between gap-2"
+        class="font-semibold text-lg mb-2 flex flex-row flex-wrap items-center justify-between gap-2"
         >
         <span class="flex flex-row items-baseline gap-2">
           {{ 'task.subtask' | transloco }}
