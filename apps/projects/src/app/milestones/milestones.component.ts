@@ -1,5 +1,12 @@
-import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -10,44 +17,70 @@ import {
   RwDatePipe,
   RwIconComponent,
   RwModalService,
-  RwSortTableColumnDirective,
-  RwSortTableColumnHeadDirective,
   RwSortTableDirective,
   RwSortTableRowDirective,
   RwSortTableRowHandlerDirective,
-  SortCompletedEvent,
 } from '@renwu/components';
 import {
-  Container,
   Milestone,
+  ResultOK,
   RwContainerService,
   RwDataService,
   RwWebsocketService,
 } from '@renwu/core';
 import {
-  BehaviorSubject,
-  combineLatest,
-  firstValueFrom,
+  EMPTY,
+  Subject,
+  catchError,
+  distinctUntilChanged,
+  filter,
+  finalize,
   map,
-  shareReplay,
+  merge,
+  of,
   startWith,
   switchMap,
-  tap,
+  takeUntil,
+  throwIfEmpty,
 } from 'rxjs';
 import { AddMilestoneComponent } from '../add-milestone/add-milestone.component';
 import { ProjectService } from '../project.service';
+
+function dateValue(date: string): string | null {
+  // Go serializes a missing time as 0001-01-01T00:00:00Z.
+  return date && Date.parse(date) >= 0 ? date : null;
+}
+
+function milestoneRow(item: Milestone) {
+  const target = dateValue(item.date);
+  const forecast = dateValue(item.date_calc);
+  const total = Math.max(0, item.childs_total || 0);
+  const done = Math.min(total, Math.max(0, item.childs_resolved || 0));
+  return {
+    item,
+    target,
+    forecast,
+    total,
+    done,
+    percent: total ? Math.round((100 * done) / total) : 0,
+    late: !!(
+      target &&
+      forecast &&
+      !item.archived &&
+      new Date(forecast).setHours(0, 0, 0, 0) >
+        new Date(target).setHours(0, 0, 0, 0)
+    ),
+  };
+}
 
 @Component({
   selector: 'renwu-projects-milestones',
   standalone: true,
   imports: [
-    AsyncPipe,
     RwCheckboxComponent,
     RwPageComponent,
     RwButtonComponent,
     RouterLink,
-    RwSortTableColumnDirective,
-    RwSortTableColumnHeadDirective,
     RwSortTableDirective,
     RwSortTableRowDirective,
     RwDatePipe,
@@ -61,72 +94,119 @@ import { ProjectService } from '../project.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MilestonesComponent {
-  containerService = inject(RwContainerService);
-  projectService = inject(ProjectService);
-  modalService = inject(RwModalService);
-  dataService = inject(RwDataService);
+  private readonly containerService = inject(RwContainerService);
+  private readonly projectService = inject(ProjectService);
+  private readonly modalService = inject(RwModalService);
+  private readonly dataService = inject(RwDataService);
+  private readonly ws = inject(RwWebsocketService);
+  private readonly destroy = inject(DestroyRef);
 
-  currentProject = this.projectService.currentProject;
-  showArchived = new BehaviorSubject<boolean>(false);
-  ws = inject(RwWebsocketService);
-  milestones = combineLatest([
-    this.showArchived,
-    this.projectService.currentProject,
-  ]).pipe(
-    switchMap(([showArchived, container]) => {
-      return this.ws
-        .onContainerEvent([container.id], ['container_milestone_update'])
-        .pipe(
-          map(() => [showArchived, container] as [boolean, Container]),
-          startWith([showArchived, container] as [boolean, Container]),
-        );
-    }),
-    switchMap(([showArchived, container]) =>
-      this.containerService.getMilestones(
-        container.id,
-        showArchived ? undefined : false,
-      ),
-    ),
-    shareReplay({ bufferSize: 1, refCount: true }),
+  readonly currentProject = toSignal(this.projectService.currentProject);
+  readonly showArchived = signal(false);
+  readonly reload = new Subject<void>();
+  readonly saving = signal(false);
+  readonly orderFailed = signal(false);
+  readonly items = signal<Milestone[] | null | undefined>(undefined);
+  readonly rows = computed(() =>
+    (this.items() ?? [])
+      .filter((m) => this.showArchived() || !m.archived)
+      .map(milestoneRow),
   );
-  add() {
-    const addModal = this.modalService.add(AddMilestoneComponent, {
-      milestone: { container: this.projectService.currentProject.getValue() },
-    });
-    addModal.added
+
+  constructor() {
+    this.projectService.currentProject
       .pipe(
-        switchMap((data) => this.projectService.addMilestone(data)),
-        tap(() => this.modalService.close()),
+        map((project) => project?.id),
+        distinctUntilChanged(),
+        switchMap((id) => {
+          this.items.set(undefined);
+          this.orderFailed.set(false);
+          if (!id) return EMPTY;
+          return merge(
+            this.reload,
+            this.ws.onContainerEvent([id], ['container_milestone_update']),
+          ).pipe(
+            startWith(undefined),
+            switchMap(() => {
+              if (this.items() === null) this.items.set(undefined);
+              return this.containerService.getMilestones(id).pipe(
+                throwIfEmpty(),
+                catchError(() => of(null)),
+              );
+            }),
+          );
+        }),
+        takeUntilDestroyed(),
       )
-      .subscribe();
+      .subscribe((items) => this.items.set(items));
   }
-  async sortCompleted(event: SortCompletedEvent) {
-    const milestones = await firstValueFrom(this.milestones);
-    milestones.splice(
-      event.newIndex,
-      0,
-      milestones.splice(event.oldIndex, 1)[0],
+
+  move(from: number, to: number) {
+    const projectId = this.currentProject()?.id;
+    const before = this.items();
+    const visible = this.rows().map((row) => row.item);
+    if (
+      !before ||
+      !projectId ||
+      this.saving() ||
+      from === to ||
+      !visible[from] ||
+      !visible[to]
+    )
+      return;
+
+    // Keep hidden archived milestones in their original slots in the server's full order.
+    visible.splice(to, 0, visible.splice(from, 1)[0]);
+    let index = 0;
+    const ordered = before.map((item) =>
+      item.archived && !this.showArchived() ? item : visible[index++],
     );
-    await firstValueFrom(
-      this.dataService.sortMilestones(this.currentProject.getValue().id, {
-        sort: milestones.map((v, i) => ({
-          id: v.id,
+    this.items.set(ordered);
+    this.saving.set(true);
+    this.orderFailed.set(false);
+    this.dataService
+      .sortMilestones(projectId, {
+        sort: ordered.map(({ id }, i) => ({
+          id,
           sort: Number.MAX_SAFE_INTEGER - i,
         })),
-      }),
-    );
-  }
-  edit(event: Event, milestone: Milestone) {
-    event.stopImmediatePropagation();
-    event.preventDefault();
-    const addModal = this.modalService.add(AddMilestoneComponent, {
-      milestone,
-    });
-    addModal.added
+      })
       .pipe(
-        switchMap((data) => this.projectService.saveMilestone(data)),
-        tap(() => this.modalService.close()),
+        filter((response) => response?.result === ResultOK),
+        throwIfEmpty(),
+        takeUntil(
+          this.projectService.currentProject.pipe(
+            filter((project) => project?.id !== projectId),
+          ),
+        ),
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.saving.set(false)),
       )
-      .subscribe();
+      .subscribe({
+        next: () => this.reload.next(),
+        error: () => {
+          if (this.items() === ordered) this.items.set(before);
+          this.orderFailed.set(true);
+        },
+      });
+  }
+
+  edit(milestone?: Milestone) {
+    const modal = this.modalService.add(AddMilestoneComponent, {
+      milestone: milestone ?? { container: this.currentProject() },
+    });
+    modal.added
+      .pipe(
+        switchMap((data) =>
+          milestone
+            ? this.projectService.saveMilestone(data)
+            : this.projectService.addMilestone(data),
+        ),
+        takeUntilDestroyed(this.destroy),
+      )
+      .subscribe(() => {
+        this.modalService.close();
+        this.reload.next();
+      });
   }
 }

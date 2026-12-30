@@ -98,5 +98,18 @@
   "retry": "projects.retry",
   "tasks-failed": "projects.tasks-failed",
   "milestone-failed": "projects.milestone-failed",
-  "milestone-no-tasks": "projects.milestone-no-tasks"
+  "milestone-no-tasks": "projects.milestone-no-tasks",
+  "milestones-failed": "projects.milestones-failed",
+  "milestones-empty": "projects.milestones-empty",
+  "no-active-milestones": "projects.no-active-milestones",
+  "milestones-sort-error": "projects.milestones-sort-error",
+  "in-archive": "projects.in-archive",
+  "move-up": "projects.move-up",
+  "move-down": "projects.move-down",
+  "milestone-target": "projects.milestone-target",
+  "milestone-forecast": "projects.milestone-forecast",
+  "later-than-plan": "projects.later-than-plan",
+  "tasks-done": "projects.tasks-done",
+  "empty-tasks": "projects.empty-tasks",
+  "total": "projects.total"
 }

@@ -1,87 +1,161 @@
 <renwu-page
-  title="{{ 'projects.milestones' | transloco }}"
+  [title]="'projects.milestones' | transloco"
   [breadcrumbs]="[
-  { title: 'projects.projects' | transloco, url: '../../' },
-  { title: (currentProject | async).key, url: '../' }
+    { title: 'projects.projects' | transloco, url: '../../' },
+    { title: currentProject()?.key, url: '../' },
   ]"
-  >
-  <rw-checkbox class="flex self-end"
-    [ngModel]="showArchived | async"
-    (ngModelChange)="showArchived.next($event)"
-    [label]="'projects.show-archived-milestones' | transloco"
-   />
-  <div
-    rwSortTable="milestones"
-    class="flex flex-col w-full"
-    (sortTableCompleted)="sortCompleted($event)"
+>
+  <rw-button
+    action
+    iconClass="add-bold"
+    [text]="'projects.add-milestone' | transloco"
+    [disabled]="!currentProject()?.id || saving()"
+    (clicked)="edit()"
+  />
+  <div class="toolbar">
+    <strong
+      >{{ 'projects.total' | transloco }}
+      <span>{{ rows().length }}</span></strong
     >
-    <div class="flex flex-row w-full" [rwSortTableRow]="-1">
-      <div rwSortTableColumnHead="order" class="hidden sm:block">
-        {{ 'projects.sort' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="name">{{ 'projects.name' | transloco }}</div>
-      <!-- <div rwSortTableColumnHead="key">{{ 'projects.key' | transloco }}</div> -->
-      <div rwSortTableColumnHead="labels">
-        {{ 'projects.labels' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="milestone_date">
-        {{ 'projects.date-estimated' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="milestone_date_calc">
-        {{ 'projects.date-calculated' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="checkbox">
-        {{ 'projects.archived' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="editicon"></div>
+    <rw-checkbox
+      [ngModel]="showArchived()"
+      [disabled]="saving()"
+      (ngModelChange)="showArchived.set($event)"
+      [label]="'projects.show-archived-milestones' | transloco"
+    />
+  </div>
+
+  @if (items() === undefined) {
+    <div class="notice" role="status">{{ 'projects.loading' | transloco }}</div>
+  } @else if (items() === null) {
+    <div class="notice" role="alert">
+      {{ 'projects.milestones-failed' | transloco }}
+      <rw-button
+        typeButton="secondary"
+        [text]="'projects.retry' | transloco"
+        (clicked)="reload.next()"
+      />
     </div>
-    @for (milestone of milestones | async; track milestone; let i = $index) {
-      <a
-        class="flex flex-row w-full"
-        [rwSortTableRow]="i"
-        >
-        <div
-          class="px-6 py-4 hidden sm:block"
-          rwSortTableColumn="order"
-          [rwSortTableRowHandler]="i"
-          >
-          <rw-icon icon="menu" />
-        </div>
-        <div
-          rwSortTableColumn="name"
-          [routerLink]="[milestone.id]"
-          class="cursor-pointer"
-          >
-          {{ milestone.title }}
-        </div>
-        <!-- <div
-        rwSortTableColumn="key"
-        [routerLink]="[milestone.id]"
-        class="cursor-pointer"
-        >
-        {{ milestone.key }}
-      </div> -->
-      <div rwSortTableColumn="labels">
-        {{ milestone.labels }}
+  } @else if (!rows().length) {
+    <div class="notice" role="status">
+      {{
+        (items().length
+          ? 'projects.no-active-milestones'
+          : 'projects.milestones-empty'
+        ) | transloco
+      }}
+    </div>
+  } @else {
+    @if (orderFailed()) {
+      <div role="alert" class="notice">
+        {{ 'projects.milestones-sort-error' | transloco }}
       </div>
-      <div rwSortTableColumn="milestone_date">
-        {{ milestone.date | rwDate: 'PP' }}
-      </div>
-      <div rwSortTableColumn="milestone_date_calc">
-        {{ milestone.date_calc | rwDate: 'PP' }}
-      </div>
-      <div rwSortTableColumn="checkbox">
-        <rw-checkbox [disabled]="true"
-          [ngModel]="milestone.archived"
-         />
-      </div>
-      <div rwSortTableColumn="editicon">
-        <rw-icon icon="pen" (click)="edit($event, milestone)" />
-      </div>
-    </a>
+    }
+    <section
+      rwSortTable="milestones"
+      [attr.aria-busy]="saving()"
+      (sortTableCompleted)="move($event.oldIndex, $event.newIndex)"
+    >
+      @for (row of rows(); track row.item.id; let i = $index, last = $last) {
+        @let item = row.item;
+        <article [rwSortTableRow]="i">
+          <div class="order">
+            <span
+              class="grip"
+              [rwSortTableRowHandler]="i"
+              [canSort]="!saving()"
+              [attr.title]="'projects.sort' | transloco"
+              aria-hidden="true"
+            >
+              <rw-icon icon="menu" />
+            </span>
+            <rw-button
+              typeButton="icon"
+              iconClass="keyboard_arrow_up"
+              [timeout]="0"
+              [disabled]="saving() || i === 0"
+              [attr.aria-label]="
+                ('projects.move-up' | transloco) + ' ' + item.title
+              "
+              (clicked)="move(i, i - 1)"
+            />
+            <rw-button
+              typeButton="icon"
+              iconClass="keyboard_arrow_down"
+              [timeout]="0"
+              [disabled]="saving() || last"
+              [attr.aria-label]="
+                ('projects.move-down' | transloco) + ' ' + item.title
+              "
+              (clicked)="move(i, i + 1)"
+            />
+          </div>
+          <div class="heading">
+            <a [routerLink]="[item.id]">{{ item.title }}</a>
+            <div class="tags">
+              @if (item.key) {
+                <b>{{ item.key }}</b>
+              }
+              @if (item.archived) {
+                <span class="archived">{{
+                  'projects.in-archive' | transloco
+                }}</span>
+              }
+              @for (label of item.labels; track $index) {
+                <span>{{ label }}</span>
+              }
+            </div>
+          </div>
+          <div class="dates">
+            <span
+              >{{ 'projects.milestone-target' | transloco
+              }}<strong>{{
+                row.target ? (row.target | rwDate: 'PP') : '—'
+              }}</strong></span
+            >
+            <span [class.late]="row.late"
+              >{{ 'projects.milestone-forecast' | transloco
+              }}<strong>{{
+                row.forecast ? (row.forecast | rwDate: 'PP') : '—'
+              }}</strong>
+              @if (row.late) {
+                <small>{{ 'projects.later-than-plan' | transloco }}</small>
+              }
+            </span>
+          </div>
+          <div class="progress">
+            @if (row.total) {
+              <div>
+                <span>{{
+                  'projects.%resolved%-from-%total%'
+                    | transloco: { resolved: row.done, total: row.total }
+                }}</span>
+                <strong>{{ row.percent }}%</strong>
+              </div>
+              <div
+                class="track"
+                role="progressbar"
+                [attr.aria-label]="'projects.tasks-done' | transloco"
+                [attr.aria-valuenow]="row.percent"
+              >
+                <span [style.width.%]="row.percent"></span>
+              </div>
+            } @else {
+              {{ 'projects.empty-tasks' | transloco }}
+            }
+          </div>
+          <rw-button
+            class="edit"
+            typeButton="icon"
+            iconClass="pen"
+            [disabled]="saving()"
+            (clicked)="edit(item)"
+            [attr.aria-label]="
+              ('projects.edit-milestone' | transloco) + ' ' + item.title
+            "
+          />
+        </article>
+      }
+    </section>
   }
-</div>
-<rw-button action iconClass="add-bold" (clicked)="add()">{{
-  'projects.add-milestone' | transloco
-}}</rw-button>
 </renwu-page>

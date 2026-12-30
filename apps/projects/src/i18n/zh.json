@@ -98,5 +98,18 @@
   "retry": "重试",
   "tasks-failed": "任务加载失败。",
   "milestone-failed": "无法加载里程碑。",
-  "milestone-no-tasks": "没有匹配的任务。"
+  "milestone-no-tasks": "没有匹配的任务。",
+  "milestones-failed": "未能加载里程碑。",
+  "milestones-empty": "添加一个里程碑以跟踪日期和任务进度。",
+  "no-active-milestones": "所有里程碑均已归档。勾选显示已归档的里程碑即可查看。",
+  "milestones-sort-error": "无法保存里程碑顺序。请重试。",
+  "in-archive": "已归档",
+  "move-up": "上移",
+  "move-down": "下移",
+  "milestone-target": "计划日期",
+  "milestone-forecast": "预计日期",
+  "later-than-plan": "晚于计划",
+  "tasks-done": "已完成任务",
+  "empty-tasks": "暂无任务",
+  "total": "总计"
 }

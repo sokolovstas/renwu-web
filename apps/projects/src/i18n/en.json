@@ -98,5 +98,18 @@
   "retry": "Retry",
   "tasks-failed": "Could not load tasks.",
   "milestone-failed": "Could not load milestone.",
-  "milestone-no-tasks": "No matching tasks."
+  "milestone-no-tasks": "No matching tasks.",
+  "milestones-failed": "Could not load milestones.",
+  "milestones-empty": "Add a milestone to track dates and task progress.",
+  "no-active-milestones": "All milestones are archived. Show archived milestones to view them.",
+  "milestones-sort-error": "Could not save the milestone order. Try again.",
+  "in-archive": "Archived",
+  "move-up": "Move up",
+  "move-down": "Move down",
+  "milestone-target": "Target",
+  "milestone-forecast": "Forecast",
+  "later-than-plan": "Behind schedule",
+  "tasks-done": "Tasks completed",
+  "empty-tasks": "No tasks",
+  "total": "Total"
 }
