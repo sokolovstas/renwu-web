@@ -1,15 +1,20 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, OnDestroy, OnInit, inject } from '@angular/core';
-import { AlertButton, AlertInstance, RwAlertService } from './alert.service';
-
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  Input,
+  OnChanges,
+  OnDestroy,
+  ViewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwButtonComponent } from '../button/button.component';
-import {
-  RwShortcutService,
-  ShortcutObservable,
-} from '../shortcut/shortcut.service';
 import { RwTextInputComponent } from '../text-input/text-input.component';
+import { AlertButton, AlertInstance, RwAlertService } from './alert.service';
 
+let nextAlertId = 0;
 @Component({
   selector: 'rw-alert',
   standalone: true,
@@ -17,72 +22,84 @@ import { RwTextInputComponent } from '../text-input/text-input.component';
     RwButtonComponent,
     RwTextInputComponent,
     FormsModule,
-    TranslocoPipe
-],
+    TranslocoPipe,
+  ],
   templateUrl: './alert.component.html',
   styleUrl: './alert.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RwAlertComponent implements OnInit, OnDestroy {
-  alertService = inject(RwAlertService);
-  private shortcutService = inject(RwShortcutService);
-  private cd = inject(ChangeDetectorRef);
+export class RwAlertComponent implements OnChanges, OnDestroy {
+  private readonly service = inject(RwAlertService);
+  private readonly opener = document.activeElement as HTMLElement;
+  readonly id = 'rw-alert-' + ++nextAlertId;
+  @Input() alert: AlertInstance;
+  @ViewChild('panel', { static: true }) panel: ElementRef<HTMLElement>;
 
-  shortcutESC: ShortcutObservable;
-
-  shortcutEnter: ShortcutObservable;
-
-  @Input()
-  alert: AlertInstance;
-  ngOnInit(): void {
-    this.shortcutESC = this.shortcutService.subscribe('Escape', () => {
-      for (let i = 0; i < this.alert.buttons.length; ++i) {
-        const button = this.alert.buttons[i];
-        if (!button.affirmative) {
-          this.alertService.result.next(button);
-          this.alertService.result.complete();
-          break;
-        }
-      }
-      this.alertService.close();
-      this.cd.detectChanges();
-    });
-    this.shortcutEnter = this.shortcutService.subscribe('Enter', () => {
-      for (let i = 0; i < this.alert.buttons.length; ++i) {
-        const button = this.alert.buttons[i];
-        if (button.affirmative) {
-          this.alertService.result.next(button);
-          this.alertService.result.complete();
-          this.alertService.close();
-          return;
-        }
-      }
+  ngOnChanges(): void {
+    const shown = this.alert;
+    if (shown?.state !== 'show') return;
+    queueMicrotask(() => {
+      const root = this.panel?.nativeElement;
+      if (!root?.isConnected || shown !== this.alert) return;
+      const initial = root.querySelector<HTMLElement>(
+        shown.type === 'prompt'
+          ? 'input'
+          : shown.isAttention
+            ? '.cancel'
+            : '.accept',
+      );
+      (initial ?? root).focus({ preventScroll: true });
     });
   }
   ngOnDestroy(): void {
-    this.alertService = null;
-    this.shortcutService = null;
-    this.shortcutESC.unsubscribe();
-    this.shortcutEnter.unsubscribe();
+    if (
+      this.opener?.isConnected &&
+      !this.opener.closest('[inert]') &&
+      (this.panel?.nativeElement.contains(document.activeElement) ||
+        document.activeElement === document.body)
+    )
+      this.opener.focus({ preventScroll: true });
   }
-  onClickAlertButton(button: AlertButton): void {
-    this.alertService.result.next(button);
-    this.alertService.result.complete();
-    this.alertService.close();
-  }
-  closeAlertByClick(): void {
-    if (this.alert.closeByClickBackground) {
-      if (this.alert.buttons && this.alert.clickByBackgroundIsNo) {
-        for (let i = 0; i < this.alert.buttons.length; ++i) {
-          const button = this.alert.buttons[i];
-          if (!button.affirmative) {
-            this.alertService.result.next(button);
-            this.alertService.result.complete();
-            break;
-          }
-        }
+  onKeydown(event: KeyboardEvent): void {
+    // Keep the decision local to this dialog, including when a modal is open behind it.
+    if (['Enter', 'Escape', 'Tab'].includes(event.key)) event.stopPropagation();
+    if (
+      event.isComposing ||
+      (event.defaultPrevented && !(event.target instanceof HTMLInputElement)) ||
+      this.alert.state !== 'show'
+    )
+      return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.service.close();
+    } else if (event.key === 'Enter' && this.alert.type === 'prompt') {
+      event.preventDefault();
+      this.choose(this.alert.buttons.find((button) => button.affirmative));
+    } else if (event.key === 'Tab') {
+      const root = this.panel.nativeElement;
+      const items = Array.from(
+        root.querySelectorAll<HTMLElement>('input, rw-button'),
+      );
+      const first = items.at(0),
+        last = items.at(-1);
+      if (
+        document.activeElement === root ||
+        document.activeElement === (event.shiftKey ? first : last)
+      ) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
       }
-      this.alertService.close();
     }
+  }
+  choose(button: AlertButton): void {
+    this.service.close(
+      this.alert.type === 'prompt'
+        ? { ...button, value: this.alert.defaultValue }
+        : button,
+    );
+  }
+  backdrop(): void {
+    if (this.alert.closeByClickBackground)
+      this.service.close(undefined, this.alert.clickByBackgroundIsNo);
   }
 }

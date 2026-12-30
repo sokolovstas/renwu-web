@@ -33,7 +33,9 @@
     "page-last": "Last page",
     "page-next": "Next page",
     "page-previous": "Previous page",
-    "page-label": "Page"
+    "page-label": "Page",
+    "confirm": "Confirm",
+    "cancel": "Cancel"
   },
   "boards": {
     "add-task": "Add task"

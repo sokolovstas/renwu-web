@@ -1,38 +1,43 @@
 <div
   class="alert-background"
-  [class.rw-alert-visible]="alert.state === 'show'"
-  (click)="closeAlertByClick()"
+  [class.visible]="alert.state === 'show'"
+  (click)="backdrop()"
 ></div>
 <div
+  #panel
   class="alert-container"
-  [class.rw-alert-visible]="alert.state === 'show'"
-  [class.attention]="alert.isAttention"
-  [style.maxWidth.px]="alert.width"
-  >
-  <div class="alert-container-title" [innerHTML]="alert.title"></div>
-  <div class="alert-container-text" [innerHTML]="alert.text"></div>
-  @if (alert.type === 'prompt') {
-    <div class="alert-container-value">
-      <rw-text-input [(ngModel)]="alert.defaultValue"
-        name="value"
-        prompt="{{ 'components.enter-value' | transloco }}"
-       />
-    </div>
+  role="alertdialog"
+  aria-modal="true"
+  tabindex="-1"
+  [attr.aria-labelledby]="id"
+  [attr.aria-describedby]="alert.text ? id + '-description' : null"
+  [style.width.px]="alert.width || 392"
+  [class.visible]="alert.state === 'show'"
+  (keydown)="onKeydown($event)"
+>
+  <h2 [id]="id">{{ alert.title }}</h2>
+  @if (alert.text) {
+    <p [id]="id + '-description'">{{ alert.text }}</p>
   }
-  <div class="alert-container-buttons">
-    @for (button of alert.buttons; track button) {
-      <div
-        class="alert-container-buttons-item"
-        >
-        <!-- <a class="{{button.class}}" (click)="onCliclNotificationButton(button)">{{button.label}}</a> -->
-        <rw-button
-          [timeout]="0"
-          typeButton="link"
-          [isAttention]="button.isAttention"
-          (clicked)="onClickAlertButton(button)"
-          >{{ button.label }}
-        </rw-button>
-      </div>
+  @if (alert.type === 'prompt') {
+    <rw-text-input
+      [(ngModel)]="alert.defaultValue"
+      [live]="true"
+      name="value"
+      [prompt]="'components.enter-value' | transloco"
+    />
+  }
+  <div class="actions">
+    @for (button of alert.buttons; track $index) {
+      <rw-button
+        [timeout]="0"
+        [class.cancel]="!button.affirmative"
+        [class.accept]="button.affirmative"
+        [typeButton]="button.affirmative ? 'primary' : 'secondary'"
+        [isAttention]="button.isAttention"
+        [text]="button.label"
+        (clicked)="choose(button)"
+      />
     }
   </div>
 </div>

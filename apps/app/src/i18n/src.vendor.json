@@ -33,7 +33,9 @@
     "page-last": "components.page-last",
     "page-next": "components.page-next",
     "page-previous": "components.page-previous",
-    "page-label": "components.page-label"
+    "page-label": "components.page-label",
+    "confirm": "components.confirm",
+    "cancel": "components.cancel"
   },
   "boards": {
     "add-task": "boards.add-task"
