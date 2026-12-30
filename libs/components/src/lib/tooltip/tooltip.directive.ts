@@ -8,6 +8,7 @@ import {
   inject,
 } from '@angular/core';
 import { Placement } from '@floating-ui/dom';
+import { escape } from '@renwu/utils';
 import { RwTooltipService, Tooltip } from './tooltip.service';
 import { RwTooltipComponent } from './tooltip/tooltip.component';
 
@@ -17,7 +18,7 @@ import { RwTooltipComponent } from './tooltip/tooltip.component';
 })
 export class RwTooltipDirective implements OnDestroy {
   private tooltipService = inject(RwTooltipService);
-  private el = inject(ElementRef);
+  private el = inject<ElementRef<HTMLElement>>(ElementRef);
 
   showTimeout: ReturnType<typeof globalThis.setTimeout> | -1 = -1;
 
@@ -67,6 +68,10 @@ export class RwTooltipDirective implements OnDestroy {
   @Input()
   tooltipOnFocus = false;
 
+  /** Show the host's plain text only when ellipsis or a line clamp hides it. */
+  @Input()
+  tooltipOverflowText = false;
+
   @Input()
   tooltipWidth: string;
 
@@ -85,7 +90,11 @@ export class RwTooltipDirective implements OnDestroy {
   tooltipDataField = 'data';
 
   @HostListener('mouseenter') onMouseEnter(): void {
-    if (!this.tooltipType && (!this.rwTooltip || !this.rwTooltip.trim())) {
+    if (
+      !this.tooltipType &&
+      !this.tooltipOverflowText &&
+      !this.rwTooltip?.trim()
+    ) {
       return;
     }
     this.hide();
@@ -94,8 +103,20 @@ export class RwTooltipDirective implements OnDestroy {
         return;
       }
       if (!this.tooltipType) {
+        let text = this.rwTooltip;
+        if (this.tooltipOverflowText) {
+          // Measure once after the hover delay, outside Angular change detection.
+          const host = this.el.nativeElement;
+          if (
+            host.scrollWidth <= host.clientWidth &&
+            host.scrollHeight <= host.clientHeight
+          )
+            return;
+          text = escape(host.textContent?.trim());
+          if (!text) return;
+        }
         this.tooltip = this.tooltipService.add(
-          this.rwTooltip,
+          text,
           this.tooltipWidth,
           this.tooltipMaxWidth,
         );

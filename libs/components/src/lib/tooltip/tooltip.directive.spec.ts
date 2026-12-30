@@ -6,10 +6,11 @@ import { RwTooltipService } from './tooltip.service';
 @Component({
   imports: [RwTooltipDirective],
   template:
-    '<button rwTooltip="Ready" tooltipPlacement="right" [tooltipOnFocus]="keyboard" [tooltipTimeout]="100">R</button>',
+    '<button rwTooltip="Ready" tooltipPlacement="right" [tooltipOnFocus]="keyboard" [tooltipOverflowText]="overflow" [tooltipTimeout]="100">R</button>',
 })
 class Host {
   keyboard = false;
+  overflow = false;
 }
 
 describe('RwTooltipDirective', () => {
@@ -57,6 +58,38 @@ describe('RwTooltipDirective', () => {
     button.dispatchEvent(new FocusEvent('focusout'));
     jest.advanceTimersByTime(101);
     expect(service.add).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the host text only when clipped horizontally or across multiple lines', () => {
+    const { button, service, fixture } = setup();
+    fixture.componentInstance.overflow = true;
+    fixture.detectChanges();
+    button.textContent = '  A & <strong>task</strong>  ';
+    Object.defineProperties(button, {
+      clientWidth: { value: 120 },
+      clientHeight: { value: 40 },
+      scrollWidth: { value: 120, configurable: true },
+      scrollHeight: { value: 40, configurable: true },
+    });
+    const hover = () => {
+      button.dispatchEvent(new MouseEvent('mouseenter'));
+      jest.advanceTimersByTime(101);
+      button.dispatchEvent(new MouseEvent('mouseleave'));
+    };
+    hover();
+    expect(service.add).not.toHaveBeenCalled();
+    Object.defineProperty(button, 'scrollWidth', { value: 180 });
+    hover();
+    expect(service.add).toHaveBeenCalledWith(
+      'A &amp; &lt;strong&gt;task&lt;/strong&gt;',
+      undefined,
+      undefined,
+    );
+    Object.defineProperty(button, 'scrollWidth', { value: 120 });
+    Object.defineProperty(button, 'scrollHeight', { value: 60 });
+    hover();
+    expect(service.add).toHaveBeenCalledTimes(2);
+    expect(service.remove).toHaveBeenCalledTimes(2);
   });
 
   it('keeps default tooltips hover-only and cleans them up once', () => {
