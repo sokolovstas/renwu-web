@@ -62,5 +62,9 @@
   "push-error": "profile.push-error",
   "save-error": "profile.save-error",
   "preferences": "profile.preferences",
-  "name-short": "profile.name-short"
+  "name-short": "profile.name-short",
+  "jira-save-test": "profile.jira-save-test",
+  "jira-load-error": "profile.jira-load-error",
+  "jira-test-error": "profile.jira-test-error",
+  "retry": "profile.retry"
 }

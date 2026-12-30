@@ -1,6 +1,5 @@
 import {
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
   inject,
   signal,
@@ -13,12 +12,8 @@ import {
   RwTextInputComponent,
   RwToastService,
 } from '@renwu/components';
-import {
-  JiraAuthMode,
-  JiraUserCredentials,
-  RwDataService,
-} from '@renwu/core';
-import { defaultIfEmpty, firstValueFrom, Observable } from 'rxjs';
+import { JiraAuthMode, JiraUserCredentials, RwDataService } from '@renwu/core';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'renwu-profile-jira',
@@ -38,14 +33,15 @@ export class JiraComponent {
   private dataService = inject(RwDataService);
   private toastService = inject(RwToastService);
   private transloco = inject(TranslocoService);
-  private cd = inject(ChangeDetectorRef);
 
   readonly authModes: { value: JiraAuthMode; labelKey: string }[] = [
     { value: 'pat', labelKey: 'profile.jira-auth-pat' },
     { value: 'basic', labelKey: 'profile.jira-auth-basic' },
   ];
 
-  busy = signal(false);
+  readonly busy = signal(false);
+  readonly loaded = signal(false);
+  readonly error = signal('');
   configured = signal(false);
 
   form = new FormGroup({
@@ -59,8 +55,21 @@ export class JiraComponent {
     void this.load();
   }
 
-  private async callApi<T>(source: Observable<T>): Promise<T | null> {
-    return firstValueFrom(source.pipe(defaultIfEmpty(null)));
+  get canSubmit() {
+    const fields = this.form.controls;
+    return (
+      this.loaded() &&
+      !this.busy() &&
+      (this.configured() || !!fields.rest_api_password.value.trim()) &&
+      (fields.auth_mode.value !== 'basic' ||
+        !!fields.rest_api_user.value.trim())
+    );
+  }
+
+  selectMode(mode: JiraAuthMode) {
+    if (this.busy() || mode === this.form.controls.auth_mode.value) return;
+    this.form.controls.auth_mode.setValue(mode);
+    this.form.markAsDirty();
   }
 
   private apply(cred: JiraUserCredentials): void {
@@ -73,66 +82,56 @@ export class JiraComponent {
     });
     this.configured.set(!!cred.configured);
     this.form.markAsPristine();
-    this.cd.markForCheck();
   }
 
-  private async load(): Promise<void> {
-    const cred = await this.callApi(this.dataService.jiraLoadMyCredentials());
-    if (cred) {
-      this.apply(cred);
-    }
-  }
-
-  async save(): Promise<void> {
+  async load(): Promise<void> {
+    if (this.busy()) return;
     this.busy.set(true);
+    this.error.set('');
     try {
-      const raw = this.form.getRawValue();
-      const saved = await this.callApi(
-        this.dataService.jiraSaveMyCredentials({
-          auth_mode: raw.auth_mode,
-          rest_api_user: raw.rest_api_user,
-          rest_api_password: raw.rest_api_password,
-          jira_email: raw.jira_email,
-        }),
+      this.apply(
+        await firstValueFrom(this.dataService.jiraLoadMyCredentials()),
       );
-      if (!saved) {
-        return;
-      }
-      this.apply(saved);
-      this.toastService.success(
-        this.transloco.translate('profile.jira-token-saved'),
-      );
+      this.loaded.set(true);
+    } catch {
+      this.error.set('profile.jira-load-error');
     } finally {
       this.busy.set(false);
-      this.cd.markForCheck();
     }
   }
 
-  async test(): Promise<void> {
+  async submit(test: boolean): Promise<void> {
+    if (!this.canSubmit || (!test && !this.form.dirty)) return;
     this.busy.set(true);
+    this.error.set('');
     try {
-      if (this.form.controls.rest_api_password.value?.trim()) {
-        const saved = await this.callApi(
-          this.dataService.jiraSaveMyCredentials({
-            auth_mode: this.form.controls.auth_mode.value,
-            rest_api_user: this.form.controls.rest_api_user.value,
-            rest_api_password: this.form.controls.rest_api_password.value,
-            jira_email: this.form.controls.jira_email.value,
-          }),
+      if (this.form.dirty) {
+        const saved = await firstValueFrom(
+          this.dataService.jiraSaveMyCredentials(this.form.getRawValue()),
         );
-        if (!saved) {
+        this.apply(saved);
+        this.toastService.success(
+          this.transloco.translate('profile.jira-token-saved'),
+        );
+      }
+      if (test) {
+        const result = await firstValueFrom(
+          this.dataService.jiraTestConnection(),
+        );
+        if (!result) {
+          this.error.set('profile.jira-test-error');
           return;
         }
-        this.apply(saved);
+        this.toastService.success(
+          this.transloco.translate('profile.jira-test-ok'),
+        );
       }
-      const ok = await this.callApi(this.dataService.jiraTestConnection());
-      if (ok == null) {
-        return;
-      }
-      this.toastService.success(this.transloco.translate('profile.jira-test-ok'));
+    } catch {
+      this.error.set(
+        this.form.dirty ? 'profile.save-error' : 'profile.jira-test-error',
+      );
     } finally {
       this.busy.set(false);
-      this.cd.markForCheck();
     }
   }
 }
