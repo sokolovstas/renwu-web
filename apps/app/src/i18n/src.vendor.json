@@ -220,6 +220,7 @@
     "find-user": "renwu.find-user",
     "find-board": "renwu.find-board",
     "find-filter": "renwu.find-filter",
-    "find-workflow": "renwu.find-workflow"
+    "find-workflow": "renwu.find-workflow",
+    "todo": "renwu.todo"
   }
 }

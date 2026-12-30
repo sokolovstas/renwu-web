@@ -220,7 +220,8 @@
     "find-user": "Name, username, email or phone",
     "find-board": "Board name or author",
     "find-filter": "Filter name or query",
-    "find-workflow": "Name or description"
+    "find-workflow": "Name or description",
+    "todo": "My work"
   },
   "task": {
     "add_new_task": "Add new task",

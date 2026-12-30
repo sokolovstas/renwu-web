@@ -103,7 +103,12 @@ export class RwSidebarService {
       outlet: 'section',
       place: 'sidebar',
     },
-    // { icon: 's-todo', hint: this.transloco.selectTranslate('renwu.todo'), path: 'todo', place: 'sidebar' },
+    {
+      icon: 's-todo',
+      hint: this.transloco.selectTranslate('renwu.todo'),
+      path: 'todo',
+      place: 'profile',
+    },
     {
       icon: 'settings',
       hint: this.transloco.selectTranslate('renwu.settings'),

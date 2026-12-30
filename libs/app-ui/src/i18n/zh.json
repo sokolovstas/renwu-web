@@ -23,5 +23,6 @@
   "find-user": "姓名、用户名、邮箱或电话",
   "find-board": "看板名称或作者",
   "find-filter": "筛选名称或查询",
-  "find-workflow": "名称或描述"
+  "find-workflow": "名称或描述",
+  "todo": "我的事项"
 }
