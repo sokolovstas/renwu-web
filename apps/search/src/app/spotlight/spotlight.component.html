@@ -143,7 +143,12 @@
                     }
                   </div>
                   <div class="search-spotlight__item-body">
-                    <div class="search-spotlight__item-name">
+                    <div
+                      class="search-spotlight__item-name"
+                      rwTooltip
+                      [tooltipOverflowText]="true"
+                      tooltipMaxWidth="min(400px, 80vw)"
+                    >
                       {{ item.title }}
                     </div>
                     @if (item.subtitle || item.issue?.status) {
@@ -164,11 +169,7 @@
                             <renwu-issue-status [value]="issue.status" />
                           }
                           @if (assigneeName(issue); as name) {
-                            <span
-                              class="search-spotlight__item-assignee"
-                              [rwTooltip]="name"
-                              [tooltipTimeout]="500"
-                            >
+                            <span class="search-spotlight__item-assignee">
                               <renwu-avatar
                                 [user]="
                                   issue.assignes?.[0] ||
@@ -176,16 +177,26 @@
                                 "
                                 size="18px"
                                 [showOnline]="false"
-                                [showTooltip]="false"
                               />
-                              <span>{{ name }}</span>
+                              <span
+                                aria-hidden="true"
+                                rwTooltip
+                                [tooltipOverflowText]="true"
+                                tooltipMaxWidth="min(320px, 80vw)"
+                                >{{ name }}</span
+                              >
                             </span>
                           }
                         }
                       </div>
                     }
                     @if (item.snippet && item.snippet !== item.title) {
-                      <div class="search-spotlight__item-snippet">
+                      <div
+                        class="search-spotlight__item-snippet"
+                        rwTooltip
+                        [tooltipOverflowText]="true"
+                        tooltipMaxWidth="min(400px, 80vw)"
+                      >
                         {{ item.snippet }}
                       </div>
                     }
