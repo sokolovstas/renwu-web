@@ -28,7 +28,7 @@ describe('Project activity', () => {
       loadMessages: jest.fn(),
       subscribeDestination: jest.fn(),
       unsubscribeDestination: jest.fn(),
-      userService: { getUserById: () => undefined },
+      userService: { getUserById: jest.fn() },
     };
     TestBed.configureTestingModule({
       imports: [ActivityComponent],

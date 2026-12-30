@@ -10,7 +10,7 @@ describe('Profile options', () => {
       expect.arrayContaining(['Etc/UTC', 'UTC', 'Europe/Moscow']),
     );
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.some((id) => id.startsWith('(UTC'))).toBe(false);
+    expect(ids.some((id) => String(id).startsWith('(UTC'))).toBe(false);
     await zones.setData('Etc/UTC');
     expect(zones.getData()).toBe('Etc/UTC');
     zones.search('moscow');

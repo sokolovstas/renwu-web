@@ -25,7 +25,7 @@ describe('Search filter state', () => {
     const previous = service.listOptions.value;
     expect(previous.hash).toBeTruthy();
     expect(previous.sort).toEqual({ field: 'priority', direction: 'down' });
-    expect(previous.textFilter.title).toBe('two words');
+    expect(previous.textFilter['title']).toBe('two words');
     const emissions: ListOptions[] = [];
     service.listOptions.subscribe((v) => emissions.push(v));
     service.updateQuery('   ');
@@ -36,30 +36,30 @@ describe('Search filter state', () => {
       sort: {},
       textFilter: { title: '', key: '' },
     });
-    expect(previous.textFilter.title).toBe('two words');
+    expect(previous.textFilter['title']).toBe('two words');
     expect(previous.queryString).toContain('priority');
   });
 
   it('cancels old lookups when typing, clearing or opening another filter', () => {
     const pending = new Subject<SavedSearchQuery>();
     lookup.mockReturnValue(pending);
-    service.setListOptions(new ListOptions({ hash: 'a' }));
+    service.setListOptions(new ListOptions({ query_string: '', hash: 'a' }));
     expect(pending.observed).toBe(true);
     service.updateQuery('project = B');
     expect(pending.observed).toBe(false);
-    service.setListOptions(new ListOptions({ hash: 'a' }));
+    service.setListOptions(new ListOptions({ query_string: '', hash: 'a' }));
     service.setListOptions(new ListOptions(''));
     expect(pending.observed).toBe(false);
-    service.setListOptions(new ListOptions({ hash: 'a' }));
+    service.setListOptions(new ListOptions({ query_string: '', hash: 'a' }));
     lookup.mockReturnValue(of({ query_string: 'project = C' }));
-    service.setListOptions(new ListOptions({ hash: 'c' }));
+    service.setListOptions(new ListOptions({ query_string: '', hash: 'c' }));
     expect(pending.observed).toBe(false);
     expect(service.listOptions.value.queryString).toBe('project = C');
   });
 
   it('keeps a route hash for server-side search if the saved text is unavailable', () => {
     lookup.mockReturnValue(EMPTY);
-    service.setListOptions(new ListOptions({ hash: 'old' }));
+    service.setListOptions(new ListOptions({ query_string: '', hash: 'old' }));
     expect(service.listOptions.value).toMatchObject({
       hash: 'old',
       queryString: '',

@@ -11,6 +11,7 @@ import { EMPTY, NEVER, Subject, firstValueFrom, of, throwError } from 'rxjs';
 import {
   DestinationInfo,
   DestinationType,
+  MessageEvent,
   MessageEventType,
 } from './data/messages.model';
 import { RwMessagingDataService } from './data/messaging-data.service';
@@ -155,7 +156,7 @@ describe('recent conversations', () => {
     getLastDestinations.mockReturnValue(of([task]));
     service.updateUsersDestinations(users);
     const other = { destination: { id: 'x', type: DestinationType.ISSUE } };
-    const remove = {
+    const remove: MessageEvent = {
       eventType: MessageEventType.CHAT_REMOVE,
       chat: other,
       message: null,

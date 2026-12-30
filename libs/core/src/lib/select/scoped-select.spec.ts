@@ -18,7 +18,7 @@ describe('Task option scopes', () => {
   });
   it('fetches transitions only for a saved issue and filters malformed or unrelated options', async () => {
     const model = TestBed.runInInjectionContext(
-      initSelectorModels().Transition,
+      initSelectorModels()['Transition'],
     );
     model.setScope('new');
     expect(await model.loadPage(0)).toEqual([]);
@@ -42,7 +42,7 @@ describe('Task option scopes', () => {
   });
   it('retries an unavailable transition list in the same open picker', async () => {
     const model = TestBed.runInInjectionContext(
-      initSelectorModels().Transition,
+      initSelectorModels()['Transition'],
     );
     model.setScope('id');
     data.getIssueTransitions
@@ -55,7 +55,9 @@ describe('Task option scopes', () => {
     expect(data.getIssueTransitions).toHaveBeenCalledTimes(2);
   });
   it('refreshes the directory on reopen and searches it case insensitively', async () => {
-    const model = TestBed.runInInjectionContext(initSelectorModels().Assignee);
+    const model = TestBed.runInInjectionContext(
+      initSelectorModels()['Assignee'],
+    );
     data.getUsers
       .mockReturnValueOnce(of([{ id: 'a', full_name: 'Анна Петрова' }]))
       .mockReturnValueOnce(of([{ id: 'b', full_name: 'Ольга' }]));
@@ -68,7 +70,7 @@ describe('Task option scopes', () => {
     expect(data.getUsers).toHaveBeenCalledTimes(2);
   });
   it('loads recent issues for an empty query, then requests the next page', async () => {
-    const model = TestBed.runInInjectionContext(initSelectorModels().Issue);
+    const model = TestBed.runInInjectionContext(initSelectorModels()['Issue']);
     data.getDictionaryOptions
       .mockReturnValueOnce(
         of({ results: [{ id: 'one', key: 'P-1' }], next: true }),
@@ -88,7 +90,9 @@ describe('Task option scopes', () => {
   });
 
   it('scopes milestones to the project without losing short milestone references', async () => {
-    const model = TestBed.runInInjectionContext(initSelectorModels().Milestone);
+    const model = TestBed.runInInjectionContext(
+      initSelectorModels()['Milestone'],
+    );
     data.getMilestones.mockReturnValue(
       of([
         { id: 'a', title: 'A' },

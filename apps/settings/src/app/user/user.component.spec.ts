@@ -81,7 +81,11 @@ describe('UserComponent', () => {
       view.userService.getId = jest.fn().mockReturnValue('u1');
       view.toastService.success = jest.fn();
       view.currentUser = u;
-      view.userForm.patchValue(u);
+      view.userForm.patchValue({
+        id: u.id,
+        username: u.username,
+        settings: u.settings,
+      });
       await view.loadJiraEmail('u2');
       expect(view.jiraFailed()).toBe(!edit);
       if (edit) {
