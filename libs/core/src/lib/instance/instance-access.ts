@@ -62,6 +62,16 @@ export class RwInstanceAccess {
     }));
   }
 
+  // A denied write only invalidates the global role. A denied list request
+  // means the current session can no longer inspect even its own instance.
+  denyAdministration(action: 'list' | 'edit'): void {
+    this.session.update((s) => ({
+      ...s,
+      globalAdmin: false,
+      instanceAdmin: action === 'edit' && s.instanceAdmin,
+    }));
+  }
+
   disable(feature: keyof InstanceFeatures): void {
     this.session.update((s) => ({
       ...s,

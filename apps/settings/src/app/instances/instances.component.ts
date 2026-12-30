@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -58,15 +59,16 @@ export class InstancesComponent {
   readonly editing = signal<InstanceSettings | null>(null);
   readonly draft = signal<InstanceEdit | null>(null);
   readonly visible = computed(() => {
-    const query = this.query().trim().toLowerCase();
+    const query = this.access.globalAdmin()
+      ? this.query().trim().toLowerCase()
+      : '';
     const id = this.access.instanceId();
-    return this.rows()
+    return this.inScope(this.rows())
       .filter(
         (row) =>
-          (this.access.globalAdmin() || row.id === id) &&
-          (!query ||
-            row.company.toLowerCase().includes(query) ||
-            row.id.toLowerCase().includes(query)),
+          !query ||
+          row.company.toLowerCase().includes(query) ||
+          row.id.toLowerCase().includes(query),
       )
       .sort(
         (a, b) =>
@@ -93,7 +95,22 @@ export class InstancesComponent {
   });
 
   constructor() {
+    // Discard privileged data even if access changes while this page is open.
+    effect(() => {
+      if (this.access.globalAdmin()) return;
+      this.rows.update((rows) => this.inScope(rows));
+      this.query.set('');
+      this.editing.set(null);
+      this.draft.set(null);
+    });
     void this.load();
+  }
+
+  private inScope(rows: InstanceSettings[]): InstanceSettings[] {
+    if (this.access.globalAdmin()) return rows;
+    if (!this.access.instanceAdmin()) return [];
+    const id = this.access.instanceId();
+    return rows.filter((row) => row.id === id);
   }
 
   async load(): Promise<void> {
@@ -102,8 +119,11 @@ export class InstancesComponent {
     this.loading.set(true);
     this.loadError.set(false);
     try {
-      this.rows.set(await firstValueFrom(this.data.getInstances()));
-    } catch {
+      const rows = await firstValueFrom(this.data.getInstances());
+      this.rows.set(this.inScope(rows));
+    } catch (error) {
+      if ((error as { status?: number })?.status === 403)
+        this.access.denyAdministration('list');
       this.rows.set([]);
       this.loadError.set(true);
     } finally {
@@ -171,6 +191,7 @@ export class InstancesComponent {
       );
     } catch (error) {
       const status = (error as { status?: number })?.status;
+      if (status === 403) this.access.denyAdministration('edit');
       this.saveError.set(
         status === 409
           ? 'settings.instance-conflict'

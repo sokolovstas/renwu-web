@@ -381,6 +381,7 @@
   "new-entry": "新条目",
   "instances": "实例",
   "instance-super-admin": "所有实例管理员",
+  "instance-denied": "你已无权查看实例设置。",
   "instance-admin": "实例管理员",
   "instance-readonly": "你只能查看设置。所有实例管理员可修改这些设置。",
   "instance-search": "按名称或 ID 搜索",

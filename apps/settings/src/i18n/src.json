@@ -288,6 +288,7 @@
   "new-entry": "settings.new-entry",
   "instances": "settings.instances",
   "instance-super-admin": "settings.instance-super-admin",
+  "instance-denied": "settings.instance-denied",
   "instance-admin": "settings.instance-admin",
   "instance-readonly": "settings.instance-readonly",
   "instance-search": "settings.instance-search",

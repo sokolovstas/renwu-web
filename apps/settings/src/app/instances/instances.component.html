@@ -1,18 +1,24 @@
 <renwu-page [title]="'settings.instances' | transloco">
-  <span action class="role">
-    <rw-icon
-      [icon]="access.globalAdmin() ? 'settings' : 'eye'"
-      aria-hidden="true"
-    />
-    {{
-      (access.globalAdmin()
-        ? 'settings.instance-super-admin'
-        : 'settings.instance-admin'
-      ) | transloco
-    }}
-  </span>
+  @if (access.instances()) {
+    <span action class="role">
+      <rw-icon
+        [icon]="access.globalAdmin() ? 'settings' : 'eye'"
+        aria-hidden="true"
+      />
+      {{
+        (access.globalAdmin()
+          ? 'settings.instance-super-admin'
+          : 'settings.instance-admin'
+        ) | transloco
+      }}
+    </span>
+  }
   <section class="instances" [attr.aria-busy]="loading()">
-    @if (loading()) {
+    @if (!access.instances()) {
+      <p role="alert" class="notice">
+        {{ 'settings.instance-denied' | transloco }}
+      </p>
+    } @else if (loading()) {
       <p role="status" class="notice">{{ 'settings.loading' | transloco }}</p>
     } @else if (loadError()) {
       <div class="notice" role="alert">
@@ -39,6 +45,9 @@
           }}</span>
         </div>
       } @else {
+        @if (saveError() === 'settings.instance-forbidden') {
+          <p class="error" role="alert">{{ saveError() | transloco }}</p>
+        }
         <p class="readonly">{{ 'settings.instance-readonly' | transloco }}</p>
       }
       <div class="list" [class.readonly-list]="!access.globalAdmin()">

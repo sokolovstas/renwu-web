@@ -137,7 +137,7 @@ describe('InstancesComponent', () => {
     expect(toast.success).toHaveBeenCalledTimes(1);
   });
 
-  it.each([409, 403, 500])(
+  it.each([409, 500])(
     'keeps the draft on failure %s and protects against stale writes',
     async (status) => {
       await render(true);
@@ -159,8 +159,39 @@ describe('InstancesComponent', () => {
     },
   );
 
-  it('does not submit a draft after losing global privileges', async () => {
-    await render(true);
+  it('drops the list and editor when instance access is revoked', async () => {
+    const el = await render(true, true);
+    data.getInstances.mockReturnValue(throwError(() => ({ status: 403 })));
+    await view.load();
+    fixture.detectChanges();
+    expect(access.instances()).toBe(false);
+    expect(el.querySelector('article')).toBeNull();
+    expect(el.querySelector('.role')).toBeNull();
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it('drops global data on 403 without losing the instance admin role or feature flags', async () => {
+    const el = await render(true, true);
+    access.applySettings(own);
+    view.query.set('Another');
+    view.edit(other);
+    view.setFeature('ai', true);
+    data.updateInstance.mockReturnValue(throwError(() => ({ status: 403 })));
+    await view.save();
+    fixture.detectChanges();
+    expect(access.globalAdmin()).toBe(false);
+    expect(access.instanceAdmin()).toBe(true);
+    expect(access.jira()).toBe(true);
+    expect(view.rows()).toEqual([own]);
+    expect(view.draft()).toBeNull();
+    expect(view.visible()).toEqual([own]);
+    expect(el.querySelector('.edit')).toBeNull();
+    expect(el.querySelector('article h2').textContent).toBe('Home');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('does not submit a draft or retain the list after losing global privileges', async () => {
+    const el = await render(true);
     view.edit(other);
     view.setFeature('ai', true);
     access.setCurrent({
@@ -170,5 +201,13 @@ describe('InstancesComponent', () => {
     });
     await view.save();
     expect(data.updateInstance).not.toHaveBeenCalled();
+    fixture.detectChanges();
+    expect(view.draft()).toBeNull();
+    expect(view.rows()).toEqual([own]);
+    access.setCurrent({ user: { id: 'u' }, instance_id: 'home' });
+    fixture.detectChanges();
+    expect(view.visible()).toEqual([]);
+    expect(view.rows()).toEqual([]);
+    expect(el.querySelector('article')).toBeNull();
   });
 });
