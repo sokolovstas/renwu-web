@@ -26,6 +26,7 @@
   font-weight: 400;
   color: var(--gray-700);
   overflow-wrap: anywhere;
+  text-decoration: var(--rw-checkbox-label-decoration, none);
 }
 .checkbox {
   display: flex;
