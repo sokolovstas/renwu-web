@@ -1,4 +1,6 @@
-import { AsyncPipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { RwIconComponent, RwButtonComponent } from '@renwu/components';
 import { Component, ViewEncapsulation, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -8,6 +10,7 @@ import {
 } from '@renwu/app-ui';
 import {
   DestinationComponent,
+  DestinationType,
   DestinationsComponent,
   MessageDestination,
   MessageInputComponent,
@@ -15,13 +18,17 @@ import {
   MessageThreadComponent,
   RwMessageService,
 } from '@renwu/messaging';
-import { filterFalsy } from '@renwu/utils';
+
 import {
   combineLatest,
   distinctUntilChanged,
   map,
   of,
-  shareReplay,
+  Subject,
+  catchError,
+  forkJoin,
+  timeout,
+  defaultIfEmpty,
   startWith,
   switchMap,
 } from 'rxjs';
@@ -37,7 +44,9 @@ import {
     MessageSubDestinationsComponent,
     MessageInputComponent,
     DestinationComponent,
-    AsyncPipe,
+    TranslocoPipe,
+    RwButtonComponent,
+    RwIconComponent,
   ],
   templateUrl: './main.component.html',
   styleUrl: './main.component.scss',
@@ -48,26 +57,54 @@ export class MainComponent {
   sidebarService = inject(RwSidebarService);
   router = inject(Router);
   route = inject(ActivatedRoute);
-  destinationParam = this.route.paramMap.pipe(
-    map((m) => m.get('destinationId')),
-    filterFalsy(),
-    distinctUntilChanged(),
-    shareReplay({ bufferSize: 1, refCount: true }),
+  readonly retry = new Subject<void>();
+  readonly chat = toSignal(
+    combineLatest([
+      this.route.paramMap.pipe(
+        map((params) => params.get('destinationId')),
+        distinctUntilChanged(),
+      ),
+      this.retry.pipe(startWith(undefined)),
+    ]).pipe(
+      switchMap(([value]) => {
+        const [root, thread] = value?.split(':') ?? [];
+        if (!root || root === '0') return of({ state: 'empty' as const });
+        const unavailable = { state: 'failed' as const };
+        return forkJoin({
+          destination: this.messageService.getDestination(root),
+          thread: thread
+            ? this.messageService.getDestination(thread)
+            : of(null),
+        }).pipe(
+          timeout({ first: 10000 }),
+          map((result) => {
+            const unavailableRoot =
+              result.destination?.id !== root ||
+              result.destination.type ===
+                DestinationType.UNKNOWN_DESTINATION_TYPE;
+            if (
+              unavailableRoot ||
+              (thread &&
+                (result.thread?.id !== thread ||
+                  result.thread.type ===
+                    DestinationType.UNKNOWN_DESTINATION_TYPE))
+            )
+              return unavailable;
+            return {
+              state: 'ready' as const,
+              destination: result.destination,
+              thread: result.thread ?? result.destination,
+            };
+          }),
+          defaultIfEmpty(unavailable),
+          catchError(() => of(unavailable)),
+          startWith({ state: 'loading' as const }),
+        );
+      }),
+    ),
+    { initialValue: { state: 'empty' as const } },
   );
-  destination = this.destinationParam.pipe(
-    map((m) => m.split(':')[0]),
-    switchMap((id) => (id ? this.messageService.getDestination(id) : of(null))),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-  subDestination = this.destinationParam.pipe(
-    map((m) => m.split(':')[1]),
-    switchMap((id) => (id ? this.messageService.getDestination(id) : of(null))),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-  thread = combineLatest([
-    this.destination.pipe(startWith(null)),
-    this.subDestination.pipe(startWith(null)),
-  ]).pipe(map(([did, tid]) => tid || did));
+
   selectDestination(destination: MessageDestination) {
     this.router.navigate(['../', destination.id], {
       relativeTo: this.route,

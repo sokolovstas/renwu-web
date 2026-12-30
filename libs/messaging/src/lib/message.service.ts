@@ -503,14 +503,28 @@ export class RwMessageService {
     if (this.mapDestination.has(id)) {
       return of(this.mapDestination.get(id));
     }
-    return this.messagingDataService
-      .getDestination(id)
-      .pipe(
-        catchError(() =>
-          of({ id, type: type || DestinationType.UNKNOWN_DESTINATION_TYPE }),
+    return this.messagingDataService.getDestination(id).pipe(
+      map((d) => {
+        // Do not poison the destination cache with a failed deep link.
+        if (
+          d?.id === id &&
+          d.type &&
+          d.type !== DestinationType.UNKNOWN_DESTINATION_TYPE
+        ) {
+          return this.getOrCreateDestination({ destination: d });
+        }
+        return type
+          ? this.getOrCreateDestination({ destination: { id, type } })
+          : null;
+      }),
+      catchError(() =>
+        of(
+          type
+            ? this.getOrCreateDestination({ destination: { id, type } })
+            : null,
         ),
-      )
-      .pipe(map((d) => this.getOrCreateDestination({ destination: d })));
+      ),
+    );
   }
   getOrCreateDestination(
     info: DestinationInfo,

@@ -1,38 +1,76 @@
+@let view = chat();
 <renwu-page-with-sidebar sidebarClass="app-second-sidebar-large">
-  <renwu-messaging-destinations sidebar
-    class="w-full h-full flex overflow-auto"
+  <renwu-messaging-destinations
+    sidebar
     (selected)="selectDestination($event)"
-   />
+  />
   <renwu-page
     [noPadding]="true"
     [fixedHeader]="true"
-    [title]="(destination | async)?.info?.name"
-    [hideTitle]="true"
-    [breadcrumbs]="[{ title: 'Chats', showSidebar: true }]"
+    [title]="view.state === 'ready' ? '' : ('messaging.chats' | transloco)"
+    [hideTitle]="view.state === 'ready'"
+    [breadcrumbs]="
+      view.state === 'ready'
+        ? [{ title: 'messaging.chats' | transloco, showSidebar: true }]
+        : []
+    "
   >
-    <div subtitle>
-      <renwu-messaging-destination class="pt-3 pb-1"
-        [destination]="destination | async"
-        [showStatusActions]="true"
-       />
-      <renwu-messaging-sub-destinations #subdestinations
-        class="flex -mr-4 -ml-4"
-        [destination]="destination | async"
-        [subDestination]="thread | async"
-        (selected)="selectSubDestination($event)"
-       />
-    </div>
-
-    <div class="messenger-thread overflow-hidden h-full w-full relative min-h-0">
-      <renwu-messaging-thread class="flex h-full overflow-hidden"
-        [autoload]="true"
-        [destination]="thread | async"
-        (clickSubDestination)="selectSubDestination($event)"
-       />
-      <renwu-messaging-input #input
-        class="messenger-composer"
-        [destination]="thread | async"
-       />
-    </div>
+    <ng-container subtitle>
+      @if (view.state === 'ready') {
+        <div class="chat-heading">
+          <renwu-messaging-destination
+            [destination]="view.destination"
+            [showStatusActions]="true"
+          />
+          <renwu-messaging-sub-destinations
+            [destination]="view.destination"
+            [subDestination]="view.thread"
+            (selected)="selectSubDestination($event)"
+          />
+        </div>
+      }
+    </ng-container>
+    @if (view.state === 'ready') {
+      <div class="messenger-thread">
+        <renwu-messaging-thread
+          [autoload]="true"
+          [destination]="view.thread"
+          (clickSubDestination)="selectSubDestination($event)"
+        />
+        <renwu-messaging-input
+          class="messenger-composer"
+          [destination]="view.thread"
+        />
+      </div>
+    } @else {
+      <div class="chat-empty" role="status">
+        <rw-icon icon="s-message" size="large" aria-hidden="true" />
+        @switch (view.state) {
+          @case ('loading') {
+            <p>{{ 'messaging.loading' | transloco }}</p>
+          }
+          @case ('failed') {
+            <h2>{{ 'messaging.chat-failed' | transloco }}</h2>
+            <rw-button
+              typeButton="secondary"
+              [text]="'messaging.retry' | transloco"
+              (clicked)="retry.next()"
+            />
+          }
+          @default {
+            <h2>{{ 'messaging.pick-chat' | transloco }}</h2>
+            <p>{{ 'messaging.pick-hint' | transloco }}</p>
+          }
+        }
+        @if (view.state !== 'loading') {
+          <rw-button
+            class="open-list"
+            typeButton="primary"
+            [text]="'messaging.open-list' | transloco"
+            (clicked)="sidebarService.scrollToSidebar()"
+          />
+        }
+      </div>
+    }
   </renwu-page>
 </renwu-page-with-sidebar>
