@@ -19,7 +19,15 @@ describe('SectionWrapperComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('keeps mounted content on refresh and restores a missing element', () => {
+    const host = component.host.nativeElement;
+    const original = host.firstElementChild;
+    expect(original?.localName).toBe('div');
+    fixture.detectChanges();
+    expect(host.firstElementChild).toBe(original);
+    original.remove();
+    fixture.detectChanges();
+    expect(host.childElementCount).toBe(1);
+    expect(host.firstElementChild).not.toBe(original);
   });
 });

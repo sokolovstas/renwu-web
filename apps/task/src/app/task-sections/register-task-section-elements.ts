@@ -4,10 +4,7 @@ import { createCustomElement } from '@angular/elements';
 /**
  * Lazy loaders: one chunk per section. Keys must match `element` in `task.json`.
  */
-const TASK_SECTION_LOADERS: Record<
-  string,
-  () => Promise<Type<unknown>>
-> = {
+const TASK_SECTION_LOADERS: Record<string, () => Promise<Type<unknown>>> = {
   'renwu-task-description': () =>
     import('../description/description.component').then(
       (m) => m.DescriptionComponent,
@@ -54,13 +51,15 @@ export async function registerTaskSectionElements(
         console.warn(`[task-section] unknown element "${tag}", skipping`);
         return;
       }
-      if (customElements.get(tag)) {
-        console.info('[task-section] already defined', tag);
-        return;
-      }
+      if (customElements.get(tag)) return;
       const component = await loader();
-      customElements.define(tag, createCustomElement(component, { injector }));
-      console.info('[task-section] defined', tag);
+      // Another task can finish loading the same section while the import is pending.
+      if (!customElements.get(tag)) {
+        customElements.define(
+          tag,
+          createCustomElement(component, { injector }),
+        );
+      }
     }),
   );
 }
