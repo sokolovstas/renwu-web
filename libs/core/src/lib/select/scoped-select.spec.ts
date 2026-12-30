@@ -28,6 +28,10 @@ describe('Task option scopes', () => {
     model.search('DONE');
     await model.loadPage(0);
     expect(data.getIssueTransitions).toHaveBeenCalledWith('id');
+    expect(data.getIssueTransitions).toHaveBeenCalledTimes(1);
+    expect(model.list.value[0].optionText).toBe('Done → Resolved');
+    model.select(0);
+    expect(model.getData()).toMatchObject({ label: 'Resolved' });
     expect(model.list.value.map((option) => option.id)).toEqual(['a']);
   });
   it('scopes milestones to the project without losing short milestone references', async () => {

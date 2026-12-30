@@ -48,6 +48,9 @@ export interface ISelectModel<T> {
 export interface ISelectItem<T> {
   id: number | string;
   label: string;
+  /** Optional action caption for the dropdown. The control still displays the selected label. */
+  optionText?: string;
+  markerColor?: string;
   cantRemove?: boolean;
   item?: T;
   [x: string]: unknown;

@@ -47,7 +47,7 @@ const noop = (): void => {
   selector: 'rw-select',
   host: {
     role: 'button',
-    '[attr.aria-label]': 'prompt || null',
+    '[attr.aria-label]': 'ariaLabel || prompt || null',
     '[attr.aria-expanded]': '!!opened',
     '[attr.aria-disabled]': '!!disabled',
     '[attr.tabindex]': 'disabled ? -1 : tabindex',
@@ -194,6 +194,8 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
 
   @Input()
   prompt: string;
+
+  @Input() ariaLabel?: string;
 
   @Input()
   closeOnSelect = true;
