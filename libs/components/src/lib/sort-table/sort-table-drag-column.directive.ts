@@ -28,6 +28,7 @@ export class RwSortTableDragColumnDirective implements OnDestroy {
   sortCompleted: EventEmitter<SortCompletedEvent> =
     new EventEmitter<SortCompletedEvent>();
 
+  private previousTransform = '';
   drag: boolean;
   offsetHeight: number;
   offsetTop: number;
@@ -68,6 +69,7 @@ export class RwSortTableDragColumnDirective implements OnDestroy {
     );
   }
   startSorting(): void {
+    this.previousTransform = this.el.nativeElement.style.transform;
     (this.el.nativeElement as HTMLElement).classList.add(
       'rw-sorttablecolumn-move',
     );
@@ -93,8 +95,8 @@ export class RwSortTableDragColumnDirective implements OnDestroy {
     (this.el.nativeElement as HTMLElement).classList.remove(
       'rw-sorttablecolumn-move',
     );
-    (this.el.nativeElement as HTMLElement).style.transform =
-      'translate3d(0px, 0px, 0px)';
+    // Even an identity transform traps fixed popovers in this stacking context.
+    this.el.nativeElement.style.transform = this.previousTransform;
     this.moveHandlerSort();
   }
   startDrag(): void {

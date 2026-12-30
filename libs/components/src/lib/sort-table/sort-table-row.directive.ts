@@ -49,6 +49,7 @@ export class RwSortTableRowDirective implements AfterViewInit, OnDestroy {
   sortCompleted: EventEmitter<SortCompletedEvent> =
     new EventEmitter<SortCompletedEvent>();
 
+  private previousTransform = '';
   drag: boolean;
   offsetHeight: number;
   offsetTop: number;
@@ -88,6 +89,7 @@ export class RwSortTableRowDirective implements AfterViewInit, OnDestroy {
     this.sortTableService.unregisterRow(this.sortTable.rwSortTable, this.index);
   }
   startSorting(): void {
+    this.previousTransform = this.el.nativeElement.style.transform;
     (this.el.nativeElement as HTMLElement).classList.add(
       'rw-sorttablerow-move',
     );
@@ -113,8 +115,8 @@ export class RwSortTableRowDirective implements AfterViewInit, OnDestroy {
     (this.el.nativeElement as HTMLElement).classList.remove(
       'rw-sorttablerow-move',
     );
-    (this.el.nativeElement as HTMLElement).style.transform =
-      'translate3d(0px, 0px, 0px)';
+    // Even an identity transform traps fixed popovers in this stacking context.
+    this.el.nativeElement.style.transform = this.previousTransform;
   }
   startDrag(): void {
     this.drag = true;
