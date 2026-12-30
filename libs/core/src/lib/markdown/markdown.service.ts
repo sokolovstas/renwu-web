@@ -1,41 +1,34 @@
-import { ComponentFactoryResolver, ComponentRef, Injectable, Injector, inject } from '@angular/core';
+import { Injectable, SecurityContext, inject } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { RwModalService } from '@renwu/components';
 import MarkdownIt from 'markdown-it';
 import markdownitEmoji from 'markdown-it-emoji';
-// import { IssueStripeItemComponent } from 'src/app-old/shared/items/stripe/stripe.component';
-import { RwDataService } from '../data/data.service';
+import { EMPTY, Subscription, catchError, fromEvent, take } from 'rxjs';
 import { ImageViewerComponent } from '../image-viewer/image-viewer.component';
 import { RwUserService } from '../user/user.service';
+import { RW_MARKDOWN_MESSAGES } from './markdown-message-source';
 import MentionPlugin from './markdown_mention.plugin';
 import { stripAgentFrontMatter } from './strip-agent-frontmatter';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class RwMarkdownService {
-  private router = inject(Router);
-  private dataService = inject(RwDataService);
-  private modalService = inject(RwModalService);
-  private userService = inject(RwUserService);
-  private componentFactoryResolver = inject(ComponentFactoryResolver);
-  private injector = inject(Injector);
+  private readonly router = inject(Router);
+  private readonly messages = inject(RW_MARKDOWN_MESSAGES, { optional: true });
+  private readonly modalService = inject(RwModalService);
+  private readonly userService = inject(RwUserService);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly subscriptions = new Map<unknown, Subscription>();
 
-  linkToComponent: Map<any, any[]> = new Map();
-  linkToElement: Map<any, any[]> = new Map();
-  markdown: any;
-  mdPlugin: MentionPlugin;
+  readonly markdown = new MarkdownIt({
+    linkify: true,
+    breaks: true,
+    html: true,
+  });
+  readonly mdPlugin = new MentionPlugin(this.markdown);
+
   constructor() {
-    this.markdown = new MarkdownIt({
-      linkify: true,
-      breaks: true,
-      html: true,
-    });
-
-    this.mdPlugin = new MentionPlugin(this.markdown);
-
     this.markdown.use(markdownitEmoji, {
-      defs: emojies_defs,
       shortcuts: {
         white_check_mark: ['(+)'],
         large_blue_circle: ['(=)'],
@@ -45,39 +38,21 @@ export class RwMarkdownService {
         question: ['(?)'],
         information_source: ['(i)'],
       },
-      enabled: [],
     });
-    // Remember old renderer, if overriden, or proxy to default renderer
-    const defaultRender =
-      this.markdown.renderer.rules.link_open ||
-      function (tokens, idx, options, env, self) {
-        return self.renderToken(tokens, idx, options);
-      };
 
-    this.markdown.renderer.rules.link_open = function (
-      tokens,
-      idx,
-      options,
-      env,
-      self,
-    ) {
-      // If you are sure other plugins can't add `target` - drop check below
-      const aIndex = tokens[idx].attrIndex('target');
-
-      if (aIndex < 0) {
-        tokens[idx].attrPush(['target', '_blank']); // add new attribute
-      } else {
-        tokens[idx].attrs[aIndex][1] = '_blank'; // replace value of existing attr
-      }
-
-      // pass token to default renderer.
-      return defaultRender(tokens, idx, options, env, self);
+    const rules = this.markdown.renderer.rules;
+    const renderLink = rules['link_open'];
+    rules['link_open'] = (tokens, idx, options, env, renderer) => {
+      tokens[idx].attrSet('target', '_blank');
+      tokens[idx].attrSet('rel', 'noopener noreferrer');
+      return renderLink
+        ? renderLink(tokens, idx, options, env, renderer)
+        : renderer.renderToken(tokens, idx, options);
     };
-
-    this.markdown.renderer.rules.emoji = function (token, idx) {
-      return `<i class="em em-${token[idx].markup}"></i>`;
-    };
+    rules['emoji'] = (tokens, idx) =>
+      `<i class="em em-${tokens[idx].markup}"></i>`;
   }
+
   render(text: string): string {
     if (!text) {
       return '';
@@ -86,160 +61,118 @@ export class RwMarkdownService {
     // Jira table
     text = text.replace(
       /^(\|\|)+((.|[\s\S])*?)(\|\|)+(.?)+$/gm,
-      function (p1, p2, p3, p4, p5) {
+      function (p1: string) {
         p1 = p1.replace(/\n/g, '');
         p1 = p1.replace(/\r/g, '');
         p1 = p1.replace(/\|\|/g, '|');
-        p1 = p1 + '\n' + p1.replace(/[^\|]/g, '-');
+        p1 = p1 + '\n' + p1.replace(/[^|]/g, '-');
         return p1;
       },
     );
     // Code block
-    text = text.replace(/\{code\:(.*?)\}/g, '```$1');
+    text = text.replace(/\{code:(.*?)\}/g, '```$1');
     text = text.replace(/\{code\}/g, '```');
     return this.markdown.render(text);
   }
   openPersonalPage(username: string): void {
     void this.router.navigate([{ outlets: { section: ['user', username] } }]);
   }
-  prepareLinks(element: HTMLElement, caller: any, depth = 0): void {
-    if (depth > 3) {
-      return;
-    }
-    const anchors = Array.from(element.getElementsByTagName('a')).filter(
-      (item) => !item.hasAttribute('skip'),
-    );
-    const images = Array.from(element.getElementsByTagName('img'));
 
-    const links = [...anchors, ...images];
+  prepareLinks(element: HTMLElement, caller: unknown, depth = 0): void {
+    this.cleanupLinks(caller);
+    const subscriptions = new Subscription();
+    this.subscriptions.set(caller, subscriptions);
+    this.attachLinks(element, subscriptions, depth);
+  }
 
-    // const issueStripeComponentFactory =
-    //   this.componentFactoryResolver.resolveComponentFactory(
-    //     IssueStripeItemComponent,
-    //   );
+  private attachLinks(
+    element: HTMLElement,
+    subscriptions: Subscription,
+    depth: number,
+  ): void {
+    for (const link of Array.from(element.querySelectorAll('a:not([skip])'))) {
+      if (!(link instanceof HTMLAnchorElement)) continue;
+      subscriptions.add(
+        fromEvent(link, 'mouseup', { capture: true }).subscribe((event) =>
+          event.stopImmediatePropagation(),
+        ),
+      );
 
-    const components: ComponentRef<any>[] = [];
-    const loadKeys: Map<string, any> = new Map();
+      if (
+        link.classList.contains('mention') &&
+        link.textContent.startsWith('@')
+      ) {
+        const username = link.textContent.replace(/^@\??/, '');
+        const user = this.userService.getUserByUsername(username);
+        if (user) {
+          link.textContent =
+            this.userService.getDisplayName(user) || link.textContent;
+          subscriptions.add(
+            fromEvent(link, 'click').subscribe(() =>
+              this.openPersonalPage(user.username),
+            ),
+          );
+        }
+        continue;
+      }
 
-    for (const anchor of anchors) {
-      anchor.addEventListener(
-        'mouseup',
-        (event) => {
-          event.stopImmediatePropagation();
-        },
-        true,
+      // Only expand local message links. Plain links still work without the messaging feature.
+      if (!this.messages || depth >= 3 || link.origin !== location.origin)
+        continue;
+      const match = /\/message\/[a-f0-9]{24}\/\d+\/([a-f0-9]{24})\/?$/i.exec(
+        link.pathname,
+      );
+      if (!match) continue;
+      subscriptions.add(
+        this.messages
+          .getMessage(match[1])
+          .pipe(
+            take(1),
+            catchError(() => EMPTY),
+          )
+          .subscribe((message) => {
+            if (!message || !element.contains(link)) return;
+            const quote = document.createElement('blockquote');
+            quote.className = 'quoted-message';
+            const author = document.createElement('a');
+            author.className = 'author';
+            author.href = link.href;
+            author.textContent =
+              message.author?.name ||
+              this.userService.getDisplayName(message.author) ||
+              link.textContent;
+            const body = document.createElement('div');
+            body.innerHTML =
+              this.sanitizer.sanitize(
+                SecurityContext.HTML,
+                this.render(message.message),
+              ) ?? '';
+            this.attachLinks(body, subscriptions, depth + 1);
+            quote.append(author, body);
+            link.replaceWith(quote);
+          }),
       );
     }
 
-    for (const link of links) {
-      const element = link as HTMLElement;
-      const mention = link.innerHTML;
-      const fullLink = link.outerHTML;
-
-      const outletLinkRegexp = /issue:(\w+\-\d+)/gi;
-      const outletLink = outletLinkRegexp.exec(fullLink) || [];
-
-      const directLinkRegexp = /issue\/(\w+\-\d+)/gi;
-      const directLink = directLinkRegexp.exec(fullLink) || [];
-
-      const messageLinkRegexp = /message\/(.{24})\/(\d)\/(.{24})/gi;
-      const messageLink = messageLinkRegexp.exec(fullLink) || [];
-
-      if (mention[0] === '@' && mention[1] === '?') {
-        const user = this.userService.getUserByUsername(
-          element.innerHTML.substring(2),
-        );
-        if (user) {
-          element.nodeValue = this.userService.getDisplayName(user);
-          element.addEventListener('click', () => {
-            this.openPersonalPage(user.username);
-          });
-        }
-      } else if (mention[0] === '@') {
-        const user = this.userService.getUserByUsername(
-          link.innerHTML.substring(1),
-        );
-        if (user) {
-          element.nodeValue = this.userService.getDisplayName(user);
-          element.addEventListener('click', () => {
-            this.openPersonalPage(user.username);
-          });
-        }
-      } else if (mention[0] === '#' || outletLink[1] || directLink[1]) {
-        // const key =
-        //   directLink[1] || outletLink[1] || link.innerHTML.substring(1);
-        // this.dataService
-        //   .getIssuesByKeyBackgroundBuffered(key)
-        //   .subscribe((issue) => {
-        //     const component = issueStripeComponentFactory.create(this.injector);
-        //     component.instance.issue = issue;
-        //     component.instance.inline = true;
-        //     component.instance.checkboxDisabled = true;
-        //     component.changeDetectorRef.detectChanges();
-        //     components.push(component);
-        //     element.replaceWith(component.location.nativeElement);
-        //     // prevent
-        //     component.location.nativeElement.addEventListener(
-        //       'mouseup',
-        //       (event) => {
-        //         event.stopImmediatePropagation();
-        //       },
-        //       true,
-        //     );
-        //   });
-        // element.addEventListener('click', () => {
-        //   const key = link.innerHTML.substring(1);
-        //   this.issueService.openIssue({ key }).subscribe();
-        // });
-      } else if (messageLink[1] && messageLink[2] && messageLink[3]) {
-        const linkHref = link.getAttribute('href');
-        this.dataService.getMessage(messageLink[3]).subscribe((message) => {
-          const m = this.render(message.message);
-          const html = document.createElement('p');
-          html.className = 'quoted-message';
-          html.innerHTML = `<a skip="true" class="author" href="${linkHref}">&gt; message from ${this.userService.getDisplayName(
-            message.author,
-          )}:</a></br>${m}`;
-          this.prepareLinks(html, html, depth);
-          link.parentNode.replaceChild(html, link);
-        });
-      } else if (link.localName === 'img') {
-        element.addEventListener('click', () => {
-          const images = [
-            {
-              href: link.getAttribute('src'),
-              href_file_name: link.getAttribute('src'),
-              id: '',
-              url: '',
-            },
-          ];
-
+    for (const image of Array.from(element.querySelectorAll('img'))) {
+      subscriptions.add(
+        fromEvent(image, 'click').subscribe(() => {
+          const src = image.getAttribute('src');
           this.modalService.add(
             ImageViewerComponent,
-            { currentIndex: 0, images: images },
+            {
+              currentIndex: 0,
+              images: [{ href: src, href_file_name: src, id: '', url: '' }],
+            },
             'overlay',
           );
-        });
-      }
+        }),
+      );
     }
-    if (loadKeys.size > 0) {
-    }
-    this.linkToComponent.set(caller, components);
-    this.linkToElement.set(caller, links);
-    depth++;
   }
 
-  cleanupLinks(caller: any): void {
-    const components = this.linkToComponent.get(caller) || [];
-    for (let i = 0; i < components.length; ++i) {
-      components[i].destroy();
-    }
-
-    const links = this.linkToElement.get(caller) || [];
-    for (let i = 0; i < links.length; ++i) {
-      // FIXME: Remove all listeners
-      // jQuery(links[i]).off();
-    }
-    this.linkToComponent.set(caller, []);
+  cleanupLinks(caller: unknown): void {
+    this.subscriptions.get(caller)?.unsubscribe();
+    this.subscriptions.delete(caller);
   }
 }

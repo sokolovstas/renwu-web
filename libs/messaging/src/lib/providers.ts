@@ -5,6 +5,7 @@ import {
   makeEnvironmentProviders,
   Provider,
 } from '@angular/core';
+import { RW_MARKDOWN_MESSAGES } from '@renwu/core';
 import { EMPTY, catchError, switchMap, timeout } from 'rxjs';
 import { RwMessagingDataService } from './data/messaging-data.service';
 import { RwWebPushService } from './html-notification.service';
@@ -38,6 +39,7 @@ function initWebPushApp(): () => void {
 
 export function provideRenwuMessaging(): EnvironmentProviders {
   const providers: Provider[] = [
+    { provide: RW_MARKDOWN_MESSAGES, useExisting: RwMessagingDataService },
     {
       provide: APP_INITIALIZER,
       useFactory: initMessenger,
