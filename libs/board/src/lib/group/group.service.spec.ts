@@ -133,6 +133,7 @@ describe('RwGroupService', () => {
   it('groups several statuses into one custom status column', async () => {
     const service = TestBed.inject(RwGroupService);
     await firstValueFrom(service.loadDictionaries('c1'));
+    const statuses = TestBed.inject(RwContainerService).statusMap;
     const config = new BoardGroupsConfig('B');
     const group = new BoardGroupConfig();
     group.field = BoardSettings.groupFields.find(
@@ -154,9 +155,9 @@ describe('RwGroupService', () => {
     const root = await firstValueFrom(
       service.group(
         [
-          { id: '1', status: { id: 'open', label: 'Open', sort: 1 } },
-          { id: '2', status: { id: 'reopened', label: 'Reopened', sort: 2 } },
-          { id: '3', status: { id: 'done', label: 'Done', sort: 3 } },
+          { id: '1', status: statuses.get('open') },
+          { id: '2', status: statuses.get('reopened') },
+          { id: '3', status: statuses.get('done') },
         ],
         config,
         {
@@ -178,6 +179,7 @@ describe('RwGroupService', () => {
   it('can group custom status columns by query', async () => {
     const service = TestBed.inject(RwGroupService);
     await firstValueFrom(service.loadDictionaries('c1'));
+    const statuses = TestBed.inject(RwContainerService).statusMap;
     const config = new BoardGroupsConfig('B');
     const group = new BoardGroupConfig();
     group.field = BoardSettings.groupFields.find(
@@ -185,6 +187,22 @@ describe('RwGroupService', () => {
     );
     group.view = BoardSettings.groupViews[0];
     group.showEmpty = false;
+    const high = {
+      id: 'high',
+      label: 'High',
+      sort: 1,
+      symbol: '↑',
+      color: '#c11',
+      default: false,
+    };
+    const low = {
+      id: 'low',
+      label: 'Low',
+      sort: 2,
+      symbol: '↓',
+      color: '#333',
+      default: true,
+    };
     const urgent = new BoardStatusColumnConfig('Urgent open');
     urgent.id = 'urgent';
     urgent.query = 'status = open,reopened and priority = High';
@@ -201,18 +219,18 @@ describe('RwGroupService', () => {
         [
           {
             id: '1',
-            status: { id: 'open', label: 'Open', sort: 1 },
-            priority: { id: 'high', label: 'High', sort: 1 },
+            status: statuses.get('open'),
+            priority: high,
           },
           {
             id: '2',
-            status: { id: 'reopened', label: 'Reopened', sort: 2 },
-            priority: { id: 'low', label: 'Low', sort: 2 },
+            status: statuses.get('reopened'),
+            priority: low,
           },
           {
             id: '3',
-            status: { id: 'done', label: 'Done', sort: 3 },
-            priority: { id: 'high', label: 'High', sort: 1 },
+            status: statuses.get('done'),
+            priority: high,
           },
         ],
         config,
