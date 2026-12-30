@@ -1,0 +1,298 @@
+import { Change, diffWordsWithSpace } from 'diff';
+import { Status } from '../../settings/dictionary.model';
+import { User } from '../../user/user.model';
+import { Issue, IssueChangeEvent, PulseIssueChangeEvent } from '../issue.model';
+
+interface HistoryValue {
+  text?: string;
+  translated?: string;
+  status?: Status;
+  user?: User;
+  date?: string;
+  seconds?: number;
+  estimate?: boolean;
+  issue?: Pick<Issue, 'id' | 'key' | 'title'>;
+}
+export interface HistoryRow {
+  label: string;
+  before?: HistoryValue;
+  after?: HistoryValue;
+  diff?: Change[];
+}
+
+type Raw = Record<string, unknown>;
+const object = (value: unknown): Raw =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Raw)
+    : {};
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+const list = (value: unknown): unknown[] =>
+  Array.isArray(value) ? value.filter((v) => v != null) : [];
+
+function date(value: unknown): string {
+  return text(value) || text(object(value)['time']);
+}
+
+// Current events carry seconds, while legacy events contain a duration in milliseconds.
+function seconds(value: unknown): number | undefined {
+  const duration = object(value)['duration'];
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof duration === 'number' && Number.isFinite(duration))
+    return duration / 1000;
+  return undefined;
+}
+
+function words(previous: string, next: string): Change[] {
+  if (previous === next) return [];
+  // Keep pasted documents from monopolizing the UI when every word changed.
+  const result =
+    previous.length + next.length < 50000
+      ? diffWordsWithSpace(previous, next, { maxEditLength: 500 })
+      : undefined;
+  return (
+    result ??
+    [
+      { removed: true, value: previous },
+      { added: true, value: next },
+    ].filter((part) => !!part.value)
+  );
+}
+
+const fields: Record<string, string> = {
+  status: 'status',
+  type: 'type',
+  priority: 'priority',
+  resolution: 'resolution',
+  estimated_time: 'estimated-time',
+  completion: 'completion',
+  labels: 'labels',
+  affected_versions: 'affected-version',
+  skill: 'skill',
+  assignes: 'assignee',
+  container: 'project',
+  date_start: 'date-start',
+  date_end: 'date-end',
+  time_logged: 'time-logged',
+  milestones: 'milestones',
+  description: 'description',
+  title: 'title',
+  watchers: 'watchers',
+  todos: 'todo',
+  attachments: 'attachment',
+  auto_scheduling: 'scheduling-type',
+  time_logs: 'time-log',
+  reporter: 'reporter',
+  custom_fields: 'custom-fields',
+};
+
+function user(value: Raw): HistoryValue {
+  return {
+    user: {
+      id: text(value['id']) || text(value['_id']),
+      full_name: text(value['full_name']),
+      username: text(value['username']),
+    },
+  };
+}
+
+function scalar(field: string, value: unknown): HistoryValue | undefined {
+  if (value == null || value === '') return undefined;
+  const data = object(value);
+  switch (field) {
+    case 'status':
+    case 'resolution':
+      if (
+        typeof data['label'] === 'string' &&
+        typeof data['color'] === 'string'
+      )
+        return { status: data as unknown as Status };
+      return { text: text(data['label']) || text(value) };
+    case 'priority':
+    case 'type':
+      return {
+        text: [text(data['symbol']), text(data['label']) || text(value)]
+          .filter(Boolean)
+          .join(' '),
+      };
+    case 'estimated_time':
+    case 'time_logged':
+      return { seconds: seconds(value), estimate: field === 'estimated_time' };
+    case 'date_start':
+    case 'date_end':
+      return { date: date(value) };
+    case 'completion':
+      return { text: typeof value === 'number' ? value + '%' : text(value) };
+    case 'container':
+      return { text: text(data['title']) || text(data['key']) };
+    case 'auto_scheduling':
+      return {
+        translated: value
+          ? 'core.history-item-scheduling-auto'
+          : 'core.history-item-scheduling-manual',
+      };
+    case 'reporter':
+      return user(data);
+    case 'skill':
+      return {
+        text: Array.isArray(value) ? value.map(text).join(', ') : text(value),
+      };
+    default:
+      return undefined;
+  }
+}
+
+function entry(field: string, value: unknown): HistoryValue {
+  const data = object(value);
+  switch (field) {
+    case 'watchers':
+    case 'assignes':
+      return user(data);
+    case 'attachments':
+      return { text: text(data['file_name']) };
+    case 'links':
+      return {
+        issue: {
+          id: text(data['id']) || text(data['_id']),
+          key: text(data['key']),
+          title: text(data['title']),
+        },
+      };
+    case 'time_logs':
+      return {
+        date: date(data['date_created']),
+        seconds: seconds(data['value']),
+      };
+    case 'todos':
+      return {
+        text: (data['is_done'] ? '✓ ' : '○ ') + text(data['description']),
+      };
+    default:
+      return { text: text(data['title']) || text(value) };
+  }
+}
+
+function listRows(
+  label: string,
+  field: string,
+  previous: unknown,
+  next: unknown,
+  idField: string,
+): HistoryRow[] {
+  const oldItems = list(previous);
+  const newItems = list(next);
+  const key = (value: unknown) => {
+    const v = object(value);
+    return (
+      text(v[idField]) ||
+      text(v['id']) ||
+      text(v['_id']) ||
+      text(v['key']) ||
+      date(v['date_created']) ||
+      text(v['description']) ||
+      text(v['username']) ||
+      text(v['file_name']) ||
+      text(v['title']) ||
+      text(value)
+    );
+  };
+  const rows: HistoryRow[] = [];
+  const pending = new Map<string, HistoryValue[]>();
+  for (const item of oldItems) {
+    const id = key(item);
+    if (!pending.has(id)) pending.set(id, []);
+    pending.get(id).push(entry(field, item));
+  }
+  for (const value of newItems) {
+    const before = pending.get(key(value))?.shift();
+    const after = entry(field, value);
+    if (!before) {
+      rows.push({ label, after });
+      continue;
+    }
+    if (
+      (field === 'time_logs' && before.seconds !== after.seconds) ||
+      (field === 'todos' && before.text !== after.text)
+    )
+      rows.push({ label, before, after });
+  }
+  for (const group of pending.values())
+    for (const before of group) rows.push({ label, before });
+  return rows;
+}
+
+const actions: Record<string, string> = {
+  issue_create: 'history-created',
+  issue_delete: 'history-deleted',
+  issue_favorite: 'history-item-add-to-favorites',
+  issue_unfavorite: 'history-item-remove-from-favorites',
+};
+
+export function historyRows(
+  event: IssueChangeEvent | PulseIssueChangeEvent,
+  idField = 'id',
+): HistoryRow[] {
+  if (!event) return [];
+  if (event.type && Object.hasOwn(actions, event.type))
+    return [{ label: 'core.' + actions[event.type] }];
+  if (
+    event.type &&
+    !['issue_update', 'issue_transition', 'issue_timelog'].includes(event.type)
+  )
+    return [];
+  const rows: HistoryRow[] = [];
+  for (const change of list(event.fields_changes)) {
+    const data = object(change);
+    const field = text(data['field_name']);
+    const previous = data['old_value'],
+      next = data['new_value'];
+    if (field === 'links') {
+      for (const [name, kind] of Object.entries({
+        next_issue: 'next',
+        prev_issue: 'prev',
+        related: 'related',
+        parent: 'parent',
+      })) {
+        rows.push(
+          ...listRows(
+            'core.history-link-' + kind,
+            field,
+            object(previous)[name],
+            object(next)[name],
+            idField,
+          ),
+        );
+      }
+      continue;
+    }
+    if (!Object.hasOwn(fields, field)) continue;
+    const label = 'core.history-item-field-' + fields[field];
+    switch (field) {
+      case 'description':
+      case 'title': {
+        const diff = words(text(previous), text(next));
+        if (diff.length) rows.push({ label, diff });
+        break;
+      }
+      case 'watchers':
+      case 'assignes':
+      case 'labels':
+      case 'affected_versions':
+      case 'milestones':
+      case 'attachments':
+      case 'time_logs':
+      case 'todos':
+        rows.push(...listRows(label, field, previous, next, idField));
+        break;
+      case 'custom_fields':
+        rows.push({ label });
+        break;
+      default:
+        rows.push({
+          label,
+          before: scalar(field, previous),
+          after: scalar(field, next),
+        });
+    }
+  }
+  return rows.length ? rows : [{ label: 'core.history-updated' }];
+}

@@ -241,7 +241,19 @@
     "export-first": "core.export-first",
     "export-copy-all": "core.export-copy-all",
     "link-copied": "core.link-copied",
-    "link-copy-failed": "core.link-copy-failed"
+    "link-copy-failed": "core.link-copy-failed",
+    "history-before": "core.history-before",
+    "history-after": "core.history-after",
+    "history-created": "core.history-created",
+    "history-deleted": "core.history-deleted",
+    "history-updated": "core.history-updated",
+    "history-link-next": "core.history-link-next",
+    "history-link-prev": "core.history-link-prev",
+    "history-link-related": "core.history-link-related",
+    "history-link-parent": "core.history-link-parent",
+    "history-item-field-resolution": "core.history-item-field-resolution",
+    "history-item-field-reporter": "core.history-item-field-reporter",
+    "history-item-field-custom-fields": "core.history-item-field-custom-fields"
   },
   "renwu": {
     "dashboard": "renwu.dashboard",

@@ -1,101 +1,85 @@
-@use '../../../styles/variables.scss' as *;
-
 :host {
   display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
   flex: 0 0 auto;
-  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-
-issue-href {
-  text-decoration: underline;
-  color: $accent-darker-color;
+:host:empty {
+  display: none;
 }
-.news {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 100%;
-  overflow: hidden;
-
-  &-item {
-    flex: 1 1 100%;
-
-    &-comment {
-      padding-left: 10px;
-    }
-  }
-
-  &-time {
-    flex: 1 1 27em;
-    color: $gray-600;
-    padding-left: 2em;
-    text-align: right;
-
-    .value {
-      position: relative;
-    }
-  }
-
-  &:hover .news-time-tooltip {
-    display: block;
-  }
-}
-.changes {
-  display: flex;
-  flex-direction: column;
-  color: $gray-600;
-}
+header,
 .change {
   display: flex;
   flex-wrap: wrap;
-  flex: 1 1 100%;
   align-items: center;
+  gap: 4px 8px;
+  color: var(--gray-700);
 }
-.field-value {
-  color: $black;
-  font-weight: $global-weight-bolder;
-  overflow: hidden;
-  word-wrap: break-word;
+header {
+  justify-content: space-between;
+  font-size: 13px;
 }
-.field-value-description {
-  margin-top: 0.5em;
+strong {
+  font-weight: 600;
+  color: var(--black);
+}
+.label::first-letter {
+  text-transform: uppercase;
+}
+.change > .label:only-child {
+  color: var(--black);
+}
+ins,
+del {
+  color: var(--black);
+  border-radius: 4px;
+}
+ins {
+  text-decoration: none;
+}
+del {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.change > ins,
+.change > del {
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.change > ins {
+  font-weight: 500;
+}
+.change > del:has(renwu-issue-status) {
+  opacity: 0.8;
+  text-decoration: none;
+}
+.change > del:last-child,
+.description del {
+  background: rgba(237, 88, 91, 0.18);
+}
+.change > ins.added:not(:has(renwu-issue-status)),
+.description ins {
+  background: rgba(24, 175, 111, 0.15);
+}
+.description {
   flex: 1 1 100%;
-  color: $black;
-  white-space: pre;
+  min-width: 0;
+  white-space: pre-wrap;
+  color: var(--black);
 }
-.author-time-source {
-  display: flex;
-  flex-direction: row;
-  margin-bottom: 0.5em;
-  font-size: 90%;
-  .author-source {
-    flex: 1 1 100%;
-    display: flex;
-    flex-direction: column;
-  }
-  .author {
-    flex: 0 0 auto;
-  }
-  .source {
-    flex: 0 0 auto;
-  }
-  .time {
-    flex: 0 0 auto;
-  }
+.description ins,
+.description del {
+  padding: 0 0.12em;
+  box-decoration-break: clone;
 }
-.field-name {
-  // font-weight: $global-weight-bolder;
-}
-issue-type,
-issue-priority {
-  padding: 0;
-}
-::ng-deep.text-remove {
-  background-color: rgba(255, 0, 0, 0.2);
-  border-radius: 4px;
-  padding: 0.1em;
-}
-::ng-deep.text-add {
-  background-color: rgba(0, 200, 0, 0.2);
-  border-radius: 4px;
-  padding: 0.1em;
+.description del + ins {
+  margin-inline-start: 0.22em;
 }
