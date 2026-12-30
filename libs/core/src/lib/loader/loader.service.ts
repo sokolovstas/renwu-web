@@ -33,13 +33,12 @@ export class RwLoaderService {
   loaderState = new BehaviorSubject<'none' | 'start' | 'hidden'>('none');
   workbotState = new BehaviorSubject<'none' | 'start' | 'hidden'>('none');
   loadingNoneTimeout = 0;
-  // loadingNone = true;
-  loaderStarted: boolean;
+  private loaderStarted = false;
 
   workbotNoneTimeout = 0;
 
   startTimeout = 0;
-  hideTimeout = 0;
+  private publishTimer = 0;
 
   loaders: Loader[] = [];
 
@@ -64,40 +63,37 @@ export class RwLoaderService {
       loader.setProgress(100);
     }, 60000);
 
-    if (this.loaders.length === 0) {
-      // this.loaderState.next('start');
-      globalThis.clearTimeout(this.loadingNoneTimeout);
-      globalThis.clearTimeout(this.startTimeout);
+    if (!this.loaders.length) {
+      // A short request should never flash a global spinner over its page.
       this.startTimeout = globalThis.setTimeout(() => {
-        this.loaderStarted = false;
+        this.loaderStarted = true;
         this.updateProgress();
       }, 300);
     }
     this.loaders.push(loader);
-
     return loader;
   }
+
   updateProgress(): void {
-    if (this.loaderStarted) {
-      return;
+    if (!this.loaders.length) return;
+    const progress =
+      this.loaders.reduce((total, loader) => total + loader.progress, 0) /
+      this.loaders.length;
+    const finished = progress === 100;
+    if (finished) {
+      this.loaders = [];
+      globalThis.clearTimeout(this.startTimeout);
     }
-    let total = 0;
-    for (let l = 0; l < this.loaders.length; l++) {
-      total += this.loaders[l].progress;
-    }
-    if (this.loaders.length) {
-      const progress = total / this.loaders.length;
-      if (progress === 100) {
-        this.loaders = [];
-        this.setLoading(false);
-      } else {
-        this.setLoading(true);
-      }
-      // Defer binding update so AppComponent width does not change mid-CD (NG0100).
-      globalThis.setTimeout(() => {
-        this.loadingProgress.next(progress);
-      }, 0);
-    }
+    if (!this.loaderStarted) return;
+    if (finished) this.loaderStarted = false;
+
+    // HTTP teardown can run during route change detection. Publish the class
+    // and width together on the next turn, dropping stale intermediate values.
+    globalThis.clearTimeout(this.publishTimer);
+    this.publishTimer = globalThis.setTimeout(() => {
+      this.setLoading(!finished);
+      this.loadingProgress.next(progress);
+    }, 0);
   }
 
   setLoading(value: boolean): void {
