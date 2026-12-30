@@ -30,32 +30,28 @@
 
   <div
     class="timeline-layout"
-    [class.timeline-layout--table-collapsed]="!settings().showTable"
+    [class.timeline-layout--table-collapsed]="!tableVisible()"
   >
-    @if (settings().showTable) {
+    @if (tableVisible() && !table().compact) {
       <div
         class="timeline-table-resize"
         [style.left.px]="effectiveTableWidth() - 1"
         (mousedown)="onResizeDown($event)"
       ></div>
     }
-    <button
-      type="button"
+    @let tableAction = (tableVisible() ? 'timeline.hideTable' : 'timeline.showTable') | transloco;
+    <rw-button
       class="timeline-table-toggle"
-      [class.timeline-table-toggle--collapsed]="!settings().showTable"
+      typeButton="quiet"
+      padding="3px"
+      [class.timeline-table-toggle--collapsed]="!tableVisible()"
       [style.left.px]="effectiveTableWidth()"
-      [attr.title]="
-        (settings().showTable ? 'timeline.hideTable' : 'timeline.showTable')
-          | transloco
-      "
-      [attr.aria-label]="
-        (settings().showTable ? 'timeline.hideTable' : 'timeline.showTable')
-          | transloco
-      "
-      (click)="onToggleTable()"
-    >
-      {{ settings().showTable ? '◂' : '▸' }}
-    </button>
+      [iconClass]="tableVisible() ? 'keyboard_arrow_left' : 'keyboard_arrow_right'"
+      [attr.title]="tableAction"
+      [attr.aria-label]="tableAction"
+      [attr.aria-expanded]="tableVisible()"
+      (clicked)="onToggleTable()"
+    />
 
     <!--
       Figma-like camera: world pans via transform; ruler/table/corner are
@@ -64,6 +60,7 @@
     <div
       class="timeline-viewport"
       #graphScroll
+      [attr.aria-busy]="loading()"
       renwu-timeline-holder
       (dragStart)="onTimelineDragStart()"
       (dragDelta)="onTimelineDrag($event)"
@@ -138,7 +135,7 @@
                 [selectMilestone]="selectMilestone()"
                 [treeRevision]="treeRevision()"
                 [createModifierHeld]="createModifierHeld()"
-                [showIssueCardOnHover]="!settings().showTable"
+                [showIssueCardOnHover]="!tableVisible()"
                 (selected)="onSelected($event)"
                 (scrollTo)="onOpenTask($event)"
                 (drill)="onDrillInto($event)"
@@ -163,9 +160,22 @@
         </div>
       </div>
 
+      @if (loading() || loadError() || (!rootChild().childs.length && !(settings().showMilestones && roadmapItems().length))) {
+        <div class="timeline-state" role="status" [class.timeline-state--loading]="loading()">
+          @if (loadError()) {
+            {{ 'timeline.loadError' | transloco }}
+            <rw-button typeButton="secondary" [text]="'timeline.retry' | transloco" (clicked)="requestReload()" />
+          } @else {
+            {{ (loading() ? 'timeline.loading' : 'timeline.empty') | transloco }}
+          }
+        </div>
+      }
+
       <div class="timeline-overlay-ruler">
         <div class="timeline-overlay-ruler-inner" [style.transform]="rulerTransform()">
           <renwu-timeline-ruler
+            [locale]="locale()"
+            [style.--scroll-x.px]="panX()"
             [scale]="settings().scale"
             [scaleTick]="settings().scaleTick"
             [dateStart]="dateStart()"
@@ -176,7 +186,7 @@
         </div>
       </div>
 
-      <div class="timeline-overlay-table">
+      <div class="timeline-overlay-table" [attr.inert]="tableVisible() ? null : true">
         <div class="timeline-overlay-table-inner" [style.transform]="tableTransform()">
           @if (settings().showMilestones && roadmapItems().length) {
             <div
@@ -211,7 +221,7 @@
               [highlightedId]="hoveredIssueId()"
               [dimmed]="isIssueDimmed(row.id)"
               [depth]="0"
-              [tableWidth]="settings().tableWidth"
+              [tableWidth]="effectiveTableWidth()"
               [issueRowHeightPx]="settings().issueRowHeightPx"
               [tableFontSizePx]="settings().fontSize"
               [treeRevision]="treeRevision()"
@@ -227,9 +237,9 @@
       <div class="timeline-overlay-corner">
         <div
           class="timeline-table-header"
-          [style.width.px]="settings().tableWidth"
-          [style.min-width.px]="settings().tableWidth"
-          [style.visibility]="settings().showTable ? 'visible' : 'hidden'"
+          [style.width.px]="effectiveTableWidth()"
+          [style.min-width.px]="effectiveTableWidth()"
+          [style.visibility]="tableVisible() ? 'visible' : 'hidden'"
         >
           <span class="th-col th-key">{{ 'timeline.colKey' | transloco }}</span>
           <span class="th-col th-type">{{ 'timeline.colType' | transloco }}</span>
@@ -243,18 +253,27 @@
     </div>
 
     <div class="timeline-layout-workload">
-      <div class="workforce-tab" (click)="onToggleWorkforce()">
-        <span class="workforce-arrow">{{ settings().showWorkforce ? '▾' : '▸' }}</span>
-        <span>{{ 'timeline.workforce' | transloco }}</span>
-      </div>
-      @if (settings().showWorkforce) {
+      <rw-button
+        class="workforce-tab"
+        typeButton="quiet"
+        padding="4px 12px"
+        [text]="'timeline.workforce' | transloco"
+        [attr.aria-expanded]="showWorkforce()"
+        [iconClass]="showWorkforce() ? 'keyboard_arrow_down' : 'keyboard_arrow_right'"
+        (clicked)="onToggleWorkforce()"
+      />
+      @if (showWorkforce() && (loadingWorkforce() || !workforceRows().length)) {
+        <span role="status" class="workforce-note">
+          {{ (loadingWorkforce() ? 'timeline.loading' : 'timeline.noWorkload') | transloco }}
+        </span>
+      } @else if (showWorkforce()) {
         <div class="timeline-workload-content">
           <div
             class="timeline-workload-info"
             [style.width.px]="effectiveTableWidth()"
             [style.min-width.px]="effectiveTableWidth()"
           >
-            @if (settings().showTable) {
+            @if (tableVisible()) {
               @for (row of workforceRows(); track row.user.id) {
                 <div
                   class="workforce-user-row"
@@ -268,7 +287,7 @@
             }
           </div>
           <div class="timeline-workload-bars">
-            @if (!settings().showTable) {
+            @if (!tableVisible()) {
               <div class="workforce-user-avatars">
                 @for (row of workforceRows(); track row.user.id) {
                   <div

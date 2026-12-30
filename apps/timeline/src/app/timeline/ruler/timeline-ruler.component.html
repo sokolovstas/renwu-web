@@ -7,10 +7,11 @@
       @for (label of majorLabels; track label.position) {
         <div
           class="ruler-major-label"
+          [style.--label-start.px]="label.position"
           [style.left.px]="label.position"
           [style.width.px]="label.width"
         >
-          {{ label.text }}
+          <span>{{ label.text }}</span>
         </div>
       }
     </div>

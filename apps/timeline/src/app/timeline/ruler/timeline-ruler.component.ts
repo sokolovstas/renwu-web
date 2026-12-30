@@ -22,6 +22,7 @@ interface RulerLabel {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TimelineRulerComponent implements OnChanges {
+  @Input() locale = 'en';
   @Input() scale!: number;
   @Input() scaleTick!: TimelineTicksId | string;
   @Input() dateStart!: Date;
@@ -69,10 +70,9 @@ export class TimelineRulerComponent implements OnChanges {
   }
 
   private generateDayLabels(endUnix: number, originVirtual: number): void {
-    const MONTH_NAMES = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ];
+    const month = new Intl.DateTimeFormat(this.locale, {
+      month: 'long', year: 'numeric', timeZone: 'UTC',
+    });
 
     const start = new Date(this.dateStart);
     const cursor = new Date(
@@ -94,7 +94,7 @@ export class TimelineRulerComponent implements OnChanges {
         const monthEndPos =
           (unixSecondsVirtual(monthEnd, h24, '') - originVirtual) / this.scale;
         this.majorLabels.push({
-          text: `${MONTH_NAMES[cursor.getUTCMonth()]} ${cursor.getUTCFullYear()}`,
+          text: month.format(cursor),
           position: Math.max(0, pos),
           width: monthEndPos - Math.max(0, pos),
         });
@@ -119,10 +119,9 @@ export class TimelineRulerComponent implements OnChanges {
   }
 
   private generateWeekLabels(endUnix: number, originVirtual: number): void {
-    const MONTH_NAMES = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ];
+    const month = new Intl.DateTimeFormat(this.locale, {
+      month: 'long', year: 'numeric', timeZone: 'UTC',
+    });
 
     const start = new Date(this.dateStart);
     const cursor = new Date(
@@ -152,7 +151,7 @@ export class TimelineRulerComponent implements OnChanges {
         const monthEndPos =
           (unixSecondsVirtual(monthEnd, h24, '') - originVirtual) / this.scale;
         this.majorLabels.push({
-          text: `${MONTH_NAMES[cursor.getUTCMonth()]} ${cursor.getUTCFullYear()}`,
+          text: month.format(cursor),
           position: Math.max(0, pos),
           width: monthEndPos - Math.max(0, pos),
         });
@@ -170,10 +169,9 @@ export class TimelineRulerComponent implements OnChanges {
   }
 
   private generateMonthLabels(endUnix: number, originVirtual: number): void {
-    const MONTH_SHORT = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
+    const month = new Intl.DateTimeFormat(this.locale, {
+      month: 'short', timeZone: 'UTC',
+    });
 
     const start = new Date(this.dateStart);
     const cursor = new Date(
@@ -209,7 +207,7 @@ export class TimelineRulerComponent implements OnChanges {
       }
 
       this.minorLabels.push({
-        text: MONTH_SHORT[cursor.getUTCMonth()],
+        text: month.format(cursor),
         position: pos,
         width: monthWidth,
       });

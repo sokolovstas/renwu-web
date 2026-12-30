@@ -1,6 +1,7 @@
 <div
   class="workload-bar-segment"
   [class.workload-bar-split]="!!bar.split"
+  [attr.title]="label"
   [style.left.px]="bar.position"
   [style.width.px]="bar.width"
 >

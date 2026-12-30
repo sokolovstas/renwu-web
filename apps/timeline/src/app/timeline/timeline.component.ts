@@ -18,7 +18,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RwSidebarService } from '@renwu/app-ui';
-import { RwTooltipDirective } from '@renwu/components';
+import { RwButtonComponent, RwTooltipDirective } from '@renwu/components';
 import {
   AvatarComponent,
   Issue,
@@ -45,6 +45,8 @@ import {
 import {
   catchError,
   debounceTime,
+  defaultIfEmpty,
+  throwIfEmpty,
   distinctUntilChanged,
   filter,
   forkJoin,
@@ -58,6 +60,7 @@ import { TimelineItemComponent } from './graph/timeline-item.component';
 import { TimelineLinkComponent } from './graph/timeline-link.component';
 import { TimelineParentScopeComponent } from './graph/timeline-parent-scope.component';
 import { buildTimelineParentScopeLayouts } from './graph/parent-scope-layout';
+import { timelineTableLayout } from './table/table-layout';
 import { clampTimelinePan } from './canvas-pan';
 import { addMonthsUtc, parseUtcLike, unixSeconds } from './date-helpers';
 import {
@@ -134,6 +137,7 @@ export interface TimelineWorkforceRow {
     TimelineHolderDirective,
     TranslocoPipe,
     AvatarComponent,
+    RwButtonComponent,
     RwTooltipDirective,
   ],
 })
@@ -143,6 +147,9 @@ export class TimelineComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly userService = inject(RwUserService);
   private readonly translocoService = inject(TranslocoService);
+  protected readonly locale = toSignal(this.translocoService.langChanges$, {
+    initialValue: this.translocoService.getActiveLang(),
+  });
   private readonly searchService = inject(RwSearchService);
   private readonly rwDataService = inject(RwDataService);
   private readonly issueService = inject(RwIssueService);
@@ -181,10 +188,21 @@ export class TimelineComponent {
 
   protected readonly settings = computed(() => this.settingsService.timelineSettings());
 
-  /** Table chrome width; 0 when the table is collapsed. */
-  protected readonly effectiveTableWidth = computed(() =>
-    this.settings().showTable ? this.settings().tableWidth : 0,
+  private readonly viewportWidth = signal(0);
+  private readonly compactTableOpen = signal(false);
+  protected readonly table = computed(() =>
+    timelineTableLayout(
+      this.viewportWidth(),
+      this.settings().tableWidth,
+      this.settings().showTable,
+      this.compactTableOpen(),
+    ),
   );
+  protected readonly effectiveTableWidth = computed(() => this.table().width);
+  protected readonly tableVisible = computed(() => this.table().width > 0);
+  protected readonly showWorkforce = computed(() => this.settings().showWorkforce);
+  protected readonly loadingWorkforce = signal(false);
+  protected readonly loadError = signal(false);
 
   /** Key column width so the longest issue key fits at the current table font size. */
   protected readonly keyColumnWidthPx = computed(() =>
@@ -570,6 +588,7 @@ export class TimelineComponent {
       const sort = this.settingsService.sortParam() || 'status';
       this.reloadCounter();
       this.loading.set(true);
+      this.loadError.set(false);
       const sub = this.dataService
         .loadContainers()
         .pipe(
@@ -608,6 +627,7 @@ export class TimelineComponent {
                 .pipe(catchError(() => of([] as Milestone[]))),
             });
           }),
+          throwIfEmpty(),
         )
         .subscribe({
           next: ({ groups, milestones }: { groups: IssueGroup[]; milestones: Milestone[] }) => {
@@ -651,22 +671,28 @@ export class TimelineComponent {
               { injector: this.injector },
             );
           },
-          error: () => this.loading.set(false),
+          error: () => {
+            this.loading.set(false);
+            this.loadError.set(true);
+          },
         });
       onCleanup(() => sub.unsubscribe());
     });
 
     // Load per-assignee workload for everyone present on the current tree.
     effect((onCleanup) => {
-      this.treeRevision();
-      const users = this.collectWorkforceUsers(this.rootChild().childs || []);
+      const users = this.showWorkforce()
+        ? this.collectWorkforceUsers(this.rootChild().childs || [])
+        : [];
+      this.loadingWorkforce.set(users.length > 0);
       if (!users.length) {
         this.workforceRows.set([]);
         return;
       }
       const sub = forkJoin(
         users.map((assignee) =>
-          this.dataService.loadUserWorkload(assignee.id!, {}).pipe(
+          this.dataService.loadUserWorkload(assignee.id, {}).pipe(
+            defaultIfEmpty(null),
             map(
               (workload): TimelineWorkforceRow => ({
                 user: assignee,
@@ -678,7 +704,10 @@ export class TimelineComponent {
             ),
           ),
         ),
-      ).subscribe((rows) => this.workforceRows.set(rows));
+      ).subscribe((rows) => {
+        this.workforceRows.set(rows);
+        this.loadingWorkforce.set(false);
+      });
       onCleanup(() => sub.unsubscribe());
     });
 
@@ -801,9 +830,14 @@ export class TimelineComponent {
         const onWheel = (event: WheelEvent) => this.onViewportWheel(event);
         el.addEventListener('wheel', onWheel, { passive: false });
 
+        const updateViewport = () => {
+          this.viewportWidth.set(el.clientWidth);
+          this.clampPanToBounds();
+        };
+        updateViewport();
         let ro: ResizeObserver | null = null;
         if (typeof ResizeObserver !== 'undefined') {
-          ro = new ResizeObserver(() => this.clampPanToBounds());
+          ro = new ResizeObserver(updateViewport);
           ro.observe(el);
         }
 
@@ -859,6 +893,9 @@ export class TimelineComponent {
   }
 
   protected onScrollTo(item: TimelineIssue): void {
+    if (this.table().compact && String(item.type) !== 'group') {
+      this.compactTableOpen.set(false);
+    }
     this.onSelected(item);
     this.centerAtIssue(item);
     this.openTaskSidebar(item, true);
@@ -1018,8 +1055,8 @@ export class TimelineComponent {
   }
 
   /** Unique assignees from the timeline tree (current user first, then name). */
-  private collectWorkforceUsers(nodes: TimelineIssue[]): UserD[] {
-    const byId = new Map<string, UserD>();
+  private collectWorkforceUsers(nodes: TimelineIssue[]): (UserD & { id: string })[] {
+    const byId = new Map<string, UserD & { id: string }>();
     const walk = (items?: TimelineIssue[]) => {
       for (const item of items || []) {
         if (String(item.type) !== 'group') {
@@ -1028,7 +1065,7 @@ export class TimelineComponent {
             : item.assignes || [];
           for (const u of list) {
             if (u?.id && !byId.has(u.id)) {
-              byId.set(u.id, u);
+              byId.set(u.id, { ...u, id: u.id });
             }
           }
         }
@@ -1120,7 +1157,11 @@ export class TimelineComponent {
   }
 
   protected onToggleTable(): void {
-    this.settingsService.setShowTable(!this.settings().showTable);
+    if (this.table().compact) {
+      this.compactTableOpen.update((open) => !open);
+    } else {
+      this.settingsService.setShowTable(!this.settings().showTable);
+    }
   }
 
   protected onMilestoneListClick(m: Milestone): void {
@@ -1157,7 +1198,7 @@ export class TimelineComponent {
     const single = dCalc ?? dDate;
     if (!single) return '';
     try {
-      const fmt = new Intl.DateTimeFormat(undefined, opts);
+      const fmt = new Intl.DateTimeFormat(this.locale(), opts);
       if (dCalc && dDate) {
         const lo = dCalc < dDate ? dCalc : dDate;
         const hi = dCalc > dDate ? dCalc : dDate;
@@ -1280,7 +1321,7 @@ export class TimelineComponent {
       (e: MouseEvent) => {
         const delta = this.prevTableScreenX - e.screenX;
         this.prevTableScreenX = e.screenX;
-        const next = this.settings().tableWidth - delta;
+        const next = this.effectiveTableWidth() - delta;
         if (next >= 200 && next <= 800) {
           this.settingsService.setTableWidth(next);
         }
@@ -1517,7 +1558,7 @@ export class TimelineComponent {
     );
   }
 
-  private requestReload(): void {
+  protected requestReload(): void {
     if (this.loading()) {
       this.pendingReload.set(true);
       return;
