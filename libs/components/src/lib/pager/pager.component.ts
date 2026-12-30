@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, HostBinding, Input, Output, forwardRef, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  HostBinding,
+  Input,
+  Output,
+  forwardRef,
+  inject,
+} from '@angular/core';
 import {
   ControlValueAccessor,
   FormsModule,
@@ -35,145 +45,123 @@ const noop = (): void => {
 export class RwPagerComponent implements ControlValueAccessor {
   private cd = inject(ChangeDetectorRef);
 
-  private _rowsNumber = 0;
+  @Input() @HostBinding('class.required') required = false;
+  @Input() showPageTextInput = false;
+  @Input() showJumpToEnd = false;
+  @Input() showPages = false;
+  @Output() pageChanged = new EventEmitter<number>();
 
-  private _pageSize = 20;
+  private index = 0;
+  private size = 20;
+  private rows = 0;
+  private limit = 5;
+  disabled = false;
+  pages: { label: string; page: number | null }[] = [];
+  private onTouchedCallback: () => void = noop;
+  private onChangeCallback: (_: number) => void = noop;
 
-  @Input()
-  @HostBinding('class.required')
-  required: boolean;
-
+  // Inputs and forms use a zero-based index. Only visible labels are one-based.
   @Input()
   set currentPage(value: number) {
-    this._currentPage = Number(value);
-    this.onChangeCallback(value);
+    this.index = Number.isFinite(+value) ? Math.max(0, Math.trunc(+value)) : 0;
+    this.updatePages();
   }
   get currentPage(): number {
-    return this._currentPage;
+    return Math.min(this.index, Math.max(0, this.pageCount - 1));
   }
-
-  _currentPage = 0;
-
-  pageCount = 0;
-
-  @Input()
-  public set rowsCount(count: number) {
-    this._rowsNumber = count;
-    this.updatePageCount();
+  get pageCount(): number {
+    return Math.ceil(Math.max(0, this.rows) / this.size);
   }
-
-  public get rowsCount(): number {
-    return this._rowsNumber;
+  @Input()
+  set rowsCount(count: number) {
+    this.rows = Number.isFinite(count) ? Math.max(-1, Math.trunc(count)) : 0;
+    this.updatePages();
   }
-
-  @Input()
-  showPageTextInput: boolean;
-
-  @Input()
-  showJumpToEnd: boolean;
-
-  @Input()
-  showPages: boolean;
-
-  @Input()
-  pagesCountLimit = 5;
-
-  @Output()
-  pageChanged = new EventEmitter<number>();
-
-  @Input()
-  public set pageSize(size: number) {
-    if (!size) {
-      size = 1;
-    }
-
-    this.currentPage = 0;
-    this._pageSize = size;
-    this.updatePageCount();
+  get rowsCount() {
+    return this.rows;
   }
-
-  public get pageSize(): number {
-    return this._pageSize;
+  @Input()
+  set pageSize(size: number) {
+    this.size = Number.isFinite(size) ? Math.max(1, Math.trunc(size)) : 1;
+    this.updatePages();
   }
-
-  pages: { label: string; page: number }[] = [];
-
-  private onTouchedCallback: () => void = noop;
-
-  private onChangeCallback: (_: number) => void = noop;
+  get pageSize() {
+    return this.size;
+  }
+  @Input()
+  set pagesCountLimit(limit: number) {
+    this.limit = Number.isFinite(limit) ? Math.max(3, Math.trunc(limit)) : 5;
+    this.updatePages();
+  }
+  get pagesCountLimit() {
+    return this.limit;
+  }
 
   registerOnChange(fn: (_: number) => void): void {
     this.onChangeCallback = fn;
   }
-
   registerOnTouched(fn: () => void): void {
     this.onTouchedCallback = fn;
   }
-
   writeValue(value: number): void {
-    if (value) {
-      this.currentPage = Number(value) + 1;
+    this.currentPage = value;
+  }
+  setDisabledState(disabled: boolean): void {
+    this.disabled = disabled;
+    this.cd.markForCheck();
+  }
+
+  private updatePages(): void {
+    const count = this.pageCount;
+    this.pages = [];
+    const add = (page: number) =>
+      this.pages.push({ page, label: String(page + 1) });
+    const gap = () => this.pages.push({ page: null, label: '…' });
+    if (count <= this.limit + 2) {
+      for (let i = 0; i < count; i++) add(i);
     } else {
-      this.currentPage = 1;
+      const middle = this.limit - 2;
+      const start = Math.max(
+        1,
+        Math.min(this.currentPage - Math.floor(middle / 2), count - 1 - middle),
+      );
+      const end = start + middle;
+      add(0);
+      if (start === 2) add(1);
+      else if (start > 2) gap();
+      for (let i = start; i < end; i++) add(i);
+      if (end === count - 2) add(end);
+      else if (end < count - 2) gap();
+      add(count - 1);
     }
     this.cd.markForCheck();
   }
 
-  private updatePageCount(): void {
-    this.pageCount = Math.ceil(this.rowsCount / this.pageSize);
-
-    if (this.pageCount > this.pagesCountLimit + 2) {
-      this.pages = new Array(this.pagesCountLimit).fill('').map((v, i) => ({
-        label: (i + 1).toString(),
-        page: i,
-      }));
-      this.pages.push({ label: '...', page: null });
-      this.pages.push({
-        label: this.pageCount.toString(),
-        page: this.pageCount - 1,
-      });
-    } else {
-      this.pages = new Array(this.pageCount).fill('').map((v, i) => ({
-        label: (i + 1).toString(),
-        page: i,
-      }));
-    }
-    this.cd.markForCheck();
+  gotoPage(page: number | null): void {
+    if (
+      this.disabled ||
+      !Number.isInteger(page) ||
+      page < 0 ||
+      page >= this.pageCount ||
+      page === this.currentPage
+    )
+      return;
+    this.currentPage = page;
+    this.onTouchedCallback();
+    this.onChangeCallback(page);
+    this.pageChanged.emit(page);
   }
 
-  private currentPageChanged(): void {
-    this.onChangeCallback(this.currentPage);
-    this.pageChanged.next(this.currentPage);
-    this.cd.markForCheck();
+  onClickFirst(): void {
+    this.gotoPage(0);
   }
-
-  public onClickFirst(): void {
-    this.currentPage = 0;
-    this.currentPageChanged();
+  onClickPrev(): void {
+    this.gotoPage(this.currentPage - 1);
   }
-
-  public onClickPrev(): void {
-    if (this.currentPage > 0) {
-      this.currentPage = this.currentPage - 1;
-      this.currentPageChanged();
-    }
+  onClickNext(): void {
+    this.gotoPage(this.currentPage + 1);
   }
-
-  public onClickLast(): void {
-    this.currentPage = this.pageCount - 1;
-    this.currentPageChanged();
-  }
-
-  public onClickNext(): void {
-    if (this.currentPage < this.pageCount - 1) {
-      this.currentPage = this.currentPage + 1;
-      this.currentPageChanged();
-    }
-  }
-  gotoPage(page: number | null) {
-    if (page !== null) {
-      this.currentPage = page;
-      this.currentPageChanged();
-    }
+  onClickLast(): void {
+    this.gotoPage(this.pageCount - 1);
   }
 }

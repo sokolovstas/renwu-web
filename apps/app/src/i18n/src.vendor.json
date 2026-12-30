@@ -28,7 +28,12 @@
     "close": "components.close",
     "color-code": "components.color-code",
     "hex-hint": "components.hex-hint",
-    "automatic-color": "components.automatic-color"
+    "automatic-color": "components.automatic-color",
+    "page-first": "components.page-first",
+    "page-last": "components.page-last",
+    "page-next": "components.page-next",
+    "page-previous": "components.page-previous",
+    "page-label": "components.page-label"
   },
   "boards": {
     "add-task": "boards.add-task"

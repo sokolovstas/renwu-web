@@ -27,5 +27,10 @@
   "close": "Close",
   "color-code": "Hex color code",
   "hex-hint": "Use 3 or 6 hexadecimal digits (0–9, A–F).",
-  "automatic-color": "Automatic color"
+  "automatic-color": "Automatic color",
+  "page-first": "First page",
+  "page-last": "Last page",
+  "page-next": "Next page",
+  "page-previous": "Previous page",
+  "page-label": "Page"
 }

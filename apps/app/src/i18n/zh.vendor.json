@@ -28,7 +28,12 @@
     "close": "关闭",
     "color-code": "十六进制颜色代码",
     "hex-hint": "请输入 3 或 6 位十六进制数（0–9、A–F）。",
-    "automatic-color": "自动颜色"
+    "automatic-color": "自动颜色",
+    "page-first": "第一页",
+    "page-last": "最后一页",
+    "page-next": "下一页",
+    "page-previous": "上一页",
+    "page-label": "页码"
   },
   "boards": {
     "add-task": "boards.add-task"

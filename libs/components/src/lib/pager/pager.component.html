@@ -1,63 +1,75 @@
-@if (rowsCount > 0 && showJumpToEnd) {
-  <rw-button class="margin"
-    typeButton="link"
-    iconClass="shevron-right-double"
-    padding="0.6rem 1rem"
-    [disabled]="currentPage === 1 || rowsCount === -1"
-    (click)="onClickFirst()"
-   />
-}
-@if (rowsCount > 0) {
-  <rw-button class="margin"
-    typeButton="link"
-    iconClass="shevron-right"
-    padding="0.6rem 1rem"
-    [disabled]="currentPage === 1 || rowsCount === -1"
-    (click)="onClickPrev()"
-   />
-}
-@if (rowsCount > 0 && showPageTextInput) {
-  <rw-text-input [(ngModel)]="currentPage"
-    type="number"
-    class="margin"
-    placeholder="Current page"
-   />
-  <div class="margin">
-    <span>{{ 'components.from' | transloco }}</span>
-  </div>
-  <div class="margin">{{ pageCount }}</div>
-}
-@if (rowsCount > 0 && showPages) {
-  @for (p of pages; track p) {
+@if (rowsCount === -1) {
+  <span role="status">{{ 'components.loading' | transloco }}</span>
+} @else if (pageCount > 1) {
+  @if (showJumpToEnd) {
     <rw-button
-      class="page-number"
-      [class.page-number-active]="p.page === currentPage"
-      typeButton="link"
-      padding="0.6rem 1rem"
-      (clicked)="gotoPage(p.page)"
-      >{{ p.label }}</rw-button
-      >
+      typeButton="quiet"
+      iconClass="shevron-right-double"
+      padding="6px"
+      [timeout]="0"
+      [attr.aria-label]="'components.page-first' | transloco"
+      [disabled]="disabled || currentPage === 0"
+      (clicked)="onClickFirst()"
+    />
+  }
+  <rw-button
+    typeButton="quiet"
+    iconClass="keyboard_arrow_left"
+    padding="6px"
+    [timeout]="0"
+    [attr.aria-label]="'components.page-previous' | transloco"
+    [disabled]="disabled || currentPage === 0"
+    (clicked)="onClickPrev()"
+  />
+  @if (showPageTextInput) {
+    <rw-text-input
+      [ngModel]="currentPage + 1"
+      type="number"
+      [disabled]="disabled"
+      [ariaLabel]="'components.page-label' | transloco"
+      (ngModelChange)="gotoPage($event - 1)"
+    />
+    <span>{{ 'components.from' | transloco }} {{ pageCount }}</span>
+  }
+  @if (showPages) {
+    @for (item of pages; track $index) {
+      @if (item.page !== null) {
+        <rw-button
+          typeButton="quiet"
+          padding="5px"
+          [timeout]="0"
+          class="number"
+          [text]="item.label"
+          [disabled]="disabled"
+          [attr.aria-label]="
+            ('components.page-label' | transloco) + ' ' + item.label
+          "
+          [attr.aria-current]="item.page === currentPage ? 'page' : null"
+          (clicked)="gotoPage(item.page)"
+        />
+      } @else {
+        <span aria-hidden="true">…</span>
+      }
     }
   }
-  @if (rowsCount === -1) {
-    <div class="margin">
-      <span>{{ 'components.loading' | transloco }}</span>
-    </div>
-  }
-  @if (rowsCount > 0) {
-    <rw-button class="margin"
-      typeButton="link"
-      iconClass="shevron-left"
-      padding="0.6rem 1rem"
-      [disabled]="currentPage === pageCount || rowsCount === -1"
-      (click)="onClickNext()"
-     />
-  }
-  @if (rowsCount > 0 && showJumpToEnd) {
-    <rw-button typeButton="link"
+  <rw-button
+    typeButton="quiet"
+    iconClass="keyboard_arrow_right"
+    padding="6px"
+    [timeout]="0"
+    [attr.aria-label]="'components.page-next' | transloco"
+    [disabled]="disabled || currentPage === pageCount - 1"
+    (clicked)="onClickNext()"
+  />
+  @if (showJumpToEnd) {
+    <rw-button
+      typeButton="quiet"
       iconClass="shevron-left-double"
-      padding="0.6rem 1rem"
-      [disabled]="currentPage === pageCount || rowsCount === -1"
-      (click)="onClickLast()"
-       />
+      padding="6px"
+      [timeout]="0"
+      [attr.aria-label]="'components.page-last' | transloco"
+      [disabled]="disabled || currentPage === pageCount - 1"
+      (clicked)="onClickLast()"
+    />
   }
+}
