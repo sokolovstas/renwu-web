@@ -74,9 +74,6 @@ export class DestinationComponent implements OnChanges {
   @Input()
   set destination(value: MessageDestination) {
     this._destination = value;
-    if (value) {
-      value.updateInfo();
-    }
     this.update.next(true);
   }
   get destination(): MessageDestination {
@@ -112,9 +109,9 @@ export class DestinationComponent implements OnChanges {
           if (!issue?.id) {
             return of([] as WorkflowTransition[]);
           }
-          return this.dataService.getIssueTransitions(issue.id).pipe(
-            catchError(() => of([] as WorkflowTransition[])),
-          );
+          return this.dataService
+            .getIssueTransitions(issue.id)
+            .pipe(catchError(() => of([] as WorkflowTransition[])));
         }),
       );
     }),

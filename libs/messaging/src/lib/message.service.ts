@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { RwToastService } from '@renwu/components';
 import {
   Attachment,
@@ -8,16 +8,29 @@ import {
   RwUserService,
   User,
 } from '@renwu/core';
-import { JSONUtils, RxWebsocketSubject, testImageExtension } from '@renwu/utils';
+import {
+  JSONUtils,
+  RxWebsocketSubject,
+  testImageExtension,
+} from '@renwu/utils';
 
-import { BehaviorSubject, Observable, of, Subject } from 'rxjs';
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  Observable,
+  of,
+  Subject,
+  throwIfEmpty,
+  timeout,
+  take,
+  tap,
+} from 'rxjs';
 import {
   buffer,
   catchError,
   concatMap,
   debounceTime,
   map,
-  switchMap,
 } from 'rxjs/operators';
 
 import { TranslocoService } from '@jsverse/transloco';
@@ -37,7 +50,6 @@ import { RwMessagingDataService } from './data/messaging-data.service';
 import {
   CommonMessageDestination,
   FavMessageDestination,
-  IMessageDestination,
   MessageDestination,
   MessageDestinationInfo,
   MessageDestinationOptions,
@@ -58,7 +70,6 @@ export class RwMessageService {
 
   transloco = inject(TranslocoService);
 
-
   connected = new BehaviorSubject<boolean>(false);
   subject: RxWebsocketSubject<MessagingSendCommand, MessageEvent>;
   unreadCount: BehaviorSubject<number>;
@@ -67,6 +78,11 @@ export class RwMessageService {
   mention: boolean;
   // selectedTab: string;
   subscribeDestinationMap: Map<string, Destination>;
+
+  private directoryReady = false;
+  readonly recentChatsState = signal<'idle' | 'loading' | 'ready' | 'failed'>(
+    'idle',
+  );
 
   userDestinations: BehaviorSubject<UserMessageDestination[]>;
   taskDestinations: BehaviorSubject<TaskMessageDestination[]>;
@@ -110,7 +126,9 @@ export class RwMessageService {
       .pipe(
         buffer(this.markreadBuffer.pipe(debounceTime(100))),
         concatMap((result) => {
-          const ids = [...new Set(result.map((message) => message.id).filter(Boolean))];
+          const ids = [
+            ...new Set(result.map((message) => message.id).filter(Boolean)),
+          ];
           if (ids.length === 0) {
             return of(undefined);
           }
@@ -136,53 +154,43 @@ export class RwMessageService {
       });
     }
 
-    this.subject.connectionStatus.subscribe((isConnected) => {
-      this.connected.next(isConnected);
-      if (isConnected) {
-        // Subscribe after reconnect
-        if (this.subscribeDestinationMap.size > 0) {
-          this.subscribeDestinationMap.forEach((value: Destination) => {
-            this.subject.send({ command: 'subscribe_chat', data: value });
-          });
-        }
-        if (this.displayDisconnected) {
-          this.toastService.success(
-            this.transloco.translate('Messaging connected'),
-          );
-          this.toastService.clear(
+    this.subject.connectionStatus
+      .pipe(distinctUntilChanged())
+      .subscribe((isConnected) => {
+        if (isConnected == null) return;
+        this.connected.next(isConnected);
+        if (isConnected) {
+          // Subscribe after reconnect
+          if (this.subscribeDestinationMap.size > 0) {
+            this.subscribeDestinationMap.forEach((value: Destination) => {
+              this.subject.send({ command: 'subscribe_chat', data: value });
+            });
+          }
+          if (this.displayDisconnected) {
+            this.toastService.success(
+              this.transloco.translate('Messaging connected'),
+            );
+            this.toastService.clear(
+              this.transloco.translate('Messaging disconnected'),
+            );
+          }
+          this.displayDisconnected = false;
+        } else {
+          this.toastService.error(
             this.transloco.translate('Messaging disconnected'),
           );
+          this.displayDisconnected = true;
         }
-        this.displayDisconnected = false;
-      } else {
-        this.toastService.error(
-          this.transloco.translate('Messaging disconnected'),
-        );
-        this.displayDisconnected = true;
-      }
-      if (isConnected) {
-        this.loadLastDestinations();
-      }
-    });
-
-    // this.selectedDestination.subscribe((destination) => {
-    //   if (destination) {
-    //     JSONUtils.setLocalStorage(
-    //       'renwu_messages_last_destination',
-    //       destination.info
-    //     );
-    //   }
-    // });
-
-    // this.setSelectedDestinationInfo(
-    //   JSONUtils.parseLocalStorage<DestinationInfo>(
-    //     'renwu_messages_last_destination',
-    //     undefined
-    //   )
-    // );
+        if (isConnected && this.directoryReady) {
+          this.loadLastDestinations();
+        }
+      });
 
     this.userService.userList.subscribe((users: User[]) => {
-      this.updateUsersDestinations(users);
+      // Ignore the directory's initial empty BehaviorSubject value.
+      if (users.length || this.userService.currentUserValue) {
+        this.updateUsersDestinations(users);
+      }
     });
 
     this.subject.subscribe((value) => {
@@ -190,20 +198,6 @@ export class RwMessageService {
       this.updateDestination(value);
     });
   }
-  // setSelectedDestinationInfo(destinationInfo: DestinationInfo) {
-  //   if (!destinationInfo) {
-  //     this.selectedDestination.next(undefined);
-  //     return;
-  //   }
-  //   if (!this.mapDestination.has(destinationInfo.destination.id)) {
-  //     const destination = this.getOrCreateDestination(destinationInfo);
-  //     this.mapDestination.set(destination.id, destination);
-  //   }
-  //   this.selectedDestination.next(
-  //     this.mapDestination.get(destinationInfo.destination.id)
-  //   );
-  // }
-
   // Mark read
   addInQueueForMarkread(message: MessageItem) {
     message.markAsRead();
@@ -362,8 +356,9 @@ export class RwMessageService {
 
   // Update last destinations on event
   updateDestination(messageEvent: MessageEvent) {
-    const taskDestinations = this.taskDestinations.getValue();
-    const userDestinations = this.userDestinations.getValue();
+    if (!messageEvent.chat?.destination?.id) return;
+    const taskDestinations = [...this.taskDestinations.value];
+    const userDestinations = [...this.userDestinations.value];
 
     if (messageEvent.eventType === MessageEventType.CHAT_EDIT) {
       const destination = this.getOrCreateDestination(messageEvent.chat);
@@ -393,10 +388,6 @@ export class RwMessageService {
       this.taskDestinations.next(taskDestinations);
       this.userDestinations.next(userDestinations);
       this.updateCountMessages();
-
-      if (this.mapDestination.has(messageEvent.chat.destination.id)) {
-        this.mapDestination.set(messageEvent.chat.destination.id, null);
-      }
     }
   }
   // Update unread messages
@@ -417,86 +408,92 @@ export class RwMessageService {
     this.unreadCount.next(unreadCount);
     this.pulseCount.next(pulseCount);
   }
-  // Load last destinations
   loadLastDestinations(): void {
+    if (this.recentChatsState() === 'loading') return;
+    this.recentChatsState.set('loading');
     this.messagingDataService
       .getLastDestinations()
-      .subscribe((destinations) => {
-        const taskDestinations: IMessageDestination[] = [];
-        const userDestinations: IMessageDestination[] =
-          this.userDestinations.getValue();
-
-        const lastUsersDestinations: IMessageDestination[] = [];
-        for (let i = 0; i < destinations.length; ++i) {
-          if (
-            destinations[i].destination.type === DestinationType.USER &&
-            !this.mapDestination.has(destinations[i].destination.id)
-          ) {
-            continue;
-          }
-          if (destinations[i].destination.type === DestinationType.ISSUE) {
-            // FIXME
-            // destinations[i].unread_count = destinations[i].unread_count;
-            // destinations[i].pulse_count = destinations[i].pulse_count;
-            const destination = this.getOrCreateDestination(destinations[i]);
-            taskDestinations.push(destination);
-            this.mapDestination.set(destination.id, destination);
-          }
-          if (destinations[i].destination.type === DestinationType.USER) {
-            // FIXME
-            // destinations[i].unread_count = destinations[i].unread_count;
-
-            const destination = this.getOrCreateDestination(destinations[i]);
-            lastUsersDestinations.push(destination);
-            this.mapDestination.set(destination.id, destination);
-          }
-        }
-        for (let l = lastUsersDestinations.length - 1; l >= 0; --l) {
-          for (let u = 0; u < userDestinations.length; ++u) {
-            if (userDestinations[u].id === lastUsersDestinations[l].id) {
-              const destination = userDestinations.splice(u, 1);
-              destination[0].updateInfo(lastUsersDestinations[l].info);
-              userDestinations.unshift(destination[0]);
-              break;
-            }
-          }
-        }
-
-        this.taskDestinations.next(
-          taskDestinations as TaskMessageDestination[],
-        );
-        this.userDestinations.next(
-          userDestinations as UserMessageDestination[],
-        );
-
-        this.updateCountMessages();
+      .pipe(
+        timeout({ first: 10000 }),
+        take(1),
+        throwIfEmpty(),
+        tap((chats) => this.applyRecentChats(chats)),
+      )
+      .subscribe({
+        next: () => this.recentChatsState.set('ready'),
+        error: () => this.recentChatsState.set('failed'),
       });
   }
-  // Update user destinations
-  updateUsersDestinations(users: User[]) {
-    const userDestinations: IMessageDestination[] = [];
 
-    for (const userOriginal of users) {
-      if (
-        userOriginal.type === 'dummy' ||
-        userOriginal.status === 'deleted' ||
-        userOriginal.status === 'pending'
-      ) {
-        continue;
+  private applyRecentChats(chats: DestinationInfo[]) {
+    const contacts = new Map(
+      this.userDestinations.value.map((user) => [user.id, user]),
+    );
+    const recent: UserMessageDestination[] = [];
+    const tasks = new Map<string, TaskMessageDestination>();
+    for (const chat of chats) {
+      const id = chat?.destination?.id;
+      if (!id) continue;
+      if (chat.destination.type === DestinationType.ISSUE && !tasks.has(id)) {
+        tasks.set(
+          id,
+          this.getOrCreateDestination(chat) as TaskMessageDestination,
+        );
       }
-      const userDestination: UserDestinationInfo = {
-        online: false,
-        destination: { id: userOriginal.id, type: DestinationType.USER },
-        unreadCount: 0,
-        name: userOriginal.username || userOriginal.full_name,
-      };
-      const destination = this.getOrCreateDestination(userDestination);
-      this.mapDestination.set(destination.id, destination);
-      userDestinations.push(destination);
+      if (chat.destination.type === DestinationType.USER && contacts.has(id)) {
+        const user = contacts.get(id);
+        user.updateInfo(chat);
+        recent.push(user);
+        contacts.delete(id);
+      }
     }
+    for (const contact of contacts.values()) {
+      contact.updateInfo({ unreadCount: 0, pulseCount: 0 });
+    }
+    this.taskDestinations.next([...tasks.values()]);
+    this.userDestinations.next([...recent, ...contacts.values()]);
+    this.updateCountMessages();
+  }
 
-    this.userDestinations.next(userDestinations as UserMessageDestination[]);
-    this.loadLastDestinations();
+  updateUsersDestinations(users: User[]) {
+    // Keep recent contacts and their unread counts when profile data changes.
+    const active = new Map(
+      users
+        .filter(
+          (user) =>
+            user.type !== 'dummy' &&
+            user.status !== 'deleted' &&
+            user.status !== 'pending',
+        )
+        .map((user) => [user.id, user]),
+    );
+    const contacts: UserMessageDestination[] = [];
+    for (const contact of this.userDestinations.value) {
+      const user = active.get(contact.id);
+      if (!user) continue;
+      contact.info.name = user.username || user.full_name;
+      contact.info.user = user;
+      contact.item.next(user);
+      contact.isExternal.next(user.type === 'external');
+      contacts.push(contact);
+      active.delete(contact.id);
+    }
+    for (const user of active.values()) {
+      const info: UserDestinationInfo = {
+        destination: { id: user.id, type: DestinationType.USER },
+        name: user.username || user.full_name,
+        user,
+      };
+      contacts.push(
+        this.getOrCreateDestination(info) as UserMessageDestination,
+      );
+    }
+    this.userDestinations.next(contacts);
+    this.updateCountMessages();
+    if (!this.directoryReady) {
+      this.directoryReady = true;
+      this.loadLastDestinations();
+    }
   }
 
   getDestination(
@@ -519,11 +516,16 @@ export class RwMessageService {
     info: DestinationInfo,
     options?: MessageDestinationOptions,
   ): MessageDestination {
-    // TODO: Add message if this is subthread destination
-    const destination =
-      this.mapDestination.get(info.destination.id) ||
-      (new CommonMessageDestination(this, info, options) as MessageDestination);
-    destination.updateInfo(info);
+    const existing = this.mapDestination.get(info.destination.id);
+    if (existing) {
+      existing.updateInfo(info);
+      return existing;
+    }
+    const destination = new CommonMessageDestination(
+      this,
+      info,
+      options,
+    ) as MessageDestination;
     this.mapDestination.set(destination.id, destination);
     return destination;
   }
@@ -554,11 +556,11 @@ export class RwMessageService {
   ) {
     if (info.destination.type === DestinationType.ISSUE) {
       const i = taskDestinations.findIndex((d) => d.id === info.destination.id);
-      taskDestinations.splice(i, 1);
+      if (i >= 0) taskDestinations.splice(i, 1);
     }
     if (info.destination.type === DestinationType.USER) {
       const i = userDestinations.findIndex((d) => d.id === info.destination.id);
-      userDestinations.splice(i, 1);
+      if (i >= 0) userDestinations.splice(i, 1);
     }
   }
   loadSubThreads(destination: Destination) {
