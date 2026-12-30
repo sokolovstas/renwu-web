@@ -1,4 +1,18 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ContentChild, ElementRef, EventEmitter, HostBinding, Input, OnDestroy, Output, Renderer2, TemplateRef, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ContentChild,
+  ElementRef,
+  EventEmitter,
+  HostBinding,
+  Input,
+  OnDestroy,
+  Output,
+  Renderer2,
+  TemplateRef,
+  inject,
+} from '@angular/core';
 
 import { NgTemplateOutlet } from '@angular/common';
 import { JSONUtils } from '@renwu/utils';
@@ -319,6 +333,10 @@ export class RwDropDownComponent implements OnDestroy {
 
   setState(newState: string): void {
     this.state = newState;
+    // Disable the fading backdrop immediately and restore it before callers focus an option.
+    if (newState === 'void')
+      this.renderer.setAttribute(this.el.nativeElement, 'inert', '');
+    else this.renderer.removeAttribute(this.el.nativeElement, 'inert');
     this.cd.markForCheck();
   }
 

@@ -5,6 +5,7 @@ jest.mock('@floating-ui/dom', () => ({
   computePosition: async () => ({ x: 0, y: 0, placement: 'bottom' }),
   flip: jest.fn(),
   offset: jest.fn(),
+  shift: jest.fn(),
 }));
 
 import { RwDropDownComponent } from './dropdown.component';
@@ -27,6 +28,28 @@ describe('RwDropDownComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('releases the backdrop right away and can reopen during the fade', () => {
+    jest.useFakeTimers();
+    try {
+      component.absolute = false;
+      component.bindElement = document.createElement('div');
+      component.show();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.hasAttribute('inert')).toBe(false);
+      component.hide();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.hasAttribute('inert')).toBe(true);
+      component.show();
+      expect(fixture.nativeElement.hasAttribute('inert')).toBe(false);
+      jest.advanceTimersByTime(200);
+      fixture.detectChanges();
+      expect(component.state).toBe('show');
+      expect(fixture.nativeElement.hasAttribute('inert')).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('closes when an option is picked before the first positioning timer', () => {
