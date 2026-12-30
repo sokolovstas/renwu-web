@@ -11,7 +11,7 @@ export class TaskSectionDataService {
 
   readonly customFields$ = this.issueService.issue.pipe(
     map((issue) => {
-      const fields = normalizeCustomFields(issue?.custom_fields);
+      const fields = normalizeCustomFields(issue?.custom_fields, issue?.key);
       const linkCount = fields.reduce(
         (total, field) =>
           total + (field.links?.filter((link) => link.url).length ?? 0),

@@ -1,20 +1,39 @@
-<h2>{{ 'task.custom-fields' | transloco }}</h2>
-@for (field of (customFields$ | async)?.fields; track field.key) {
+@let custom = customFields$ | async;
+<h2>
+  {{ 'task.custom-fields' | transloco }}
+  @if (custom?.linkCount) {
+    <span>{{ custom.linkCount }}</span>
+  }
+</h2>
+@for (field of custom?.fields; track field.key) {
   <section>
-    <h3>{{ field.labelKey ? (field.labelKey | transloco) : field.key }}</h3>
+    @if (custom.fields.length > 1 || field.key !== 'mentioned_on') {
+      <h3>{{ field.labelKey ? (field.labelKey | transloco) : field.key }}</h3>
+    }
     @if (field.links?.length) {
       <ul>
         @for (link of field.links; track $index) {
           <li>
             @if (link.url) {
-              <a [href]="link.url" target="_blank" rel="noopener noreferrer">
-                {{ link.title }}
+              <a
+                [href]="link.url"
+                [title]="link.title"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="details">
+                  <span class="subject">{{ link.displayTitle }}</span>
+                  <span class="source">
+                    @if (link.mergeRequest) {
+                      <strong>MR !{{ link.mergeRequest }}</strong>
+                    }
+                    {{ link.source }}
+                  </span>
+                </span>
+                <rw-icon icon="external" size="small" aria-hidden="true" />
               </a>
             } @else {
-              <span>{{ link.title }}</span>
-            }
-            @if (link.application || link.relationship) {
-              <small>{{ link.application || link.relationship }}</small>
+              <p>{{ link.title }}</p>
             }
           </li>
         }
