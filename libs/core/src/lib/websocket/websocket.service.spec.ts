@@ -18,7 +18,10 @@ describe('RwWebsocketService', () => {
   });
 
   describe('onIssueEvent', () => {
-    function listen(ids: string[]): { received: IssueEvent[]; errors: unknown[] } {
+    function listen(ids: string[]): {
+      received: IssueEvent[];
+      errors: unknown[];
+    } {
       const received: IssueEvent[] = [];
       const errors: unknown[] = [];
       service.onIssueEvent(ids).subscribe({
@@ -53,6 +56,30 @@ describe('RwWebsocketService', () => {
       service.issue.next({ ...base, issues: ['i1'] });
       expect(errors).toEqual([]);
       expect(received).toHaveLength(1);
+    });
+  });
+  it('keeps each table and dashboard subscription until its own panel closes', () => {
+    const send = jest
+      .spyOn(service, 'send')
+      .mockImplementation(() => undefined);
+    const a = Symbol(),
+      b = Symbol();
+    service.pushId('issuelist', 'dashboard');
+    service.trackList(a, ['project', 'shared']);
+    service.trackList(b, ['profile', 'shared']);
+    expect(send).toHaveBeenLastCalledWith('view', {
+      path: '',
+      ids: ['dashboard', 'project', 'shared', 'profile'],
+    });
+    service.trackList(b, []);
+    expect(send).toHaveBeenLastCalledWith('view', {
+      path: '',
+      ids: ['dashboard', 'project', 'shared'],
+    });
+    service.trackList(a, []);
+    expect(send).toHaveBeenLastCalledWith('view', {
+      path: '',
+      ids: ['dashboard'],
     });
   });
 });

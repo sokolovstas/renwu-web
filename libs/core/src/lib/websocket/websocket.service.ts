@@ -29,7 +29,7 @@ export class RwWebsocketService {
   subject: RxWebsocketSubject<CoreSendCommand, CoreEventWrapper>;
   displayDisconnected: boolean;
   viewPath = '';
-  viewIDs = new Map<ViewType, Set<string>>();
+  viewIDs = new Map<ViewType | symbol, Set<string>>();
 
   issue: Subject<IssueEvent> = new Subject<IssueEvent>();
   container: Subject<ContainerEvent> = new Subject<ContainerEvent>();
@@ -39,7 +39,7 @@ export class RwWebsocketService {
 
   constructor() {
     this.viewPath = '';
-    this.viewIDs = new Map<ViewType, Set<string>>();
+    this.viewIDs = new Map<ViewType | symbol, Set<string>>();
   }
   create(): void {
     if (this.subject) {
@@ -161,13 +161,27 @@ export class RwWebsocketService {
   clearId(view: ViewType) {
     this.viewIDs.set(view, new Set());
   }
+  // A side panel may contain a second list over a dashboard or a filter.
+  // Keep each list's subscriptions independent until the last view closes.
+  trackList(key: symbol, ids: string[]): void {
+    if (!ids.length) {
+      if (!this.viewIDs.delete(key)) return;
+    } else {
+      const previous = this.viewIDs.get(key);
+      if (previous?.size === ids.length && ids.every((id) => previous.has(id)))
+        return;
+      this.viewIDs.set(key, new Set(ids));
+    }
+    this.sendView();
+  }
   sendView(): void {
-    console.log(this.viewIDs);
     this.send('view', {
       path: this.viewPath,
-      ids: Array.from(this.viewIDs.values())
-        .map((s) => Array.from(s.values()))
-        .flat(),
+      ids: [
+        ...new Set(
+          Array.from(this.viewIDs.values()).flatMap((ids) => [...ids]),
+        ),
+      ],
     });
   }
 }
