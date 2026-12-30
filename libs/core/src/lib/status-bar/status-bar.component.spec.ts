@@ -70,6 +70,53 @@ describe('IssuesStatusBarComponent', () => {
     expect(selected).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }));
   });
 
+  it('uses child estimates before the parent percentage rounds off part of a day', () => {
+    const day = 28800;
+    fixture.componentRef.setInput('childs', {
+      childs_total: 4,
+      childs_resolved: 3,
+      childs_estimated_total: 37 * day,
+      childs_completed_total: (37 * day * 59) / 100,
+      childs: [8, 6, 8, 15].map((days, i) => ({
+        estimated_time: days * day,
+        completion: i < 3 ? 100 : 0,
+        status: { id: i < 3 ? 'a' : 'b', completed: i < 3 },
+      })),
+    });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.progress).toMatchObject({
+      estimatedResolved: 22 * day,
+      estimateRemaining: 15 * day,
+      percents: expect.closeTo(59.46, 2),
+    });
+  });
+
+  it('includes partial progress without counting a task as resolved', () => {
+    fixture.componentRef.setInput('issues', [
+      { estimated_time: 3600, status: { completed: true } },
+      { estimated_time: 7200, completion: 25 },
+    ]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.progress).toMatchObject({
+      issueResolved: 1,
+      estimatedResolved: 5400,
+      estimateRemaining: 5400,
+      percents: 50,
+    });
+  });
+
+  it('retains the rollup when some child progress is unavailable', () => {
+    fixture.componentRef.setInput('childs', {
+      childs_total: 2,
+      childs_resolved: 0,
+      childs_estimated_total: 100,
+      childs_completed_total: 42,
+      childs: [{ estimated_time: 60, completion: 50 }, { estimated_time: 40 }],
+    });
+    fixture.detectChanges();
+    expect(fixture.componentInstance.progress.estimateRemaining).toBe(58);
+  });
+
   it('preserves server totals and keeps the subtask view compact', () => {
     fixture.componentRef.setInput('childs', {
       childs_total: 10,

@@ -34,7 +34,7 @@
 <div class="totals">
   <div class="metric">
     <span [innerHTML]="'core.total-progress-nbsp' | transloco"></span>
-    <b>{{ data.percents }}%</b>
+    <b>{{ data.percents | number: '1.0-1' }}%</b>
   </div>
   <div class="metric">
     <span [innerHTML]="'core.completed-nbsp' | transloco"></span>

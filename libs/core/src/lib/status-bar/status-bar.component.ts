@@ -77,18 +77,30 @@ export class IssuesStatusBarComponent {
     let estimated = 0;
     let resolved = 0;
     let completed = 0;
+    let hasAllProgress = true;
     for (const issue of this.items) {
       const duration = issue.estimated_time || 0;
       estimated += duration;
       if (issue.status?.completed) {
         resolved++;
         completed += duration;
+      } else if (issue.completion != null) {
+        completed += Math.floor((duration * issue.completion) / 100);
+      } else if (duration) {
+        hasAllProgress = false;
       }
     }
     const issueTotal = Math.max(totals?.childs_total ?? 0, this.items.length);
     const issueResolved = totals?.childs_resolved ?? resolved;
     const estimatedTotal = totals?.childs_estimated_total ?? estimated;
-    const estimatedResolved = totals?.childs_completed_total ?? completed;
+    // The API derives done time from a rounded, whole-percent parent value.
+    // Sum the children before rounding only when they cover the whole estimate.
+    const estimatedResolved =
+      hasAllProgress &&
+      this.items.length === issueTotal &&
+      estimated === estimatedTotal
+        ? completed
+        : (totals?.childs_completed_total ?? completed);
     const fraction =
       estimatedTotal > 0
         ? estimatedResolved / estimatedTotal
@@ -101,7 +113,7 @@ export class IssuesStatusBarComponent {
       estimatedTotal,
       estimatedResolved,
       estimateRemaining: Math.max(0, estimatedTotal - estimatedResolved),
-      percents: Math.round(Math.max(0, Math.min(1, fraction)) * 100),
+      percents: Math.max(0, Math.min(1, fraction)) * 100,
     };
     this.statusChilds = this.groups.buildSegments(this.items, this.fields);
   }
