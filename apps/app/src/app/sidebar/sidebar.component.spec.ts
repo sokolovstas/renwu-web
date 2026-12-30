@@ -17,6 +17,7 @@ import {
   partitionSidebarSections,
   rememberSidebarSection,
   saveSidebarRecents,
+  SidebarNavItem,
   SIDEBAR_RECENT_LIMIT,
   SIDEBAR_RECENTS_STORAGE_KEY,
 } from './sidebar-overflow';
@@ -86,7 +87,7 @@ describe('SidebarComponent', () => {
 });
 
 describe('partitionSidebarSections', () => {
-  const sections = [
+  const sections: SidebarNavItem[] = [
     { path: '' },
     { path: 'project' },
     { path: 'board' },

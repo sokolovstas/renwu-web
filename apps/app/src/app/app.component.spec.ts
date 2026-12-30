@@ -22,7 +22,7 @@ describe('AppComponent', () => {
         { provide: StateService, useValue: {} },
         {
           provide: RwSidebarService,
-          useValue: { init: () => undefined, currentSection: of(null) },
+          useValue: { init: jest.fn(), currentSection: of(null) },
         },
         { provide: RwTitleService, useValue: {} },
         { provide: RwLoaderService, useValue: {} },

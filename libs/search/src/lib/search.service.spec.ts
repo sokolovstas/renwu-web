@@ -26,7 +26,7 @@ describe('RenwuSearchService', () => {
         },
         {
           provide: RwSidebarService,
-          useValue: { setCurrentTask: () => undefined },
+          useValue: { setCurrentTask: jest.fn() },
         },
       ],
     });
