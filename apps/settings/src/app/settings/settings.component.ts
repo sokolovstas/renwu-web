@@ -3,12 +3,14 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwPageWithSidebarComponent } from '@renwu/app-ui';
 
+import { IconName, RwIconComponent } from '@renwu/components';
 import { RW_CORE_SETTINGS } from '@renwu/core';
 
 @Component({
   selector: 'renwu-settings-settings',
   standalone: true,
   imports: [
+    RwIconComponent,
     RouterOutlet,
     RouterLink,
     RwPageWithSidebarComponent,
@@ -20,5 +22,24 @@ import { RW_CORE_SETTINGS } from '@renwu/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsComponent {
-  billingLink = inject(RW_CORE_SETTINGS).siteBillingUrl;
+  readonly links: {
+    key: string;
+    route: string;
+    icon: IconName;
+    separate?: boolean;
+  }[] = [
+    { key: 'users', route: 'users', icon: 'team' },
+    { separate: true, key: 'types', route: 'dictionary/type', icon: 'list' },
+    { key: 'statuses', route: 'dictionary/status', icon: 'circle-1' },
+    {
+      key: 'priorities',
+      route: 'dictionary/priority',
+      icon: 'keyboard_arrow_up',
+    },
+    { key: 'resolutions', route: 'dictionary/resolution', icon: 'check' },
+    { key: 'workflows', route: 'workflows', icon: 'link' },
+    { separate: true, key: 'jira', route: 'jira', icon: 'jira' },
+    { key: 'ai', route: 'ai', icon: 'tune' },
+  ];
+  readonly billingLink = inject(RW_CORE_SETTINGS).siteBillingUrl;
 }

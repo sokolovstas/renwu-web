@@ -2,3 +2,15 @@
   width: 100%;
   height: 100%;
 }
+.links {
+  display: flex;
+  flex-direction: column;
+}
+.links li.separate {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--gray-200);
+}
+.links rw-icon {
+  flex: none;
+}

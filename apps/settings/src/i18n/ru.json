@@ -36,8 +36,8 @@
   "types": "Типы",
   "statuses": "Статусы",
   "priorities": "Приоритеты",
-  "resolutions": "Разрешения",
-  "wokflows": "Рабочии процессы",
+  "resolutions": "Решения",
+  "wokflows": "Рабочие процессы",
   "system": "Система",
   "billing": "Тарифы и оплата",
   "initials-text": "Текст аватарки (можно использовать эмоджи ⭐️)",
@@ -66,7 +66,7 @@
   "saved-%name%": "Словарь сохранен",
   "dictionary-status": "Статусы",
   "dictionary-priority": "Приоритеты",
-  "dictionary-resolution": "Разрешения",
+  "dictionary-resolution": "Решения",
   "dictionary-type": "Типы",
   "user-saved": "Пользователь сохранен",
   "user-deleted": "Пользователь удален",
@@ -354,5 +354,7 @@
   "ai-max-budget-usd": "Макс. бюджет USD",
   "ai-result-schema": "JSON Schema результата (не используйте)",
   "ai-result-schema-hint": "Устарело. Агент отвечает YAML + markdown; поле оставьте пустым.",
-  "ai-result-schema-invalid": "result_schema — невалидный JSON"
+  "ai-result-schema-invalid": "result_schema — невалидный JSON",
+  "no-users": "Нет пользователей",
+  "no-workflows": "Рабочих процессов пока нет"
 }

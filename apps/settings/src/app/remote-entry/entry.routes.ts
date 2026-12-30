@@ -38,6 +38,7 @@ export const ROUTES: Route[] = [
       },
     ],
     children: [
+      { path: '', pathMatch: 'full', redirectTo: 'users' },
       {
         path: 'system',
         component: SystemComponent,
@@ -83,10 +84,5 @@ export const ROUTES: Route[] = [
       { path: 'ai/workflows/:id', redirectTo: 'ai', pathMatch: 'full' },
       { path: 'ai/jobs', redirectTo: 'ai', pathMatch: 'full' },
     ],
-  },
-  {
-    path: '',
-    pathMatch: 'full',
-    redirectTo: 'system',
   },
 ];

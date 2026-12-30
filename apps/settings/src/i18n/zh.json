@@ -36,8 +36,8 @@
   "types": "settings.types",
   "statuses": "settings.statuses",
   "priorities": "settings.priorities",
-  "resolutions": "settings.resolutions",
-  "wokflows": "settings.wokflows",
+  "resolutions": "解决方案",
+  "wokflows": "工作流",
   "system": "settings.system",
   "billing": "settings.billing",
   "initials-text": "settings.initials-text",
@@ -66,7 +66,7 @@
   "saved-%name%": "settings.saved-%name%",
   "dictionary-status": "settings.dictionary-status",
   "dictionary-priority": "settings.dictionary-priority",
-  "dictionary-resolution": "settings.dictionary-resolution",
+  "dictionary-resolution": "解决方案",
   "dictionary-type": "settings.dictionary-type",
   "user-saved": "settings.user-saved",
   "user-deleted": "settings.user-deleted",
@@ -351,5 +351,7 @@
   "ai-max-budget-usd": "最大预算 USD",
   "ai-result-schema": "结果 JSON Schema",
   "ai-result-schema-hint": "可选。grooming 应含 affected_projects[]。",
-  "ai-result-schema-invalid": "result_schema 不是合法 JSON"
+  "ai-result-schema-invalid": "result_schema 不是合法 JSON",
+  "no-users": "暂无用户",
+  "no-workflows": "暂无工作流"
 }

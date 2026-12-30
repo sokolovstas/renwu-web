@@ -354,5 +354,7 @@
   "ai-max-budget-usd": "Max budget USD",
   "ai-result-schema": "Result JSON Schema (unused)",
   "ai-result-schema-hint": "Deprecated. Agents answer YAML + markdown; leave empty.",
-  "ai-result-schema-invalid": "result_schema is not valid JSON"
+  "ai-result-schema-invalid": "result_schema is not valid JSON",
+  "no-users": "No users yet",
+  "no-workflows": "No workflows yet"
 }

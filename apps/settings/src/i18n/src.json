@@ -258,5 +258,7 @@
   "ai-max-budget-usd": "Max budget USD",
   "ai-result-schema": "Result JSON Schema",
   "ai-result-schema-hint": "Optional. For grooming include affected_projects[]. Empty = no schema validation yet beyond harvest.",
-  "ai-result-schema-invalid": "result_schema is not valid JSON"
+  "ai-result-schema-invalid": "result_schema is not valid JSON",
+  "no-users": "settings.no-users",
+  "no-workflows": "settings.no-workflows"
 }

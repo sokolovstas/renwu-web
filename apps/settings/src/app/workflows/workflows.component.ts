@@ -2,15 +2,14 @@ import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { RwPageComponent } from '@renwu/app-ui';
 import {
-  RwButtonComponent,
-  RwSortTableColumnDirective,
-  RwSortTableDirective,
-  RwSortTableRowDirective,
-} from '@renwu/components';
-import { RwContainerService, RwDataService } from '@renwu/core';
-import { shareReplay } from 'rxjs';
+  RwDirectoryComponent,
+  RwDirectoryItem,
+  RwPageComponent,
+} from '@renwu/app-ui';
+import { RwButtonComponent } from '@renwu/components';
+import { RwDataService } from '@renwu/core';
+import { map } from 'rxjs';
 
 @Component({
   selector: 'renwu-settings-workflows',
@@ -20,9 +19,7 @@ import { shareReplay } from 'rxjs';
     RouterLink,
     RwPageComponent,
     RwButtonComponent,
-    RwSortTableDirective,
-    RwSortTableColumnDirective,
-    RwSortTableRowDirective,
+    RwDirectoryComponent,
     TranslocoPipe,
   ],
   templateUrl: './workflows.component.html',
@@ -30,9 +27,17 @@ import { shareReplay } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkflowsComponent {
-  containerService = inject(RwContainerService);
-  dataService = inject(RwDataService);
-  workflows = this.dataService
+  readonly workflows = inject(RwDataService)
     .getWorkflows()
-    .pipe(shareReplay({ bufferSize: 1, refCount: true }));
+    .pipe(
+      map((list) =>
+        list.map(
+          (flow): RwDirectoryItem => ({
+            id: flow.id,
+            title: flow.title || flow.id,
+            detail: flow.description,
+          }),
+        ),
+      ),
+    );
 }
