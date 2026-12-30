@@ -42,6 +42,38 @@ describe('RwButtonComponent', () => {
     expect(button.classList.contains('align-start')).toBe(true);
   });
 
+  it('activates a host click once and ignores auto-repeat and disabled buttons', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const click = jest.fn();
+    host.addEventListener('click', click);
+    fixture.componentRef.setInput('timeout', 0);
+    fixture.detectChanges();
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    host.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', repeat: true }),
+    );
+    fixture.componentRef.setInput('disabled', true);
+    fixture.detectChanges();
+    host.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(host.tabIndex).toBe(-1);
+    expect(host.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('resets double confirmation on blur', () => {
+    const clicked = jest.fn();
+    component.clicked.subscribe(clicked);
+    component.double = true;
+    const host = fixture.nativeElement as HTMLElement;
+    host.click();
+    host.dispatchEvent(new FocusEvent('blur'));
+    host.click();
+    expect(clicked).not.toHaveBeenCalled();
+    host.click();
+    expect(clicked).toHaveBeenCalledTimes(1);
+    expect(component.clickCount).toBe(0);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

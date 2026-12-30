@@ -28,6 +28,24 @@ describe('RwCheckboxComponent', () => {
     expect(fixture.nativeElement.getAttribute('aria-checked')).toBe('true');
   });
 
+  it('respects disabled form controls and reports touch on blur', () => {
+    const change = jest.fn();
+    const touch = jest.fn();
+    component.registerOnChange(change);
+    component.registerOnTouched(touch);
+    component.setDisabledState(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.tabIndex).toBe(-1);
+    fixture.nativeElement.click();
+    expect(change).not.toHaveBeenCalled();
+    component.setDisabledState(false);
+    fixture.detectChanges();
+    fixture.nativeElement.click();
+    fixture.nativeElement.dispatchEvent(new Event('blur'));
+    expect(change).toHaveBeenCalledWith(true);
+    expect(touch).toHaveBeenCalledTimes(1);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

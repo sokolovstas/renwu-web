@@ -13,11 +13,11 @@
   [class.button-tab-selected]="selected"
   [class.button-icon]="typeButton === 'icon'"
   [class.attention]="isAttention"
-  (click)="onClickButton()"
 >
-  @if (typeButton !== 'quiet' || iconClass) {
+  @if (iconClass) {
     <rw-icon
       class="icon"
+      aria-hidden="true"
       [class.in-progress]="inProgress"
       [size]="iconSize"
       [icon]="iconClass"

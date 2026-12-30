@@ -2,72 +2,55 @@
 
 :host {
   @include component;
-  @include component-focus;
-
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
   padding: $rw-control-default-padding $rw-control-default-padding * 2;
-
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-}
-
-.checkbox-label {
-  margin-left: 0.8rem;
+  border-radius: 6px;
   cursor: pointer;
-  font-style: $rw-control-prompt-font-style;
-  color: $rw-control-prompt-color;
-}
-
-.checkbox {
-  // padding: 0.49em;
-  cursor: pointer;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  border: 2px solid $rw-control-border-color;
-  border-radius: $rw-control-border-radius;
-  width: $global-textheight;
-  height: $global-textheight;
-  min-width: $global-textheight;
-  min-height: $global-textheight;
-
-  rw-icon {
-    color: $rw-button-primary-background;
-    font-size: 80%;
+  user-select: none;
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+  }
+  &.disabled {
+    opacity: 0.58;
+    cursor: default;
+  }
+  &:not(.disabled):hover .checkbox {
+    border-color: var(--accent-color);
   }
 }
-.checkbox.disabled {
-  border: none;
+.checkbox-label {
+  font-weight: 400;
+  color: var(--gray-700);
+  overflow-wrap: anywhere;
 }
-
-:host.disabled .checkbox-label,
-:host.disabled .checkbox {
-  cursor: default;
+.checkbox {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--gray-500);
+  border-radius: 5px;
+  background: var(--white);
+  color: var(--always-white);
+  font-size: 13px;
 }
-
+:host([aria-checked='true']) .checkbox {
+  background: var(--accent-primary-color);
+  border-color: var(--accent-primary-color);
+}
 :host(.compact) {
   padding: 0;
   min-height: 0;
   .checkbox {
-    box-sizing: border-box;
     width: 16px;
     height: 16px;
-    min-width: 16px;
-    min-height: 16px;
-    border: 1px solid var(--gray-400);
-    border-radius: 5px;
-    background: var(--white);
-    font-size: 14px;
-  }
-  &:focus-visible .checkbox,
-  &:hover .checkbox {
-    border-color: var(--accent-color);
-  }
-  &[aria-checked='true'] .checkbox {
-    background: var(--accent-color);
-    border-color: var(--accent-color);
-    rw-icon {
-      color: var(--white);
-    }
+    font-size: 12px;
   }
 }

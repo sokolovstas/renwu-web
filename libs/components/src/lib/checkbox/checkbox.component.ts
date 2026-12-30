@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, forwardRef, HostBinding, HostListener, Input, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  forwardRef,
+  HostBinding,
+  HostListener,
+  Input,
+  inject,
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { parseBoolean } from '@renwu/utils';
 import { RwIconComponent } from '../icon/icon.component';
@@ -9,7 +18,12 @@ const noop = (): void => {
 
 @Component({
   selector: 'rw-checkbox',
-  host: { role: 'checkbox', '[attr.aria-checked]': '!!value' },
+  host: {
+    role: 'checkbox',
+    '[attr.aria-checked]': '!!value',
+    '[attr.aria-disabled]': '!!disabled',
+    '[attr.tabindex]': 'disabled ? -1 : tabindex',
+  },
   standalone: true,
   imports: [RwIconComponent],
   templateUrl: './checkbox.component.html',
@@ -34,7 +48,6 @@ export class RwCheckboxComponent implements ControlValueAccessor {
   borderless = true;
 
   @Input()
-  @HostBinding()
   tabindex = 0;
 
   value: boolean;
@@ -57,8 +70,18 @@ export class RwCheckboxComponent implements ControlValueAccessor {
   onKeyDown(event: KeyboardEvent): void {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      this.onClickCheckbox(event);
+      if (!event.repeat) this.onClickCheckbox(event);
     }
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.disabled = disabled;
+    this.cd.markForCheck();
+  }
+
+  @HostListener('blur')
+  onBlur(): void {
+    this.onTouchedCallback();
   }
 
   writeValue(value: string | number | boolean): void {
@@ -74,6 +97,7 @@ export class RwCheckboxComponent implements ControlValueAccessor {
     this.onTouchedCallback = fn;
   }
 
+  @HostListener('click', ['$event'])
   onClickCheckbox(event: MouseEvent | KeyboardEvent): void {
     if (this.disabled) {
       return;

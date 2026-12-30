@@ -1,18 +1,8 @@
-<div
-  class="checkbox"
-  (click)="onClickCheckbox($event)"
-  [class.disabled]="disabled"
-  >
+<div class="checkbox" aria-hidden="true">
   @if (value) {
     <rw-icon icon="check-bold" />
   }
 </div>
 @if (label) {
-  <div
-    class="checkbox-label"
-    [class.disabled]="disabled"
-    (click)="onClickCheckbox($event)"
-    >
-    {{ label }}
-  </div>
+  <span class="checkbox-label">{{ label }}</span>
 }
