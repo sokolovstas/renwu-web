@@ -13,17 +13,28 @@ export class SelectModelMilestones
 
   public containerId = '';
 
-  dictionaryName = '';
+  setScope(id: string) {
+    this.containerId = id;
+  }
   override dataHandler = (): Promise<ISelectItem<Milestone>[]> => {
     return firstValueFrom(
       this.dataService.getMilestones(this.containerId).pipe(
         map((list) =>
-          list
-            .filter((m) =>
-              this.containerId ? m.container.id === this.containerId : true,
+          (list ?? [])
+            .filter(
+              (m) =>
+                m?.id &&
+                (!this.containerId ||
+                  !m.container?.id ||
+                  m.container.id === this.containerId) &&
+                [m.title, m.container?.key].some((value) =>
+                  value
+                    ?.toLocaleLowerCase()
+                    .includes(this.searchString.trim().toLocaleLowerCase()),
+                ),
             )
             .sort((a, b) => {
-              return b.sort - a.sort;
+              return (b.sort ?? 0) - (a.sort ?? 0);
             })
             .map((i) => this.convertDataToItemHandler(i)),
         ),

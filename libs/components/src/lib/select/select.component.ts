@@ -106,6 +106,7 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     if (value) {
       this.modelChanged.next(true);
       this._model = value;
+      if (this.scope !== undefined) value.setScope?.(this.scope);
       // this.model.selected
       //   .pipe(takeUntil(this.modelChanged))
       //   .subscribe(() => void this.applyChanges());
@@ -129,6 +130,16 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     return this._modelName;
   }
   _modelName: string;
+
+  private scope?: string;
+  @Input()
+  set modelScope(value: string | null | undefined) {
+    const scope = value ?? '';
+    if (scope === this.scope) return;
+    this.scope = scope;
+    this.model.setScope?.(scope);
+    if (this.opened) this.model.search(this.searchString || '');
+  }
 
   @Input()
   iconClosed: IconName;

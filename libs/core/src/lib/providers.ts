@@ -20,6 +20,7 @@ import { SelectModelDictionary } from './select/dictionary';
 import { SelectModelStringDictionary } from './select/dictionary-string';
 import { SelectModelHolidays } from './select/holidays';
 import { SelectModelMilestones } from './select/milestone';
+import { SelectModelTransition } from './select/transition';
 import {
   SelectModelDateFormat,
   SelectModelPreference,
@@ -64,7 +65,7 @@ export function initSelectorModels(): Record<string, () => ISelectModel<any>> {
     WorkbotPriorities: () => Object.assign(new SelectModelDictionary('dictionary/priority'), { many: true }),
     Skills: () => new SelectModelDictionary('dictionary/skills'),
     Status: () => new SelectModelDictionary('dictionary/status'),
-    Transition: () => new SelectModelDictionary('issue/:id/transitions'),
+    Transition: () => new SelectModelTransition(),
     MilestoneLabel: () => new SelectModelLabel(true, true),
     UserStatus: () =>
       new SelectModelPreference('user-status', Object.values(UserStatus)),

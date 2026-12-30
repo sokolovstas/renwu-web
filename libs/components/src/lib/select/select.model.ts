@@ -26,6 +26,8 @@ export interface ISelectModel<T> {
   // reloadOnOpen: boolean;
   // useValidationValue = true;
 
+  /** Optional parent entity of a named selector, e.g. a project or issue. */
+  setScope?(id: string): void;
   // Search for item
   search(query: string): void;
   // Select index
