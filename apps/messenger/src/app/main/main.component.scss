@@ -57,6 +57,10 @@ renwu-messenger-main {
     }
     .renwu-messaging-thread__scroller {
       min-height: 0;
+      // The first message's actions sit above the row, inside the scrollport.
+      &:has(renwu-messaging-item) {
+        padding-top: 28px;
+      }
     }
   }
   renwu-messaging-input.messenger-composer {
