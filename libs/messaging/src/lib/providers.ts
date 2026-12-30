@@ -5,7 +5,7 @@ import {
   makeEnvironmentProviders,
   Provider,
 } from '@angular/core';
-import { catchError, firstValueFrom, of, tap } from 'rxjs';
+import { EMPTY, catchError, switchMap, timeout } from 'rxjs';
 import { RwMessagingDataService } from './data/messaging-data.service';
 import { RwWebPushService } from './html-notification.service';
 import { RwMessageService } from './message.service';
@@ -18,17 +18,21 @@ function initMessenger(): () => Promise<void> {
   };
 }
 
-function initWebPushApp(): () => Promise<void> {
+function initWebPushApp(): () => void {
   const dataService = inject(RwMessagingDataService);
   const pushService = inject(RwWebPushService);
 
-  return async (): Promise<void> => {
-    await firstValueFrom(
-      dataService.getWebPushSettings().pipe(
-        tap((settings) => pushService.create(settings.web_push_public)),
-        catchError(() => of(false)),
-      ),
-    );
+  // Notifications are optional. Never hold application bootstrap on a worker
+  // becoming ready, a slow settings request or a denied push subscription.
+  return () => {
+    dataService
+      .getWebPushSettings()
+      .pipe(
+        timeout({ first: 10000 }),
+        switchMap((settings) => pushService.create(settings.web_push_public)),
+        catchError(() => EMPTY),
+      )
+      .subscribe();
   };
 }
 

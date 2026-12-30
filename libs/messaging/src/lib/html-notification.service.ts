@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { RwBadgeService } from '@renwu/core';
-import { combineLatest, distinctUntilChanged, map } from 'rxjs';
+import { combineLatest, distinctUntilChanged, firstValueFrom, map } from 'rxjs';
 import { RwMessagingDataService } from './data/messaging-data.service';
 import { RwMessageService } from './message.service';
 
@@ -51,23 +51,23 @@ export class RwWebPushService {
       return;
     }
 
-    navigator.serviceWorker.ready.then((serviceWorkerRegistration) => {
-      const options = {
+    void this.registerDevice();
+  }
+
+  private async registerDevice(): Promise<void> {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      if (!registration.pushManager) return;
+      const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: this.serverPublicKey,
-      };
-      if (serviceWorkerRegistration.pushManager) {
-        serviceWorkerRegistration.pushManager.subscribe(options).then(
-          (pushSubscription) => {
-            this.messagingDataService
-              .registerWebPushDevice(pushSubscription.toJSON())
-              .subscribe();
-          },
-          (error) => {
-            console.error('Could not subscribe to notifications', error);
-          },
-        );
-      }
-    });
+      });
+      await firstValueFrom(
+        this.messagingDataService.registerWebPushDevice(subscription.toJSON()),
+      );
+    } catch {
+      // A rejected device registration must not break the opt-in flow.
+      console.warn('Could not subscribe to notifications');
+    }
   }
 }
