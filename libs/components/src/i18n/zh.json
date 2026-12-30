@@ -43,5 +43,7 @@
   "date-invalid": "请检查日期和有效范围。",
   "duration": "时长",
   "hour-abbr": "小时",
-  "choose-duration": "选择时长"
+  "choose-duration": "选择时长",
+  "options-unavailable": "无法加载选项",
+  "retry": "重试"
 }

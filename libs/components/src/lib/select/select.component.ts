@@ -355,11 +355,7 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     if (event.key === 'Enter') {
       event.preventDefault();
       const create = this.model.createNewOption && this.searchString;
-      if (
-        event.repeat ||
-        this.selectedIndex < 0 ||
-        (!create && this.selectedIndex >= count)
-      )
+      if (event.repeat || this.selectedIndex < 0 || this.selectedIndex >= count)
         return;
       this.onSelect(this.selectedIndex);
       if (create) {
@@ -398,7 +394,7 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     this.focusOnInput();
   }
   onSelect(index: number): void {
-    if (this.disabled) return;
+    if (this.disabled || !this.model.list.value[index]) return;
     this.model.select(index);
     void this.applyChanges();
     if (this.closeOnSelect && !this.model.many) {
@@ -428,7 +424,13 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     (this.el.nativeElement as HTMLElement).focus({ preventScroll: true });
   }
   onLoadMore(): void {
-    this.model.currentPage++;
-    this.model.loadPage(this.model.currentPage);
+    if (!this.model.loading.value)
+      void this.model.loadPage(this.model.currentPage + 1);
+  }
+  retryOptions(): void {
+    if (this.model.loading.value) return;
+    const page = this.model.haveNext.value ? this.model.currentPage + 1 : 0;
+    void this.model.loadPage(page);
+    this.focusOnInput();
   }
 }

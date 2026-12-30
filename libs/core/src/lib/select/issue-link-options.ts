@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { ISelectItem, ISelectModel, SelectModelBase } from '@renwu/components';
 import { firstValueFrom } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
 
 import { RwIssueOptionsService } from '../issue/issue-options.service';
 import { Issue } from '../issue/issue.model';
@@ -18,20 +17,16 @@ export class SelectModelIssueLink
 
   constructor() {
     super();
-    this.dataHandler = async (): Promise<ISelectItem<Issue>[]> => {
-      this.loading.next(true);
-      try {
-        return await firstValueFrom(
-          this.issueOptions.search(this.searchString).pipe(
-            tap((r) => this.haveNext.next(!!r.next)),
-            map((r) =>
-              (r.results ?? []).map((i) => this.convertDataToItemHandler(i)),
-            ),
-          ),
-        );
-      } finally {
-        this.loading.next(false);
-      }
+    this.dataHandler = async (page) => {
+      const result = await firstValueFrom(
+        this.issueOptions.search(this.searchString, { page }),
+      );
+      return {
+        items: (result.results ?? []).map((i) =>
+          this.convertDataToItemHandler(i),
+        ),
+        hasNext: !!result.next,
+      };
     };
     this.convertDataToItemHandler = (data: Issue): ISelectItem<Issue> => ({
       id: String(data.id ?? data.key ?? ''),

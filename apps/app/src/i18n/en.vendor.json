@@ -44,7 +44,9 @@
     "date-invalid": "Check the date and the allowed range.",
     "duration": "Duration",
     "hour-abbr": "h",
-    "choose-duration": "Choose duration"
+    "choose-duration": "Choose duration",
+    "options-unavailable": "Couldn’t load options",
+    "retry": "Try again"
   },
   "boards": {
     "add-task": "Add task"

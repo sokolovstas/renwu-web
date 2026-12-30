@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { ISelectItem, ISelectModel, SelectModelBase } from '@renwu/components';
-import { firstValueFrom, map, tap } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { RwDataService } from '../data/data.service';
 import { DictionariesDestinations } from '../settings/dictionary.model';
 
@@ -21,27 +21,26 @@ export class SelectModelDictionary
     this.dictionaryName = dictionaryName;
   }
 
-  override dataHandler = (): Promise<ISelectItem<CommonDictionary>[]> => {
-    return firstValueFrom(
-      this.dataService
-        .getDictionaryOptions<CommonDictionary>(this.dictionaryName)
-        .pipe(
-          tap((r) => this.haveNext.next(!!r.next)),
-          map((l) =>
-            l.results
-              .filter(
-                (v) =>
-                  v.label
-                    ?.toLowerCase()
-                    .includes(this.searchString.toLowerCase()) ||
-                  v.title
-                    ?.toLowerCase()
-                    .includes(this.searchString.toLowerCase()),
-              )
-              .map((i) => this.convertDataToItemHandler(i)),
-          ),
-        ),
+  override dataHandler = async (page: number) => {
+    const query = this.searchString.trim().toLocaleLowerCase();
+    const result = await firstValueFrom(
+      this.dataService.getDictionaryOptions<CommonDictionary>(
+        this.dictionaryName,
+        '',
+        {},
+        page + 1,
+      ),
     );
+    const items = (result.results ?? [])
+      .filter(
+        (i) =>
+          !query ||
+          [i.label, i.title].some((text) =>
+            text?.toLocaleLowerCase().includes(query),
+          ),
+      )
+      .map((i) => this.convertDataToItemHandler(i));
+    return { items, hasNext: !!result.next };
   };
   override convertDataToItemHandler = (
     data: CommonDictionary,

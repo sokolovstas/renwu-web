@@ -43,5 +43,7 @@
   "date-invalid": "components.date-invalid",
   "duration": "components.duration",
   "hour-abbr": "components.hour-abbr",
-  "choose-duration": "components.choose-duration"
+  "choose-duration": "components.choose-duration",
+  "options-unavailable": "components.options-unavailable",
+  "retry": "components.retry"
 }

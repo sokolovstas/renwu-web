@@ -44,7 +44,9 @@
     "date-invalid": "Проверьте дату и допустимый диапазон.",
     "duration": "Длительность",
     "hour-abbr": "ч",
-    "choose-duration": "Выбрать длительность"
+    "choose-duration": "Выбрать длительность",
+    "options-unavailable": "Не удалось загрузить варианты",
+    "retry": "Повторить"
   },
   "boards": {
     "add-task": "Добавить задачу"

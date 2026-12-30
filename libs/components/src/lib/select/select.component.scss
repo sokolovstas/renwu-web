@@ -367,9 +367,15 @@ rw-select.rw-select-inline .rw-select-dropdown,
   text-align: center;
   padding: 1rem;
   font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  rw-button {
+    display: flex;
+    margin-top: 6px;
+  }
 }
 .rw-select-load-more {
-  text-align: center;
+  display: flex;
+  padding: 10px;
 }
 
 // Tags mutator

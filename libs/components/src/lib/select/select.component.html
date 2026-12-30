@@ -180,8 +180,17 @@
             </div>
           </div>
         }
-        @if (
-          searchString &&
+        @if (model.failed | async) {
+          <div class="rw-select-empty" role="alert">
+            {{ 'components.options-unavailable' | transloco }}
+            <rw-button
+              typeButton="link"
+              [text]="'components.retry' | transloco"
+              [timeout]="0"
+              (clicked)="retryOptions()"
+            />
+          </div>
+        } @else if (
           (model.list | async)?.length === 0 &&
           (model.loading | async) === false &&
           !model.createNewOption &&
@@ -207,13 +216,17 @@
             <div class="bounce3"></div>
           </div>
         }
-        @if ((model.haveNext | async) && (model.loading | async) === false) {
-          <div
-            class="rw-select-option rw-select-load-more"
-            (click)="onLoadMore()"
-          >
-            <span>{{ 'components.load-more' | transloco }}</span> ...
-          </div>
+        @if (
+          (model.haveNext | async) &&
+          (model.failed | async) !== true &&
+          (model.loading | async) === false
+        ) {
+          <rw-button
+            class="rw-select-load-more"
+            typeButton="link"
+            [text]="'components.load-more' | transloco"
+            (clicked)="onLoadMore()"
+          />
         }
       </div>
     } @placeholder {
