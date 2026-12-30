@@ -9,6 +9,11 @@ export class ModalWindow {
   contentRef: ComponentRef<unknown>;
   modal: RwModalComponent;
   wait: boolean;
+  closing = false;
+  opener =
+    document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
   containerKey: string;
 
   constructor(
@@ -56,7 +61,7 @@ export class RwModalService {
     lastModal.modal = modal;
     if (!lastModal.wait) {
       globalThis.setTimeout(() => {
-        if (lastModal.modal) {
+        if (lastModal.modal && !lastModal.closing) {
           lastModal.modal.state = 'show';
         }
       });
@@ -97,46 +102,53 @@ export class RwModalService {
   }
   show(): void {
     const lastModal = this.modals[this.modals.length - 1];
-    if (!lastModal?.modal) {
+    if (!lastModal?.modal || lastModal.closing) {
       return;
     }
     lastModal.modal.state = 'show';
   }
   close(modal?: RwModalComponent): void {
-    let lastModal: ModalWindow;
-    if (modal) {
-      lastModal = this.modals.find((m) => m.modal === modal);
-    } else {
-      lastModal = this.modals[this.modals.length - 1];
-    }
-    if (!lastModal) {
+    const entry = modal
+      ? this.modals.find((m) => m.modal === modal)
+      : this.modals.at(-1);
+    if (!entry || entry.closing) return;
+    entry.closing = true;
+    if (!entry.modal) {
+      this.remove(entry);
       return;
     }
-    if (!lastModal.modal) {
-      if (lastModal.contentRef) {
-        lastModal.contentRef.destroy();
-      }
-      this.modals.splice(this.modals.indexOf(lastModal), 1);
-      this.opened.next(this.modals.length !== 0);
-      this.containers.get(lastModal.containerKey).active =
-        this.modals.length > 0;
-      return;
-    }
-    lastModal.modal.state = 'close';
-    globalThis.setTimeout(() => {
-      if (lastModal.contentRef) {
-        lastModal.contentRef.destroy();
-      }
-      this.modals.splice(this.modals.indexOf(lastModal), 1);
-      this.opened.next(this.modals.length !== 0);
-
-      this.containers.get(lastModal.containerKey).active =
-        this.modals.length > 0;
-    }, 200);
+    entry.modal.state = 'close';
+    globalThis.setTimeout(() => this.remove(entry), 200);
   }
+
+  private remove(entry: ModalWindow): void {
+    const index = this.modals.indexOf(entry);
+    if (index < 0) return;
+    const wasTop = index === this.modals.length - 1;
+    this.modals.splice(index, 1);
+    entry.modal?.closed.emit(true);
+    entry.contentRef.destroy();
+    this.opened.next(this.modals.length > 0);
+    const container = this.containers.get(entry.containerKey);
+    if (container)
+      container.active = this.modals.some(
+        (m) => m.containerKey === entry.containerKey,
+      );
+    if (
+      wasTop &&
+      index === this.modals.length &&
+      entry.opener?.isConnected &&
+      !entry.opener.closest('[inert]')
+    ) {
+      entry.opener.focus({ preventScroll: true });
+    }
+  }
+
   closeAll(): void {
-    while (this.modals.length > 0) {
-      this.close();
+    // Closing animated dialogs removes them only after the transition.
+    for (const entry of [...this.modals].reverse()) {
+      if (entry.modal) this.close(entry.modal);
+      else this.remove(entry);
     }
   }
 }
