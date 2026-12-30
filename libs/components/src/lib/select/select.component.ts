@@ -15,6 +15,7 @@ import {
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
+  afterNextRender,
   forwardRef,
   inject,
 } from '@angular/core';
@@ -85,8 +86,6 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   private onTouchedCallback: () => void = noop;
 
   private onChangeCallback: (_: unknown) => void = noop;
-
-  private lastWriteValue: unknown;
 
   loading: boolean;
 
@@ -237,6 +236,14 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
       }
       return;
     }
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      this.switchPopup(false);
+      return;
+    }
     if (event.key === 'PageUp' || event.key === 'PageDown') {
       event.preventDefault();
       return;
@@ -257,7 +264,6 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   }
 
   writeValue(value: unknown): void {
-    this.lastWriteValue = value;
     this.model.setData(value);
   }
 
@@ -279,12 +285,12 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
   }
 
   async applyChanges(): Promise<void> {
-    this.lastWriteValue = this.model.getData();
     this.onChangeCallback(this.model.getData());
     this.changed.next(await this.model.selected.getValue());
   }
 
   ngOnDestroy(): void {
+    this.opened = false;
     this.dropdown = null;
     // this.close.complete();
     // this.close = null;
@@ -306,16 +312,13 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
       this.dropdown.hide();
       this.onTouchedCallback();
       this.closed.next();
-      void this.applyChanges();
       this.returnFocus();
     } else {
       this.searchString = '';
       this.selectedIndex = 0;
-      this.model.setData(this.lastWriteValue);
       this.model.show();
       this.opened = value;
       this.dropdown.show();
-      this.focusOnInput();
     }
     this.cd.markForCheck();
   }
@@ -326,8 +329,7 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     if (event.isComposing) return;
     const count = this.model.list.getValue().length;
     if (event.key === 'Escape' || event.key === 'Tab') {
-      if (event.key === 'Escape') event.preventDefault();
-      this.switchPopup(false);
+      this.onKeyDown(event);
       return;
     }
     if (event.key === 'Enter') {
@@ -367,17 +369,22 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     event.stopImmediatePropagation();
   }
   onRemoveItem(event: MouseEvent, index: number): void {
-    this.model.unselect(index);
     event.stopImmediatePropagation();
     event.preventDefault();
+    const item = this.model.selected.getValue()[index];
+    if (this.disabled || !item || item.cantRemove) return;
+    this.model.unselect(index);
+    void this.applyChanges();
+    this.focusOnInput();
   }
   onSelect(index: number): void {
+    if (this.disabled) return;
     this.model.select(index);
+    void this.applyChanges();
     if (this.closeOnSelect && !this.model.many) {
       this.switchPopup(false);
       return;
     }
-    void this.applyChanges();
     // Keep keyboard search and Escape available after a pointer selection.
     if (this.opened && this.model.many) {
       this.input?.nativeElement.focus({ preventScroll: true });
@@ -388,14 +395,16 @@ export class RwSelectComponent implements OnDestroy, ControlValueAccessor {
     this.focusOnInput();
   }
   focusOnInput(): void {
-    globalThis.setTimeout(() => {
-      if (this.opened && this.input) {
-        (this.input.nativeElement as HTMLElement).focus();
-      }
-    }, 300);
+    // The input is focusable once the dropdown host's display binding is applied.
+    afterNextRender(
+      () => {
+        if (this.opened) this.input?.nativeElement.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
   returnFocus(): void {
-    (this.el.nativeElement as HTMLElement).focus();
+    (this.el.nativeElement as HTMLElement).focus({ preventScroll: true });
   }
   onLoadMore(): void {
     this.model.currentPage++;

@@ -244,7 +244,15 @@ rw-select:hover {
 }
 @media (max-width: 768px) {
   .rw-select-options {
+    min-height: 0;
     max-height: initial;
+    overscroll-behavior: contain;
+  }
+  .rw-select-search .rw-select-input {
+    font-size: 16px;
+  }
+  .rw-select-option {
+    min-height: 40px;
   }
 }
 .rw-select-option {

@@ -54,8 +54,7 @@
               >
               <div class="rw-select-text" [innerHTML]="item?.label"></div>
               @if (
-                (model.many && opened && item) ||
-                (opened && item && model.allowNull)
+                opened && item && !item.cantRemove && (model.many || model.allowNull)
                 ) {
                 <rw-button class="rw-select-clear"
                   typeButton="icon"

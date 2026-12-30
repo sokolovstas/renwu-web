@@ -9,6 +9,7 @@ import {
   computePosition,
   flip,
   offset,
+  shift,
 } from '@floating-ui/dom';
 
 @Component({
@@ -400,6 +401,7 @@ export class RwDropDownComponent implements OnDestroy {
             return 0;
           }),
           flip(),
+          shift({ padding: 8 }),
         ],
       }).then(({ x, y, placement }) => {
         this.finalPlacement = placement;

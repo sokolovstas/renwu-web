@@ -44,6 +44,14 @@
     .background {
       backdrop-filter: blur(5px);
     }
+    &.rw-select-dropdown:not(.compact) .dropdownContainer {
+      bottom: auto;
+      height: max-content;
+      max-height: calc(100dvh - max(env(safe-area-inset-top), 20px) - max(env(safe-area-inset-bottom), 20px));
+      border-radius: 14px;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 12px 42px rgb(0 0 0 / 18%);
+    }
     &:not(.compact) .dropdownContainer {
       position: fixed;
       left: max(env(safe-area-inset-left), 20px);

@@ -46,6 +46,56 @@ describe('RwSelectComponent', () => {
     expect(select).not.toHaveBeenCalled();
   });
 
+  it('focuses before the first keystroke and consumes Escape inside a nested panel', () => {
+    fixture.detectChanges();
+    const focus = jest.spyOn(component.input.nativeElement, 'focus');
+    const close = jest
+      .spyOn(component, 'switchPopup')
+      .mockImplementation(() => undefined);
+    component.opened = true;
+    component.dropdownDisplayed();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    const stop = jest.spyOn(escape, 'stopPropagation');
+    component.onSearchKeyDown(escape);
+    expect(close).toHaveBeenCalledWith(false);
+    expect(escape.defaultPrevented).toBe(true);
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it('preserves model selections on open and emits only deliberate changes', async () => {
+    const change = jest.fn();
+    component.registerOnChange(change);
+    component.dropdown = {
+      show: jest.fn(),
+      hide: jest.fn(),
+    } as unknown as typeof component.dropdown;
+    jest.spyOn(component.model, 'show').mockImplementation(() => undefined);
+    const current = { id: 'start', label: 'Start' };
+    const next = { id: 'end', label: 'End' };
+    component.model.list.next([current, next]);
+    component.model.selected.next([current]);
+    component.switchPopup(true);
+    component.onSearchKeyDown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.model.selected.getValue()).toEqual([current]);
+    expect(change).not.toHaveBeenCalled();
+    component.switchPopup(true);
+    component.onSelect(1);
+    component.switchPopup(false);
+    expect(change.mock.calls).toEqual([['end']]);
+    component.switchPopup(true);
+    component.onRemoveItem(new MouseEvent('click'), 0);
+    component.switchPopup(false);
+    await Promise.resolve();
+    expect(change).toHaveBeenCalledTimes(2);
+    expect(component.model.selected.getValue()).toEqual([]);
+  });
+
   it('returns focus to search when picking multiple values', () => {
     component.model.many = true;
     component.model.list.next([{ id: 'm', label: 'Milestone' }]);
