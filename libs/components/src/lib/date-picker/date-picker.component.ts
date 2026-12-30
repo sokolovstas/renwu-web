@@ -1,17 +1,28 @@
-
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, forwardRef, HostBinding, HostListener, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  forwardRef,
+  HostBinding,
+  HostListener,
+  Input,
+  OnChanges,
+  Output,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import {
   ControlValueAccessor,
   FormsModule,
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { parseRelativeDate } from '@renwu/utils';
 import {
   endOfDay,
   format,
-  isAfter,
-  isBefore,
   isValid,
   parse,
   parseISO,
@@ -21,15 +32,15 @@ import { RwButtonComponent } from '../button/button.component';
 import { RwCalendarComponent } from '../calendar/calendar.component';
 import { RwDropDownComponent } from '../dropdown/dropdown.component';
 import { RwIconComponent } from '../icon/icon.component';
+import { RwDatePipe } from '../pipes/date.pipe';
 import { RwTextInputComponent } from '../text-input/text-input.component';
 import {
   RW_SHOW_DATE_FORMAT,
   RW_SHOW_DATE_TIME_FORMAT,
 } from './date-picker.token';
 
-const noop = (): void => {
-  return;
-};
+export type DatePickerValue = Date | [Date, Date] | string | null;
+type DateEdge = 'from' | 'to';
 
 @Component({
   selector: 'rw-date-picker',
@@ -41,8 +52,8 @@ const noop = (): void => {
     RwButtonComponent,
     RwIconComponent,
     FormsModule,
-    TranslocoPipe
-],
+    TranslocoPipe,
+  ],
   templateUrl: './date-picker.component.html',
   styleUrl: './date-picker.component.scss',
   providers: [
@@ -52,322 +63,262 @@ const noop = (): void => {
       multi: true,
     },
   ],
+  host: {
+    role: 'button',
+    'aria-haspopup': 'dialog',
+    '[attr.aria-label]': "prompt + (label ? ' ' + label : '')",
+    '[attr.aria-expanded]': 'opened',
+    '[attr.aria-disabled]': '!!disabled',
+    '[attr.tabindex]': 'disabled ? -1 : 0',
+    '[class.focus]': 'opened',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RwDatePickerComponent
-  implements OnInit, OnChanges, ControlValueAccessor
-{
-  protected el = inject(ElementRef);
-  private cd = inject(ChangeDetectorRef);
-  private dateTimeShowFormat = inject(RW_SHOW_DATE_FORMAT, { optional: true });
-  private dateShowFormat = inject(RW_SHOW_DATE_TIME_FORMAT, { optional: true });
+export class RwDatePickerComponent implements OnChanges, ControlValueAccessor {
+  protected readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly cd = inject(ChangeDetectorRef);
+  private readonly dateTimeFormat =
+    inject(RW_SHOW_DATE_TIME_FORMAT, { optional: true }) || 'P p';
+  private readonly dateFormat =
+    inject(RW_SHOW_DATE_FORMAT, { optional: true }) || 'P';
+  @ViewChild('dropdown', { static: true }) dropdown: RwDropDownComponent;
+  @ViewChild(RwCalendarComponent) calendar: RwCalendarComponent;
+  @Input() @HostBinding('class.required') required: boolean;
+  @Input() @HostBinding('class.disabled') disabled: boolean;
+  @Input() range = false;
+  @Input() helpers = true;
+  @Input() displayFormat: string;
+  @Input() prompt = inject(TranslocoService).translate('components.pick-date');
+  @Input() showTime = false;
+  @Input() allowNull = false;
+  @Input() live = false;
+  @Input() confirmRequired = false;
+  @Input() maxDate: Date;
+  @Input() minDate: Date;
+  @Output() changed = new EventEmitter<DatePickerValue>();
 
-  @Input()
-  @HostBinding('class.required')
-  required: boolean;
+  readonly quickDates = [
+    ['last-3-hours', '-3h', 'now'],
+    ['last-6-hours', '-6h', 'now'],
+    ['last-12-hours', '-12h', 'now'],
+    ['last-24-hours', '-24h', 'now'],
+    ['last-2-days', '-2d', 'now'],
+    ['last-7-days', '-7d', 'now'],
+    ['last-30-days', '-30d', 'now'],
+    ['today', 'now/d', 'now/d'],
+    ['yesterday', '-1d/d', '-1d/d'],
+    ['day-before-yesterday', '-2d/d', '-2d/d'],
+    ['this-day-last-week', '-7d/d', '-7d/d'],
+    ['previous-week', '-1w/w', '-1w/w'],
+    ['this-week', 'now/w', 'now/w'],
+    ['this-month', 'now/M', 'now/M'],
+  ];
+  readonly now = new Date();
+  value: DatePickerValue = null;
+  label = '';
+  opened = false;
+  selectionStart: Date | null = null;
+  selectionEnd: Date | null = null;
+  labelStart = '';
+  labelEnd = '';
+  invalid = false;
+  private onTouched: () => void = () => undefined;
+  private onChange: (value: DatePickerValue) => void = () => undefined;
 
-  @ViewChild('dropdown', { static: true })
-  dropdown: RwDropDownComponent;
-
-  @Input()
-  range: boolean;
-
-  @Input()
-  helpers = true;
-
-  @Input()
-  displayFormat: string;
-
-  @Input()
-  prompt = 'Select date';
-
-  @Input()
-  @HostBinding('class.disabled')
-  disabled: boolean;
-
-  @Output()
-  changed = new EventEmitter<DatePickerValue>();
-
-  @Input()
-  showTime: boolean;
-
-  @Input()
-  allowNull: boolean;
-
-  @Input()
-  live: boolean;
-
-  @Input()
-  confirmRequired: boolean;
-
-  @Input()
-  maxDate: Date;
-
-  @Input()
-  minDate: Date;
-
-  selectionStart: Date;
-  selectionStartOld: Date;
-  selectionEnd: Date;
-  selectionEndOld: Date;
-
-  value: DatePickerValue;
-
-  opened: boolean;
-
-  label: string;
-
-  now: Date = new Date();
-
-  private onTouchedCallback: () => void = noop;
-
-  private onChangeCallback: (_: DatePickerValue) => void = noop;
-
-  @HostBinding()
-  tabindex = 0;
-
-  private _labelStart: string;
-  private _labelEnd: string;
+  private get pattern(): string {
+    return (
+      this.displayFormat ||
+      (this.showTime ? this.dateTimeFormat : this.dateFormat)
+    );
+  }
+  private formatDate(date: Date | null): string {
+    return date
+      ? format(date, this.pattern, { locale: RwDatePipe.locale })
+      : '';
+  }
+  private normalize(value: Date | string | null): Date | null {
+    const date = typeof value === 'string' ? parseISO(value) : value;
+    return date && isValid(date) && date.getFullYear() >= 1970 ? date : null;
+  }
+  private allowed(date: Date | null): boolean {
+    return (
+      !!date &&
+      (!this.minDate || date >= startOfDay(this.minDate)) &&
+      (!this.maxDate || date <= endOfDay(this.maxDate))
+    );
+  }
+  private read(text: string, edge: DateEdge): Date | null {
+    const raw = text.trim();
+    if (!raw) return null;
+    const date = parse(raw, this.pattern, new Date(), {
+      locale: RwDatePipe.locale,
+    });
+    if (isValid(date)) return this.normalize(date);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return this.normalize(raw);
+    return this.normalize(parseRelativeDate(raw, edge));
+  }
+  ngOnChanges(): void {
+    this.writeValue(this.value);
+  }
+  writeValue(input: DatePickerValue): void {
+    const start = this.normalize(Array.isArray(input) ? input[0] : input);
+    const end = Array.isArray(input) ? this.normalize(input[1]) : start;
+    this.value = start && end ? (this.range ? [start, end] : start) : null;
+    this.selectionStart = start;
+    this.selectionEnd = end;
+    this.labelStart = this.formatDate(start);
+    this.labelEnd = this.formatDate(end);
+    this.label =
+      this.range && this.value
+        ? this.labelStart + ' – ' + this.labelEnd
+        : this.labelStart;
+    this.invalid = false;
+    this.cd.markForCheck();
+  }
+  registerOnChange(fn: (value: DatePickerValue) => void): void {
+    this.onChange = fn;
+  }
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+  setDisabledState(value: boolean): void {
+    this.disabled = value;
+    if (value && this.opened) this.close();
+    this.cd.markForCheck();
+  }
 
   @HostListener('keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter') {
-      this.openDateSelector();
-    } else if (event.key === 'Escape') {
-      this.opened = false;
-      this.changed.next(this.value);
-      this.onChangeCallback(this.value);
-    }
-  }
-
-  set labelStart(value: string) {
-    this.value = this.parseValue(value, 'from');
-
-    this.selectionStart = this.value;
-
-    if (!this.range) {
-      this.selectionEnd = this.value;
-    }
     if (
-      this.selectionStart &&
-      (isAfter(this.selectionStart, this.selectionEnd) || !this.selectionEnd)
-    ) {
-      this.labelEnd = format(endOfDay(this.selectionStart), this.displayFormat);
-    }
-    if (this._labelStart !== value) {
-      this._labelStart = value;
-      this.onChange();
-    }
-  }
-
-  get labelStart(): string {
-    return this._labelStart;
-  }
-
-  set labelEnd(value: string) {
-    this.selectionEnd = this.parseValue(value, 'to');
-
-    if (
-      isBefore(this.selectionEnd, this.selectionStart) ||
-      !this.selectionStart
-    ) {
-      this.labelStart = format(
-        startOfDay(this.selectionEnd),
-        this.displayFormat,
-      );
-    }
-    if (this._labelEnd !== value) {
-      this._labelEnd = value;
-      this.onChange();
-    }
-  }
-  get labelEnd(): string {
-    return this._labelEnd;
-  }
-
-  constructor() {
-    this.opened = false;
-    this.dateTimeShowFormat = this.dateTimeShowFormat || 'P p';
-    this.dateShowFormat = this.dateShowFormat || 'P';
-  }
-
-  writeValue(value: DatePickerValue): void {
-    if (!value) {
-      this.now = new Date();
-      this.value = null;
-      this.selectionStart = this.selectionStartOld = null;
-      this.selectionEnd = this.selectionEndOld = null;
-    } else {
-      if (Array.isArray(value) && value.length === 2) {
-        const start = this.normalizeIncomingDate(value[0]);
-        const end = this.normalizeIncomingDate(value[1]);
-        this.value = start;
-        this.selectionStart = this.selectionStartOld = start;
-        this.selectionEnd = this.selectionEndOld = end;
-      } else {
-        if (typeof value === 'string') {
-          const parsed = this.normalizeIncomingDate(parseISO(value as string));
-          this.value =
-            this.selectionStart =
-            this.selectionEnd =
-            this.selectionStartOld =
-            this.selectionEndOld =
-              parsed;
-        } else {
-          const parsed = this.normalizeIncomingDate(value as Date);
-          this.value =
-            this.selectionStart =
-            this.selectionEnd =
-            this.selectionStartOld =
-            this.selectionEndOld =
-              parsed;
-        }
-      }
-    }
-    this.setLabel();
-    this.cd.detectChanges();
-  }
-
-  private normalizeIncomingDate(date: Date): Date | null {
-    if (!date || !isValid(date) || date.getFullYear() < 1970) {
-      return null;
-    }
-    return date;
-  }
-
-  registerOnChange(fn: (_: DatePickerValue) => void): void {
-    this.onChangeCallback = fn;
-  }
-
-  registerOnTouched(fn: () => void): void {
-    this.onTouchedCallback = fn;
-  }
-
-  ngOnInit(): void {
-    this.displayFormat = this.showTime
-      ? this.dateTimeShowFormat
-      : this.dateShowFormat;
-
-    this.setLabel();
-  }
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['showTime']) {
-      this.displayFormat = this.showTime
-        ? this.dateTimeShowFormat
-        : this.dateShowFormat;
-    }
-    this.setLabel();
-  }
-  parseValue(value: string, type: 'from' | 'to' | ''): Date {
-    if (!value) {
-      return null;
-    } else {
-      let result = parse(value, this.displayFormat, new Date());
-      if (isValid(result)) {
-        return result;
-      }
-      result = parseRelativeDate(value, type);
-      if (isValid(result)) {
-        return result;
-      }
-      return new Date();
-    }
-  }
-  openDateSelector(): void {
-    if (this.disabled) {
+      event.target !== this.el.nativeElement ||
+      event.defaultPrevented ||
+      this.disabled
+    )
       return;
-    }
-    this.opened = !this.opened;
-    if (this.opened) {
-      this.setLabel();
-    }
-    this.dropdown.show();
-  }
-
-  onClearDate(): void {
-    this.changed.next(null);
-    this.writeValue(null);
-    this.onChangeCallback(null);
-    this.opened = !this.opened;
-    this.dropdown.hide();
-    (this.el.nativeElement as HTMLElement).focus();
-  }
-  setLabel(): void {
-    if (!this.range) {
-      if (this.value) {
-        this.label = format(this.value as Date, this.displayFormat);
-        this._labelStart = this.label;
-        this.cd.markForCheck();
-        return;
-      }
-    } else {
-      if (this.value) {
-        if (this.selectionStart && this.selectionEnd) {
-          this.label =
-            format(this.selectionStart, this.displayFormat) +
-            ' - ' +
-            format(this.selectionEnd, this.displayFormat);
-          this._labelStart = format(this.selectionStart, this.displayFormat);
-          this._labelEnd = format(this.selectionEnd, this.displayFormat);
-          this.cd.markForCheck();
-          return;
-        }
-      }
-    }
-    this.label = '';
-    this._labelStart = '';
-    this._labelEnd = '';
-    this.cd.markForCheck();
-  }
-  onCalendarChangeStart(event: Date): void {
-    this.labelStart = format(event, this.displayFormat);
-    this.onChange();
-  }
-  onCalendarChangeEnd(event: Date): void {
-    this.labelEnd = format(event, this.displayFormat);
-    this.onChange();
-  }
-  onChange(): void {
-    if (!this.live && !this.confirmRequired) {
+    if (['Enter', ' ', 'ArrowDown'].includes(event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) this.openDateSelector(true);
+    } else if (event.key === 'Escape' && this.opened) {
+      event.preventDefault();
+      event.stopPropagation();
       this.close();
-      return;
-    }
-    if (this.live || !this.confirmRequired) {
-      this.updateValue();
     }
   }
-  onApply(): void {
-    this.updateValue();
-    this.close();
+  @HostListener('click', ['$event'])
+  onClick(event: MouseEvent): void {
+    if (!this.dropdown.el.nativeElement.contains(event.target))
+      this.openDateSelector();
   }
-  updateValue(): void {
-    if (this.range) {
-      this.writeValue([this.selectionStart, this.selectionEnd]);
-    } else {
-      this.writeValue(this.selectionStart);
-    }
-    this.changed.next(this.value);
-    this.onChangeCallback(this.value);
-    this.setLabel();
+  openDateSelector(keyboard = false): void {
+    if (this.disabled || this.opened) return;
+    this.writeValue(this.value);
+    this.opened = true;
+    this.cd.detectChanges();
+    this.dropdown.show();
+    if (keyboard) this.calendar?.focusActive();
+    else
+      this.dropdown.el.nativeElement
+        .querySelector('.dropdown-wrapper')
+        ?.focus({ preventScroll: true });
   }
-  close(): void {
-    if (!this.confirmRequired) {
-      this.updateValue();
-    } else {
-      if (this.range) {
-        this.writeValue([this.selectionStartOld, this.selectionEndOld]);
-      } else {
-        this.writeValue(this.selectionStartOld);
+  onPopupKey(event: KeyboardEvent): void {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      event.preventDefault();
+      this.close();
+    } else if (event.key === 'Enter') {
+      event.stopPropagation();
+      if (event.target instanceof HTMLInputElement) this.onApply();
+    } else if (event.key === 'Tab') {
+      const controls = Array.from(
+        (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
+          'input, rw-button[tabindex="0"]',
+        ),
+      );
+      const first = controls.at(0),
+        last = controls.at(-1);
+      if (
+        document.activeElement === event.currentTarget ||
+        document.activeElement === (event.shiftKey ? first : last)
+      ) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
       }
     }
-    this.opened = false;
-    this.dropdown.hide();
-    (this.el.nativeElement as HTMLElement).focus();
+  }
+  setText(edge: DateEdge, value: string): void {
+    if (edge === 'from') this.labelStart = value ?? '';
+    else this.labelEnd = value ?? '';
+    this.refreshDraft();
+    if (this.live && !this.confirmRequired && !this.invalid) this.publish();
+  }
+  private refreshDraft(): void {
+    const start = this.read(this.labelStart, 'from');
+    const end = this.range ? this.read(this.labelEnd, 'to') : start;
+    this.invalid = !this.allowed(start) || !this.allowed(end) || end < start;
+    if (this.invalid) return;
+    this.selectionStart = start;
+    this.selectionEnd = end;
+  }
+  select(edge: DateEdge, date: Date): void {
+    if (!this.allowed(date) || this.disabled) return;
+    if (edge === 'from') {
+      this.selectionStart = date;
+      if (!this.range || !this.selectionEnd || this.selectionEnd < date)
+        this.selectionEnd = this.range ? endOfDay(date) : date;
+    } else {
+      this.selectionEnd = date;
+      if (!this.selectionStart || this.selectionStart > date)
+        this.selectionStart = startOfDay(date);
+    }
+    this.labelStart = this.formatDate(this.selectionStart);
+    this.labelEnd = this.formatDate(this.selectionEnd);
+    this.invalid = false;
+    if (!this.confirmRequired) {
+      this.publish();
+      if (!this.live && (!this.range || edge === 'to')) this.close();
+    }
   }
   setRelative(from: string, to: string): void {
     this.labelStart = from;
     this.labelEnd = to;
-    this.onChange();
+    this.refreshDraft();
+    if (!this.invalid && !this.confirmRequired) {
+      this.publish();
+      if (!this.live) this.close();
+    }
+  }
+  onClearDate(): void {
+    if (!this.allowNull || this.disabled) return;
+    this.writeValue(null);
+    this.changed.emit(null);
+    this.onChange(null);
+    this.close();
+  }
+  onApply(): void {
+    if (this.disabled) return;
+    this.refreshDraft();
+    if (this.invalid) return;
+    this.publish();
+    this.close();
+  }
+  private publish(): void {
+    if (!this.selectionStart || !this.selectionEnd) return;
+    const value: DatePickerValue = this.range
+      ? [this.selectionStart, this.selectionEnd]
+      : this.selectionStart;
+    this.writeValue(value);
+    this.changed.emit(value);
+    this.onChange(value);
+  }
+  close(): void {
+    if (!this.opened) return;
+    this.opened = false;
+    this.writeValue(this.value);
+    this.dropdown.hide();
+    this.onTouched();
+    if (!this.disabled) this.el.nativeElement.focus({ preventScroll: true });
   }
 }
-export type DatePickerValue = Date | [Date, Date] | string;

@@ -1,7 +1,7 @@
 {
   "components": {
     "enter-value": "введите значение",
-    "last-3-hours": "last-3 часа",
+    "last-3-hours": "Последние 3 часа",
     "last-6-hours": "Последние 6 часов",
     "last-12-hours": "Последние 12 часов",
     "last-24-hours": "Последние 24 часа",
@@ -11,7 +11,7 @@
     "today": "Сегодня",
     "yesterday": "Вчера",
     "day-before-yesterday": "Позавчера",
-    "this-day-last-week": "Этот день на прошлой неделе",
+    "this-day-last-week": "Неделю назад",
     "previous-week": "Предыдущая неделя",
     "this-week": "Эта неделя",
     "this-month": "Этот месяц",
@@ -37,7 +37,11 @@
     "confirm": "Подтвердить",
     "cancel": "Отмена",
     "calendar-back": "Назад",
-    "calendar-forward": "Вперёд"
+    "calendar-forward": "Вперёд",
+    "pick-date": "Выберите дату",
+    "date-start": "Начало",
+    "date-end": "Конец",
+    "date-invalid": "Проверьте дату и допустимый диапазон."
   },
   "boards": {
     "add-task": "Добавить задачу"

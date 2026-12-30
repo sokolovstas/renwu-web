@@ -1,7 +1,7 @@
 {
   "components": {
     "enter-value": "components.enter-value",
-    "last-3-hours": "components.last-3-hours",
+    "last-3-hours": "过去 3 小时",
     "last-6-hours": "components.last-6-hours",
     "last-12-hours": "components.last-12-hours",
     "last-24-hours": "components.last-24-hours",
@@ -11,12 +11,12 @@
     "today": "components.today",
     "yesterday": "components.yesterday",
     "day-before-yesterday": "components.day-before-yesterday",
-    "this-day-last-week": "components.this-day-last-week",
+    "this-day-last-week": "上周今天",
     "previous-week": "components.previous-week",
     "this-week": "components.this-week",
     "this-month": "components.this-month",
     "clear-date": "components.clear-date",
-    "Apply": "components.Apply",
+    "Apply": "应用",
     "from": "components.from",
     "loading": "components.loading",
     "type-for-search": "components.type-for-search",
@@ -37,7 +37,11 @@
     "confirm": "确认",
     "cancel": "取消",
     "calendar-back": "上一页",
-    "calendar-forward": "下一页"
+    "calendar-forward": "下一页",
+    "pick-date": "选择日期",
+    "date-start": "开始",
+    "date-end": "结束",
+    "date-invalid": "请检查日期和有效范围。"
   },
   "boards": {
     "add-task": "boards.add-task"

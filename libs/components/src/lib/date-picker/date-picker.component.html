@@ -1,186 +1,111 @@
-<div
-  class="rw-date-picker-value"
-  #valueElement
-  [class.disabled]="disabled"
-  (click)="openDateSelector()"
-  >
-  <div
-    class="rw-date-picker-prompt"
-    [class.rw-date-picker-prompt-active]="opened || value"
-    >
-    {{ prompt }}
-  </div>
+<div class="rw-date-picker-value">
+  <div class="prompt" [class.active]="opened || value">{{ prompt }}</div>
   <span>{{ label }}</span>
 </div>
-<rw-icon class="icon" icon="keyboard_arrow_down" size="small" />
-
+<rw-icon icon="keyboard_arrow_down" size="small" aria-hidden="true" />
 <rw-dropdown
   #dropdown
   class="rw-date-picker-popup"
-  [useBindWidth]="true"
-  positionVertical="down-inside"
+  [compact]="true"
   [bindElement]="el.nativeElement"
+  placement="bottom-end"
   (closed)="close()"
   [closeByClickElement]="false"
   [displayBackground]="true"
-  >
+>
   <ng-template #dropdownContent>
-    <div class="dropdown-wrapper" [class.range]="range">
-      <div class="picker-wrapper">
-        <div class="date-time-wrapper">
-          <rw-text-input
-            [(ngModel)]="labelStart"
-            [prompt]="prompt"
-            [showClear]="allowNull && !disabled"
-           />
-          <rw-calendar class="rw-date-picker-popup-calendar"
-            [hideOverflow]="true"
-            [selectionStart]="selectionStart"
-            [selectionEnd]="selectionEnd"
-            [currentDate]="selectionStart || now"
-            [hideOverflow]="false"
-            [minDate]="minDate"
-            [maxDate]="maxDate"
-            (changed)="onCalendarChangeStart($event)"
-           />
+    @if (opened) {
+      <div
+        class="dropdown-wrapper"
+        [class.range]="range"
+        role="dialog"
+        [attr.aria-label]="prompt"
+        tabindex="-1"
+        (keydown)="onPopupKey($event)"
+      >
+        <div class="picker-header">
+          <strong>{{ 'components.pick-date' | transloco }}</strong>
+          <rw-button
+            iconClass="close"
+            typeButton="icon"
+            [timeout]="0"
+            [attr.aria-label]="'components.close' | transloco"
+            (clicked)="close()"
+          />
         </div>
-        @if (range) {
-          <div class="separator"></div>
-          <div class="date-time-wrapper">
+        <div class="picker-content">
+          <div>
             <rw-text-input
-              [(ngModel)]="labelEnd"
-              [showClear]="allowNull && !disabled"
-             />
-            <rw-calendar class="rw-date-picker-popup-calendar"
-              [hideOverflow]="true"
+              [ngModel]="labelStart"
+              [keepFocus]="true"
+              [live]="true"
+              (ngModelChange)="setText('from', $event)"
+              [prompt]="range ? ('components.date-start' | transloco) : prompt"
+            />
+            <rw-calendar
               [selectionStart]="selectionStart"
               [selectionEnd]="selectionEnd"
-              [currentDate]="selectionEnd || now"
-              [hideOverflow]="false"
+              [currentDate]="selectionStart || now"
               [minDate]="minDate"
               [maxDate]="maxDate"
-              (changed)="onCalendarChangeEnd($event)"
-             />
+              (changed)="select('from', $event)"
+            />
           </div>
-        }
-        @if (range && helpers) {
-          <div class="separator"></div>
-          <div class="helpers-buttons">
-            <div class="helpers">
-              <div class="helper-column">
-                @if (showTime) {
-                  <rw-button
-                    typeButton="link"
-                    (clicked)="setRelative('-3h', 'now')"
-                    [disabled]="!!minDate || !!maxDate"
-                    >{{ 'components.last-3-hours' | transloco }}</rw-button
-                  >
-                  <rw-button
-                    typeButton="link"
-                    (clicked)="setRelative('-6h', 'now')"
-                    [disabled]="!!minDate || !!maxDate"
-                    >{{ 'components.last-6-hours' | transloco }}</rw-button
-                  >
-                  <rw-button
-                    typeButton="link"
-                    (clicked)="setRelative('-12h', 'now')"
-                    [disabled]="!!minDate || !!maxDate"
-                    >{{ 'components.last-12-hours' | transloco }}</rw-button
-                  >
-                  <rw-button
-                    typeButton="link"
-                    (clicked)="setRelative('-24h', 'now')"
-                    [disabled]="!!minDate || !!maxDate"
-                    >{{ 'components.last-24-hours' | transloco }}</rw-button
-                  >
+          @if (range) {
+            <div>
+              <rw-text-input
+                [ngModel]="labelEnd"
+                [keepFocus]="true"
+                [live]="true"
+                (ngModelChange)="setText('to', $event)"
+                [prompt]="'components.date-end' | transloco"
+              />
+              <rw-calendar
+                [selectionStart]="selectionStart"
+                [selectionEnd]="selectionEnd"
+                [currentDate]="selectionEnd || now"
+                [minDate]="minDate"
+                [maxDate]="maxDate"
+                (changed)="select('to', $event)"
+              />
+            </div>
+            @if (helpers && !minDate && !maxDate) {
+              <div class="helpers">
+                @for (preset of quickDates; track preset[0]) {
+                  @if (showTime || $index >= 4) {
+                    <rw-button
+                      typeButton="quiet"
+                      [timeout]="0"
+                      [text]="'components.' + preset[0] | transloco"
+                      (clicked)="setRelative(preset[1], preset[2])"
+                    />
+                  }
                 }
-                        <rw-button
-                          typeButton="link"
-                          (clicked)="setRelative('-2d', 'now')"
-                          [disabled]="!!minDate || !!maxDate"
-                          >{{ 'components.last-2-days' | transloco }}</rw-button
-                          >
-                          <rw-button
-                            typeButton="link"
-                            (clicked)="setRelative('-7d', 'now')"
-                            [disabled]="!!minDate || !!maxDate"
-                            >{{ 'components.last-7-days' | transloco }}</rw-button
-                            >
-                            <rw-button
-                              typeButton="link"
-                              (clicked)="setRelative('-30d', 'now')"
-                              [disabled]="!!minDate || !!maxDate"
-                              >{{ 'components.last-30-days' | transloco }}</rw-button
-                              >
-                            </div>
-                            <div class="helper-column">
-                              <rw-button
-                                typeButton="link"
-                                (clicked)="setRelative('now/d', 'now/d')"
-                                [disabled]="!!minDate || !!maxDate"
-                                >{{ 'components.today' | transloco }}</rw-button
-                                >
-                                <rw-button
-                                  typeButton="link"
-                                  (clicked)="setRelative('-1d/d', '-1d/d')"
-                                  [disabled]="!!minDate || !!maxDate"
-                                  >{{ 'components.yesterday' | transloco }}</rw-button
-                                  >
-                                  <rw-button
-                                    typeButton="link"
-                                    (clicked)="setRelative('-2d/d', '-2d/d')"
-                                    [disabled]="!!minDate || !!maxDate"
-                                    >{{ 'components.day-before-yesterday' | transloco }}</rw-button
-                                    >
-                                    <rw-button
-                                      typeButton="link"
-                                      (clicked)="setRelative('-7d/d', '-7d/d')"
-                                      [disabled]="!!minDate || !!maxDate"
-                                      >{{ 'components.this-day-last-week' | transloco }}</rw-button
-                                      >
-                                      <rw-button
-                                        typeButton="link"
-                                        (clicked)="setRelative('-1w/w', '-1w/w')"
-                                        [disabled]="!!minDate || !!maxDate"
-                                        >{{ 'components.previous-week' | transloco }}</rw-button
-                                        >
-                                        <rw-button
-                                          typeButton="link"
-                                          (clicked)="setRelative('now/w', 'now/w')"
-                                          [disabled]="!!minDate || !!maxDate"
-                                          >{{ 'components.this-week' | transloco }}</rw-button
-                                          >
-                                          <rw-button
-                                            typeButton="link"
-                                            (clicked)="setRelative('now/M', 'now/M')"
-                                            [disabled]="!!minDate || !!maxDate"
-                                            >{{ 'components.this-month' | transloco }}</rw-button
-                                            >
-                                          </div>
-                                        </div>
-                                        <div class="buttons">
-                                          @if (confirmRequired) {
-                                            <rw-button
-                                              class="rw-date-picker-clear-button"
-                                              (clicked)="onApply()"
-                                              >{{ 'components.Apply' | transloco }}</rw-button
-                                              >
-                                          }
-                                        </div>
-                                          </div>
-                                        }
-                                      </div>
-                                      @if (!range || !helpers) {
-                                        <div class="buttons">
-                                          @if (confirmRequired) {
-                                            <rw-button
-                                              class="rw-date-picker-clear-button"
-                                              (clicked)="onApply()"
-                                              >{{ 'components.Apply' | transloco }}</rw-button
-                                              >
-                                          }
-                                        </div>
-                                      }
-                                        </div>
-                                      </ng-template>
-                                    </rw-dropdown>
+              </div>
+            }
+          }
+        </div>
+        @if (invalid) {
+          <div role="alert">{{ 'components.date-invalid' | transloco }}</div>
+        }
+        <div class="actions">
+          @if (allowNull) {
+            <rw-button
+              typeButton="quiet"
+              [timeout]="0"
+              [text]="'components.clear-date' | transloco"
+              (clicked)="onClearDate()"
+            />
+          }
+          <rw-button
+            typeButton="primary"
+            [timeout]="0"
+            [disabled]="invalid || !selectionStart"
+            [text]="'components.Apply' | transloco"
+            (clicked)="onApply()"
+          />
+        </div>
+      </div>
+    }
+  </ng-template>
+</rw-dropdown>

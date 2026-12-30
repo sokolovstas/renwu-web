@@ -37,7 +37,11 @@
     "confirm": "components.confirm",
     "cancel": "components.cancel",
     "calendar-back": "components.calendar-back",
-    "calendar-forward": "components.calendar-forward"
+    "calendar-forward": "components.calendar-forward",
+    "pick-date": "components.pick-date",
+    "date-start": "components.date-start",
+    "date-end": "components.date-end",
+    "date-invalid": "components.date-invalid"
   },
   "boards": {
     "add-task": "boards.add-task"

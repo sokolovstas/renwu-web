@@ -1,7 +1,7 @@
 {
   "components": {
     "enter-value": "enter value",
-    "last-3-hours": "last 3 hours",
+    "last-3-hours": "Last 3 hours",
     "last-6-hours": "last 6 hours",
     "last-12-hours": "last 12 hours",
     "last-24-hours": "last 24 hours",
@@ -11,7 +11,7 @@
     "today": "today",
     "yesterday": "yesterday",
     "day-before-yesterday": "day before yesterday",
-    "this-day-last-week": "ths day last wee",
+    "this-day-last-week": "This day last week",
     "previous-week": "previous week",
     "this-week": "this week",
     "this-month": "this month",
@@ -37,7 +37,11 @@
     "confirm": "Confirm",
     "cancel": "Cancel",
     "calendar-back": "Previous",
-    "calendar-forward": "Next"
+    "calendar-forward": "Next",
+    "pick-date": "Select a date",
+    "date-start": "Start",
+    "date-end": "End",
+    "date-invalid": "Check the date and the allowed range."
   },
   "boards": {
     "add-task": "Add task"
