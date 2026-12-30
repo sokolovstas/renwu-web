@@ -35,10 +35,17 @@
   "jira-export-done": "Синхронизировано в Jira",
   "jira-create-done": "Создано в Jira",
   "jira-key": "Ключ Jira",
-  "jira-key-hint": "VKVIDEO-123 или ссылка. Оставьте пустым, чтобы отвязать.",
+  "jira-key-hint": "Ключ или ссылка на задачу. Очистите поле, чтобы снять привязку.",
   "jira-key-create-hint": "VKVIDEO-123 или ссылка — задача будет импортирована из Jira. Можно не заполнять заголовок.",
   "jira-import-created": "Задача создана из Jira",
   "jira-import-existing": "Задача уже была в Renwu — обновлена из Jira",
   "jira-link-saved": "Задача связана с Jira",
-  "jira-link-cleared": "Связь с Jira снята"
+  "jira-link-cleared": "Связь с Jira снята",
+  "favorite-on": "Добавить в избранное",
+  "favorite-off": "Убрать из избранного",
+  "delete-task": "Удалить задачу",
+  "close-task": "Закрыть карточку",
+  "status-actions": "Сменить статус",
+  "jira-placeholder": "Ключ или URL",
+  "sections": "Разделы задачи"
 }

@@ -8,6 +8,7 @@ import {
   EnvironmentInjector,
   HostListener,
   OnDestroy,
+  effect,
   signal,
   ViewChild,
   inject,
@@ -32,10 +33,7 @@ import {
   RwFormatUserPipe,
   RwIssueService,
   RwSettingsService,
-  SelectModelMilestones,
-  SelectModelTransition,
   StateService,
-  WorkflowTransition,
 } from '@renwu/core';
 import {
   DestinationType,
@@ -129,9 +127,7 @@ export class DetailComponent implements OnDestroy {
     this.issueService.issueForm.statusChanges.pipe(
       startWith(this.issueService.issueForm.status),
     ),
-    this.jiraKeyControl.valueChanges.pipe(
-      startWith(this.jiraKeyControl.value),
-    ),
+    this.jiraKeyControl.valueChanges.pipe(startWith(this.jiraKeyControl.value)),
   ).pipe(
     map(() => {
       const jiraKey = (this.jiraKeyControl.value || '').trim();
@@ -149,9 +145,6 @@ export class DetailComponent implements OnDestroy {
     map((issue) => issue?.external_links?.['jira'] || ''),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
-
-  transitionSelectModel = new SelectModelTransition();
-  milestoneSelectModel = new SelectModelMilestones();
 
   thread = this.issueService.issue.pipe(
     switchMap((t) =>
@@ -182,9 +175,9 @@ export class DetailComponent implements OnDestroy {
         (a, b) => (a.order ?? 0) - (b.order ?? 0),
       );
       const tags = sorted.map((s) => s.element);
-      return from(registerTaskSectionElements(this.environmentInjector, tags)).pipe(
-        map(() => sorted),
-      );
+      return from(
+        registerTaskSectionElements(this.environmentInjector, tags),
+      ).pipe(map(() => sorted));
     }),
     shareReplay({ bufferSize: 1, refCount: false }),
   );
@@ -194,13 +187,11 @@ export class DetailComponent implements OnDestroy {
     distinctUntilChanged(
       (prev, next) =>
         prev.length === next.length &&
-        prev.every((section, index) => section.element === next[index]?.element),
+        prev.every(
+          (section, index) => section.element === next[index]?.element,
+        ),
     ),
     tap((visible) => {
-      console.info(
-        '[task-section] visible tabs',
-        visible.map((section) => section.element),
-      );
       this.syncActiveSection(visible);
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
@@ -285,45 +276,65 @@ export class DetailComponent implements OnDestroy {
     const tags = visible.map((s) => s.element);
     const current = this.activeSection();
     if (!tags.length) {
-      console.warn('[task-section] no visible tabs, collapsing active section');
       this.activeSection.set(null);
       return;
     }
     if (!this.activeSectionBootstrapped) {
       this.activeSectionBootstrapped = true;
-      console.info('[task-section] activate first tab', tags[0]);
       this.activeSection.set(tags[0]);
       return;
     }
     if (current && !tags.includes(current)) {
-      console.warn('[task-section] active tab missing, switching', {
-        current,
-        next: tags[0],
-        tags,
-      });
       this.activeSection.set(tags[0]);
     }
   }
 
-  constructor() {
-    merge(
-      this.issueService.issueForm.valueChanges,
-      this.issueService.issue,
-      this.settingsService.user.updated,
+  moveSection(event: KeyboardEvent, sections: TaskSectionConfig[]): void {
+    if (
+      event.defaultPrevented ||
+      event.metaKey ||
+      event.altKey ||
+      event.ctrlKey ||
+      !sections.length
     )
-      .pipe(
-        tap((issue) => {
-          if (issue && typeof issue === 'object') {
-            this.transitionSelectModel.id = (issue as { id?: string }).id;
-            this.milestoneSelectModel.containerId = (
-              issue as { container?: { id?: string } }
-            ).container?.id;
-          }
-          this.cd.markForCheck();
-        }),
-        takeUntilDestroyed(this.destroy),
-      )
-      .subscribe();
+      return;
+    const tabs = (
+      event.currentTarget as HTMLElement
+    ).querySelectorAll<HTMLElement>('[role="tab"]');
+    const index = Array.from(tabs).findIndex((tab) => tab === event.target);
+    if (index < 0) return;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+        next = (index + 1) % sections.length;
+        break;
+      case 'ArrowLeft':
+        next = (index + sections.length - 1) % sections.length;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = sections.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    this.activeSection.set(sections[next].element);
+    tabs[next]?.focus({ preventScroll: true });
+  }
+  @ViewChild('taskBody') taskBody?: ElementRef<HTMLElement>;
+  constructor() {
+    effect(() => {
+      if (this.jiraBusy() || this.creating())
+        this.jiraKeyControl.disable({ emitEvent: false });
+      else if (this.jiraKeyControl.disabled)
+        this.jiraKeyControl.enable({ emitEvent: false });
+    });
+    this.layoutRefresh$
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe(() => this.cd.markForCheck());
 
     this.issueService.issue
       .pipe(takeUntilDestroyed(this.destroy))
@@ -340,6 +351,8 @@ export class DetailComponent implements OnDestroy {
       )
       .subscribe((key) => {
         this.activeSectionBootstrapped = false;
+        this.fieldSettingsOpen.set(false);
+        if (this.taskBody) this.taskBody.nativeElement.scrollTop = 0;
         this.issueService.key.next(key);
       });
   }
@@ -371,7 +384,11 @@ export class DetailComponent implements OnDestroy {
       const link = await firstValueFrom(
         this.dataService.jiraGetIssueLink(issueId).pipe(defaultIfEmpty(null)),
       );
-      if (!link || this.jiraLinkIssueId !== issueId || this.jiraKeyControl.dirty) {
+      if (
+        !link ||
+        this.jiraLinkIssueId !== issueId ||
+        this.jiraKeyControl.dirty
+      ) {
         return;
       }
       const key = (link.jira_key || '').trim();
@@ -529,8 +546,7 @@ export class DetailComponent implements OnDestroy {
 
   private isEventFromTitle(target: EventTarget | null): boolean {
     return (
-      target instanceof Node &&
-      !!this.titleEl?.nativeElement?.contains(target)
+      target instanceof Node && !!this.titleEl?.nativeElement?.contains(target)
     );
   }
 
@@ -551,9 +567,6 @@ export class DetailComponent implements OnDestroy {
       return true;
     }
     return !!el.closest('rw-select, rw-button, rw-dropdown, rw-time-picker');
-  }
-  transit(t: WorkflowTransition) {
-    this.issueService.changeIssueStatus(t.step, t.to);
   }
   async remove() {
     const deleted = await firstValueFrom(this.issueService.delete());
@@ -576,6 +589,8 @@ export class DetailComponent implements OnDestroy {
 
   toggleFieldSettingsPanel(): void {
     this.fieldSettingsOpen.update((open) => !open);
+    if (this.fieldSettingsOpen() && this.taskBody)
+      this.taskBody.nativeElement.scrollTop = 0;
   }
 
   openJiraLink(url: string): void {

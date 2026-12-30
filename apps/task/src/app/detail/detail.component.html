@@ -1,350 +1,389 @@
-@if (issueService.issue | async) {
+@if (issueService.issue | async; as issue) {
   @let isNew = issueService.newIssue | async;
   @let isFavorite = issueService.favorite | async;
   @let watching = issueService.watchingSelf | async;
   @let jiraUrl = jiraLink | async;
-  <div class="w-full h-full overflow-x-hidden">
-    <form
-      [formGroup]="issueService.issueForm"
-      class="flex flex-col w-full h-full"
-      >
-      <div
-        class="flex flex-col w-full px-4 items-start z-10 border-b-2 border-b-gray-200"
-        >
-        <div class="flex flex-row w-full items-center">
-          <span
-            class="text-2xl whitespace-nowrap"
-            [class.mb-2]="isNew"
-            [style.color]="issueService.issueForm.value.status?.color"
-            >{{
+  <form [formGroup]="issueService.issueForm" class="task-detail">
+    <header class="task-header">
+      <div class="task-toolbar">
+        <span class="task-key">
+          {{
             isNew
-            ? ('task.add_new_task' | transloco)
-            : issueService.issueForm.value.key
-            }}</span
-            >
-            <div class="flex flex-row w-full overflow-auto mx-4">
-              @for (t of issueService.transitions | async; track t) {
-                <rw-button
-                  class="mr-2 color-white"
-                  [color]="t.to.color"
-                  [borderColor]="t.to.color"
-                  padding="0 0.5rem"
-                  typeButton="secondary"
-                  borderRadius="0.5rem"
-                  (clicked)="transit(t)"
-                  >{{ t.label || t.to.label }}</rw-button
-                  >
-                }
-              </div>
-              <div class="gap-2 flex flex-row">
-                @if (isFavorite === false) {
-                  <rw-button typeButton="icon"
-                    (clicked)="addToFav()"
-                    iconClass="favorite-0"
-                   />
-                }
-                @if (isFavorite) {
-                  <rw-button typeButton="icon"
-                    (clicked)="removeFromFav()"
-                    iconClass="favorite-1"
-                   />
-                }
-                @if (isNew === false) {
-                  @if (watching) {
-                    <rw-button
-                      typeButton="icon"
-                      iconClass="pulse"
-                      [rwTooltip]="'task.watch-tooltip-off' | transloco"
-                      tooltipPlacement="left"
-                      (clicked)="toggleWatch()"
-                    />
-                  } @else {
-                    <rw-button
-                      typeButton="icon"
-                      iconClass="pulse-low"
-                      [rwTooltip]="'task.watch-tooltip-on' | transloco"
-                      tooltipPlacement="left"
-                      (clicked)="toggleWatch()"
-                    />
-                  }
-                }
-                @if (isNew === false) {
-                  @if (jiraUrl) {
-                    <rw-button
-                      typeButton="icon"
-                      iconClass="jira"
-                      [rwTooltip]="'task.jira-open' | transloco"
-                      tooltipPlacement="left"
-                      (clicked)="openJiraLink(jiraUrl)"
-                    />
-                    <rw-button
-                      typeButton="icon"
-                      iconClass="jira-sync-from"
-                      [disabled]="jiraBusy()"
-                      [rwTooltip]="'task.jira-sync-from' | transloco"
-                      tooltipPlacement="left"
-                      (clicked)="syncFromJira()"
-                    />
-                  }
-                  <rw-button
-                    typeButton="icon"
-                    iconClass="jira-sync-to"
-                    [disabled]="jiraBusy()"
-                    [rwTooltip]="'task.jira-sync-to' | transloco"
-                    tooltipPlacement="left"
-                    (clicked)="syncToJira()"
-                  />
-                }
-                @if (isNew === false) {
-                  <rw-button typeButton="icon"
-                    (clicked)="remove()"
-                    iconClass="trash"
-                   />
-                }
-                <rw-button typeButton="icon"
-                  (clicked)="toggleFieldSettingsPanel()"
-                  iconClass="pen"
-                 />
-                <rw-button typeButton="icon"
-                  (clicked)="close()"
-                  iconClass="close"
-                 />
-              </div>
-            </div>
-            @if (fieldSettingsOpen() && (sectionsConfig | async); as sectionCfg) {
-              <div class="w-full px-4 pb-2">
-                <renwu-task-detail-field-settings
-                  [sectionElements]="sectionElementTags(sectionCfg)"
-                 />
-              </div>
-            }
-            @if (isNew === false) {
-              <rw-text-input #title
-                [required]="true"
-                class="w-full"
-                [live]="isNew"
-                [borderless]="true"
-                [multiline]="true"
-                formControlName="title"
-               />
-            }
-          </div>
-          <div class="flex flex-col w-full h-full overflow-y-auto relative">
-            <div class="grid grid-cols-2 gap-2 p-2 w-full">
-              @if (isNew) {
-                <rw-text-input #title
-                  [required]="true"
-                  class="col-span-2"
-                  prompt="{{ 'task.title' | transloco }}"
-                  [live]="isNew"
-                  formControlName="title"
-                 />
-              }
-              @if (taskLayout.isVisible('container')) {
-                <rw-select class=""
-                  [required]="true"
-                  modelName="Container"
-                  formControlName="container"
-                  prompt="{{ 'task.container' | transloco }}"
-                 />
-              }
-              @if (taskLayout.isVisible('milestones')) {
-                <rw-select class=""
-                  [model]="milestoneSelectModel"
-                  formControlName="milestones"
-                  [tags]="true"
-                  [closeOnSelect]="false"
-                  [prompt]="'task.milestones' | transloco"
-                 />
-              }
-              @if (taskLayout.isVisible('type')) {
-                <rw-select class=""
-                  modelName="Type"
-                  formControlName="type"
-                  [prompt]="'task.type' | transloco"
-                 />
-              }
-              @if (taskLayout.isVisible('priority')) {
-                <rw-select class=""
-                  modelName="Priority"
-                  formControlName="priority"
-                  [prompt]="'task.priority' | transloco"
-                 />
-              }
-              @if (taskLayout.isVisible('status')) {
-                @switch (isNew) {
-                  @case (false) {
-                    <rw-select class=""
-                      [model]="transitionSelectModel"
-                      formControlName="status"
-                      [prompt]="'task.status' | transloco"
-                     />
-                  }
-                  @case (true) {
-                    <rw-select class=""
-                      modelName="Status"
-                      formControlName="status"
-                      [prompt]="'task.status' | transloco"
-                     />
-                  }
-                }
-              }
-              @if (taskLayout.isVisible('affected_versions')) {
-                <rw-select class=""
-                  modelName="Milestone"
-                  formControlName="affected_versions"
-                  [tags]="true"
-                  [closeOnSelect]="false"
-                  [prompt]="'task.affected-version' | transloco"
-                 />
-              }
-              @if (taskLayout.isVisible('assignes')) {
-                <rw-select modelName="Assignee"
-                  formControlName="assignes"
-                  manyLayout="vertical"
-                  [emptyItem]="{
-                  id: 0,
-                  label:
-                  (issueService.issue | async)?.assignes_calc | rwFormatUser: true
-                  }"
-                  [prompt]="'task.assignee' | transloco"
-                 />
-              }
-              @if (taskLayout.isVisible('estimated_time')) {
-                <rw-time-picker defaultInputUnit="days" [required]="true"
-                  formControlName="estimated_time"
-                  [prompt]="'task.estimated-time' | transloco"
-                 />
-              }
-              @if (taskLayout.isVisible('watchers')) {
-                <rw-select class=""
-                  modelName="Watcher"
-                  formControlName="watchers"
-                  manyLayout="vertical"
-                  [tags]="true"
-                  [closeOnSelect]="false"
-                  [prompt]="'task.watchers' | transloco"
-                  [emptyItem]="{
-                    id: 0,
-                    label: ('task.watchers-select-hint' | transloco)
-                  }"
-                 />
-              }
-              @if (taskLayout.isVisible('labels')) {
-                <rw-select class=""
-                  modelName="Label"
-                  formControlName="labels"
-                  [tags]="true"
-                  [closeOnSelect]="false"
-                  [prompt]="'task.labels' | transloco"
-                 />
-              }
-              <label class="form-label col-span-2">
-                <rw-text-input
-                  [formControl]="jiraKeyControl"
-                  prompt="{{ 'task.jira-key' | transloco }}"
-                  [disabled]="jiraBusy() || creating()"
-                  (enter)="onJiraKeyEnter()"
-                  (blured)="onJiraKeyBlur()"
-                />
-                <div class="form-supporting-text">
-                  {{
-                    (isNew
-                      ? 'task.jira-key-create-hint'
-                      : 'task.jira-key-hint'
-                    ) | transloco
-                  }}
-                </div>
-              </label>
-              <div class="col-span-2 task-sections">
-                @let visibleSections = sections | async;
-                @let counts = sectionCounts | async;
-                @if (visibleSections?.length) {
-                  <div
-                    class="task-section-tabs"
-                    role="tablist"
-                    [attr.aria-label]="'task.layout-fields' | transloco"
-                  >
-                    @for (section of visibleSections; track section.element) {
-                      @let meta = resolveSectionMeta(section);
-                      @let count = sectionCount(counts, section.element);
-                      <div class="task-section-tab">
-                        <rw-button
-                          typeButton="tab"
-                          role="tab"
-                          color="var(--always-white, #fff)"
-                          borderColor="transparent"
-                          [attr.aria-selected]="
-                            activeSection() === section.element
-                          "
-                          [iconClass]="meta.icon"
-                          iconSize="normal"
-                          padding="0.45rem 0.65rem"
-                          [selected]="activeSection() === section.element"
-                          [rwTooltip]="meta.titleKey | transloco"
-                          tooltipPlacement="top"
-                          (clicked)="selectSection(section.element)"
-                        />
-                        @if (count > 0) {
-                          <span class="task-section-tab-badge">{{ count }}</span>
-                        }
-                      </div>
-                    }
-                  </div>
-                  @for (section of visibleSections; track section.element) {
-                    <div
-                      class="task-section-panel"
-                      role="tabpanel"
-                      [hidden]="activeSection() !== section.element"
-                    >
-                      <renwu-task-section-wrapper [section]="section" />
-                    </div>
-                  }
-                }
-              </div>
-            </div>
-            @switch (isNew) {
-              @case (false) {
-                @if (taskLayout.isVisible('comments')) {
-                  <div class="mt-4 mx-4 font-extralight text-2xl mb-2">
-                    {{ 'task.comments' | transloco }}
-                  </div>
-                  <renwu-messaging-thread [destination]="thread | async"
-                    [noScroll]="true"
-                   />
-                  <renwu-messaging-input class="pb-2"
-                    [destination]="thread | async"
-                   />
-                }
-              }
-              @case (true) {
-                <div
-                  class="flex justify-center w-full mb-6 md:mb-4 mt-8"
-                >
-                  <rw-button
-                    class="mr-4"
-                    [disabled]="
-                      creating() ||
-                      jiraBusy() ||
-                      (createEnabled | async) === false
-                    "
-                    (clicked)="create(false)"
-                    >{{ 'task.create' | transloco }}</rw-button
-                  >
-                  <rw-button
-                    class=""
-                    (clicked)="create(true)"
-                    [disabled]="
-                      creating() ||
-                      jiraBusy() ||
-                      (createEnabled | async) === false
-                    "
-                    >{{ 'task.create-and-add-another' | transloco }}</rw-button
-                  >
-                </div>
-              }
-            }
-              </div>
-            </form>
-          </div>
+              ? ('task.add_new_task' | transloco)
+              : issueService.issueForm.value.key
+          }}
+        </span>
+        @if (!isNew && taskLayout.isVisible('status')) {
+          <rw-select
+            class="rw-select-inline task-status"
+            modelName="Transition"
+            [modelScope]="issue.id"
+            formControlName="status"
+            [ariaLabel]="
+              ('task.status-actions' | transloco) +
+              ' · ' +
+              (issueService.issueForm.value.status?.label || '')
+            "
+            [rwTooltip]="issueService.issueForm.value.status?.label"
+            tooltipPlacement="bottom"
+            [dropdownInside]="false"
+          />
         }
+        <div class="task-actions">
+          @if (isNew === false) {
+            @if (isFavorite) {
+              <rw-button
+                typeButton="quiet"
+                iconClass="favorite-1"
+                iconSize="normal"
+                padding="7px"
+                [attr.aria-label]="'task.favorite-off' | transloco"
+                [rwTooltip]="'task.favorite-off' | transloco"
+                tooltipPlacement="bottom"
+                (clicked)="removeFromFav()"
+                [selected]="true"
+              />
+            } @else {
+              <rw-button
+                typeButton="quiet"
+                iconClass="favorite-0"
+                iconSize="normal"
+                padding="7px"
+                [attr.aria-label]="'task.favorite-on' | transloco"
+                [rwTooltip]="'task.favorite-on' | transloco"
+                tooltipPlacement="bottom"
+                (clicked)="addToFav()"
+              />
+            }
+            @if (watching) {
+              <rw-button
+                typeButton="quiet"
+                iconClass="pulse"
+                iconSize="normal"
+                padding="7px"
+                [attr.aria-label]="'task.watch-tooltip-off' | transloco"
+                [rwTooltip]="'task.watch-tooltip-off' | transloco"
+                tooltipPlacement="bottom"
+                (clicked)="toggleWatch()"
+                [selected]="true"
+              />
+            } @else {
+              <rw-button
+                typeButton="quiet"
+                iconClass="pulse-low"
+                iconSize="normal"
+                padding="7px"
+                [attr.aria-label]="'task.watch-tooltip-on' | transloco"
+                [rwTooltip]="'task.watch-tooltip-on' | transloco"
+                tooltipPlacement="bottom"
+                (clicked)="toggleWatch()"
+              />
+            }
+          }
+          <rw-button
+            typeButton="quiet"
+            iconClass="tune"
+            iconSize="normal"
+            padding="7px"
+            [attr.aria-label]="'task.layout-fields' | transloco"
+            [rwTooltip]="'task.layout-fields' | transloco"
+            tooltipPlacement="bottom"
+            (clicked)="toggleFieldSettingsPanel()"
+            [attr.aria-expanded]="fieldSettingsOpen()"
+            [selected]="fieldSettingsOpen()"
+          />
+          @if (isNew === false) {
+            <rw-button
+              typeButton="quiet"
+              iconClass="trash"
+              iconSize="normal"
+              padding="7px"
+              [attr.aria-label]="'task.delete-task' | transloco"
+              [rwTooltip]="'task.delete-task' | transloco"
+              tooltipPlacement="bottom"
+              (clicked)="remove()"
+              class="delete"
+            />
+          }
+          <rw-button
+            typeButton="quiet"
+            iconClass="close"
+            iconSize="normal"
+            padding="7px"
+            [attr.aria-label]="'task.close-task' | transloco"
+            [rwTooltip]="'task.close-task' | transloco"
+            tooltipPlacement="bottom"
+            (clicked)="close()"
+            class="close"
+          />
+        </div>
+      </div>
+      @if (isNew === false) {
+        <rw-text-input
+          #title
+          class="task-title"
+          [ariaLabel]="'task.title' | transloco"
+          [required]="true"
+          [borderless]="true"
+          [multiline]="true"
+          formControlName="title"
+        />
+      }
+    </header>
+    <div class="task-body" #taskBody>
+      @if (fieldSettingsOpen() && (sectionsConfig | async); as sectionCfg) {
+        <renwu-task-detail-field-settings
+          [sectionElements]="sectionElementTags(sectionCfg)"
+        />
+      }
+      <div class="task-properties">
+        @if (isNew) {
+          <rw-text-input
+            #title
+            [required]="true"
+            class="full new-title"
+            [prompt]="'task.title' | transloco"
+            [live]="true"
+            formControlName="title"
+          />
+        }
+        @if (taskLayout.isVisible('container')) {
+          <rw-select
+            class="rw-field-plain"
+            modelName="Container"
+            formControlName="container"
+            [prompt]="'task.container' | transloco"
+            [required]="true"
+          />
+        }
+        @if (taskLayout.isVisible('milestones')) {
+          <rw-select
+            class="rw-field-plain"
+            modelName="Milestone"
+            formControlName="milestones"
+            [prompt]="'task.milestones' | transloco"
+            [modelScope]="issueService.issueForm.getRawValue().container?.id"
+            [tags]="true"
+            [closeOnSelect]="false"
+          />
+        }
+        @if (taskLayout.isVisible('type')) {
+          <rw-select
+            class="rw-field-plain"
+            modelName="Type"
+            formControlName="type"
+            [prompt]="'task.type' | transloco"
+          />
+        }
+        @if (taskLayout.isVisible('priority')) {
+          <rw-select
+            class="rw-field-plain"
+            modelName="Priority"
+            formControlName="priority"
+            [prompt]="'task.priority' | transloco"
+          />
+        }
+        @if (isNew && taskLayout.isVisible('status')) {
+          <rw-select
+            class="rw-field-plain"
+            modelName="Status"
+            formControlName="status"
+            [prompt]="'task.status' | transloco"
+          />
+        }
+        @if (taskLayout.isVisible('assignes')) {
+          <rw-select
+            class="rw-field-plain"
+            modelName="Assignee"
+            formControlName="assignes"
+            [prompt]="'task.assignee' | transloco"
+            manyLayout="vertical"
+            [emptyItem]="{
+              id: 0,
+              label: issue.assignes_calc | rwFormatUser: true,
+            }"
+          />
+        }
+        @if (taskLayout.isVisible('estimated_time')) {
+          <rw-time-picker
+            class="rw-field-plain"
+            defaultInputUnit="days"
+            [required]="true"
+            formControlName="estimated_time"
+            [prompt]="'task.estimated-time' | transloco"
+          />
+        }
+        @if (taskLayout.isVisible('watchers')) {
+          <rw-select
+            class="rw-field-plain"
+            modelName="Watcher"
+            formControlName="watchers"
+            [prompt]="'task.watchers' | transloco"
+            [tags]="true"
+            [closeOnSelect]="false"
+          />
+        }
+        @if (taskLayout.isVisible('labels')) {
+          <rw-select
+            class="rw-field-plain"
+            modelName="Label"
+            formControlName="labels"
+            [prompt]="'task.labels' | transloco"
+            [tags]="true"
+            [closeOnSelect]="false"
+          />
+        }
+        @if (taskLayout.isVisible('affected_versions')) {
+          <rw-select
+            class="rw-field-plain"
+            modelName="Milestone"
+            formControlName="affected_versions"
+            [prompt]="'task.affected-version' | transloco"
+            [modelScope]="issueService.issueForm.getRawValue().container?.id"
+            [tags]="true"
+            [closeOnSelect]="false"
+          />
+        }
+        <div class="jira-field" [class.full]="isNew || !!jiraUrl">
+          <rw-text-input
+            class="rw-field-plain"
+            [formControl]="jiraKeyControl"
+            [prompt]="'task.jira-key' | transloco"
+            [placeholder]="'task.jira-placeholder' | transloco"
+            (enter)="onJiraKeyEnter()"
+            (blured)="onJiraKeyBlur()"
+          />
+          @if (isNew === false) {
+            <div class="jira-actions">
+              @if (jiraUrl) {
+                <rw-button
+                  typeButton="quiet"
+                  iconClass="external"
+                  iconSize="normal"
+                  padding="7px"
+                  [attr.aria-label]="'task.jira-open' | transloco"
+                  [rwTooltip]="'task.jira-open' | transloco"
+                  tooltipPlacement="bottom"
+                  (clicked)="openJiraLink(jiraUrl)"
+                />
+                <rw-button
+                  typeButton="quiet"
+                  iconClass="jira-sync-from"
+                  iconSize="normal"
+                  padding="7px"
+                  [attr.aria-label]="'task.jira-sync-from' | transloco"
+                  [rwTooltip]="'task.jira-sync-from' | transloco"
+                  tooltipPlacement="bottom"
+                  (clicked)="syncFromJira()"
+                  [disabled]="jiraBusy()"
+                />
+              }
+              <rw-button
+                typeButton="quiet"
+                iconClass="jira-sync-to"
+                iconSize="normal"
+                padding="7px"
+                [attr.aria-label]="'task.jira-sync-to' | transloco"
+                [rwTooltip]="'task.jira-sync-to' | transloco"
+                tooltipPlacement="bottom"
+                (clicked)="syncToJira()"
+                [disabled]="jiraBusy()"
+              />
+            </div>
+          }
+          <div class="jira-hint" [class.new]="isNew">
+            {{
+              (isNew ? 'task.jira-key-create-hint' : 'task.jira-key-hint')
+                | transloco
+            }}
+          </div>
+        </div>
+      </div>
+      <div class="task-sections">
+        @let visibleSections = sections | async;
+        @let counts = sectionCounts | async;
+        @if (visibleSections?.length) {
+          <div
+            class="task-section-tabs"
+            role="tablist"
+            [attr.aria-label]="'task.sections' | transloco"
+            (keydown)="moveSection($event, visibleSections)"
+          >
+            @for (
+              section of visibleSections;
+              track section.element;
+              let i = $index
+            ) {
+              @let meta = resolveSectionMeta(section);
+              @let count = sectionCount(counts, section.element);
+              @let selected = activeSection() === section.element;
+              <div class="task-section-tab">
+                <rw-button
+                  typeButton="quiet"
+                  role="tab"
+                  [id]="'tab-' + section.element"
+                  [attr.aria-controls]="'panel-' + section.element"
+                  [attr.aria-selected]="selected"
+                  [attr.aria-label]="
+                    (meta.titleKey | transloco) +
+                    (count ? ' (' + count + ')' : '')
+                  "
+                  [tabindex]="
+                    selected || (!activeSection() && i === 0) ? 0 : -1
+                  "
+                  [iconClass]="meta.icon"
+                  iconSize="normal"
+                  padding="8px"
+                  [selected]="selected"
+                  [rwTooltip]="meta.titleKey | transloco"
+                  tooltipPlacement="top"
+                  (clicked)="selectSection(section.element)"
+                />
+                @if (count > 0) {
+                  <span class="task-section-tab-badge" aria-hidden="true">{{
+                    count > 99 ? '99+' : count
+                  }}</span>
+                }
+              </div>
+            }
+          </div>
+          @for (section of visibleSections; track section.element) {
+            <div
+              class="task-section-panel"
+              role="tabpanel"
+              tabindex="0"
+              [id]="'panel-' + section.element"
+              [attr.aria-labelledby]="'tab-' + section.element"
+              [hidden]="activeSection() !== section.element"
+            >
+              <renwu-task-section-wrapper [section]="section" />
+            </div>
+          }
+        }
+      </div>
+      @if (!isNew && taskLayout.isVisible('comments')) {
+        <h2>{{ 'task.comments' | transloco }}</h2>
+        <renwu-messaging-thread
+          [destination]="thread | async"
+          [noScroll]="true"
+        />
+        <renwu-messaging-input class="pb-2" [destination]="thread | async" />
+      }
+    </div>
+    @if (isNew) {
+      <footer>
+        @let disabled =
+          creating() || jiraBusy() || (createEnabled | async) === false;
+        <rw-button [disabled]="disabled" (clicked)="create(false)">{{
+          'task.create' | transloco
+        }}</rw-button>
+        <rw-button
+          typeButton="quiet"
+          [disabled]="disabled"
+          (clicked)="create(true)"
+          >{{ 'task.create-and-add-another' | transloco }}</rw-button
+        >
+      </footer>
+    }
+  </form>
+}

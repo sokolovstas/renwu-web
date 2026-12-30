@@ -40,5 +40,12 @@
   "jira-import-created": "task.jira-import-created",
   "jira-import-existing": "task.jira-import-existing",
   "jira-link-saved": "task.jira-link-saved",
-  "jira-link-cleared": "task.jira-link-cleared"
+  "jira-link-cleared": "task.jira-link-cleared",
+  "favorite-on": "task.favorite-on",
+  "favorite-off": "task.favorite-off",
+  "delete-task": "task.delete-task",
+  "close-task": "task.close-task",
+  "status-actions": "task.status-actions",
+  "jira-placeholder": "task.jira-placeholder",
+  "sections": "task.sections"
 }

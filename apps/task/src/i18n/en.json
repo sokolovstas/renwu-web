@@ -35,10 +35,17 @@
   "jira-export-done": "Synced to Jira",
   "jira-create-done": "Created in Jira",
   "jira-key": "Jira key",
-  "jira-key-hint": "VKVIDEO-123 or browse URL. Leave empty to unlink.",
+  "jira-key-hint": "Enter a key or issue URL. Clear the field to unlink.",
   "jira-key-create-hint": "VKVIDEO-123 or browse URL — imports the issue from Jira. Title can be empty.",
   "jira-import-created": "Issue created from Jira",
   "jira-import-existing": "Issue already existed — refreshed from Jira",
   "jira-link-saved": "Linked to Jira",
-  "jira-link-cleared": "Jira link removed"
+  "jira-link-cleared": "Jira link removed",
+  "favorite-on": "Add to favorites",
+  "favorite-off": "Remove from favorites",
+  "delete-task": "Delete task",
+  "close-task": "Close task",
+  "status-actions": "Change status",
+  "jira-placeholder": "Key or URL",
+  "sections": "Task sections"
 }

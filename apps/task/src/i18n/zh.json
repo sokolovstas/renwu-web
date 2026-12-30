@@ -35,10 +35,17 @@
   "jira-export-done": "Synced to Jira",
   "jira-create-done": "Created in Jira",
   "jira-key": "Jira 键",
-  "jira-key-hint": "VKVIDEO-123 或链接。留空可取消关联。",
+  "jira-key-hint": "输入键或任务链接。清空字段以取消关联。",
   "jira-key-create-hint": "VKVIDEO-123 或链接 — 将从 Jira 导入。标题可留空。",
   "jira-import-created": "已从 Jira 创建任务",
   "jira-import-existing": "任务已存在 — 已从 Jira 刷新",
   "jira-link-saved": "已关联到 Jira",
-  "jira-link-cleared": "已取消 Jira 关联"
+  "jira-link-cleared": "已取消 Jira 关联",
+  "favorite-on": "添加到收藏夹",
+  "favorite-off": "从收藏夹移除",
+  "delete-task": "删除任务",
+  "close-task": "关闭任务",
+  "status-actions": "更改状态",
+  "jira-placeholder": "键或链接",
+  "sections": "任务分区"
 }

@@ -2,8 +2,13 @@ import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { RwSidebarService } from '@renwu/app-ui';
-import { RwToastService } from '@renwu/components';
-import { RwSettingsService, StateService } from '@renwu/core';
+import { RwToastService, RW_SELECT_MODELS } from '@renwu/components';
+import {
+  initSelectorModels,
+  RwDataService,
+  RwSettingsService,
+  StateService,
+} from '@renwu/core';
 import { RwMessageService } from '@renwu/messaging';
 import { BehaviorSubject, of, Subject } from 'rxjs';
 
@@ -39,6 +44,15 @@ describe('DetailComponent', () => {
       providers: [
         provideTranslocoStub(),
         provideRwIssueServiceShellMock(),
+        { provide: RW_SELECT_MODELS, useFactory: initSelectorModels },
+        {
+          provide: RwDataService,
+          useValue: {
+            getChildIssues: () => of({ childs: [] }),
+            docsListDocuments: () => of([]),
+            jiraGetIssueLink: () => of(null),
+          },
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -67,7 +81,7 @@ describe('DetailComponent', () => {
         {
           provide: TaskDetailVisibilityService,
           useValue: {
-            isVisible: () => true,
+            isVisible: (name: string) => name !== 'comments',
             filterSections: (sections: TaskSectionConfig[]) => sections ?? [],
           },
         },
@@ -163,6 +177,35 @@ describe('DetailComponent', () => {
     });
   });
 
+  it('moves focus and selection through the visible tabs from the keyboard', () => {
+    const bar = document.createElement('div');
+    const sections = ['first', 'second', 'last'].map((element) => ({
+      element,
+    }));
+    bar.innerHTML = sections.map(() => '<button role="tab"></button>').join('');
+    document.body.appendChild(bar);
+    bar.addEventListener('keydown', (e) => component.moveSection(e, sections));
+    const tabs = bar.querySelectorAll('button');
+    tabs[0].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+    );
+    expect(component.activeSection()).toBe('last');
+    expect(document.activeElement).toBe(tabs[2]);
+    tabs[2].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
+    );
+    expect(component.activeSection()).toBe('first');
+    expect(document.activeElement).toBe(tabs[0]);
+    bar.remove();
+  });
+  it('disables the reactive Jira field while a save is pending', () => {
+    component.jiraBusy.set(true);
+    TestBed.tick();
+    expect(component.jiraKeyControl.disabled).toBe(true);
+    component.jiraBusy.set(false);
+    TestBed.tick();
+    expect(component.jiraKeyControl.enabled).toBe(true);
+  });
   it('closes the section outlet', () => {
     const sidebar = TestBed.inject(RwSidebarService);
     component.close();
