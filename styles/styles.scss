@@ -464,45 +464,6 @@ $tabbar-clearance: calc(68px + env(safe-area-inset-bottom));
       height: var(--board-tabbar-height);
     }
   }
-
-  // Messenger keeps the composer pinned to the icon row. The list spacer
-  // would open an empty band under the input.
-  .app-main-view renwu-messenger-main :is(.overflow-auto, .overflow-y-auto).h-full > .h-full::after,
-  .app-main-view renwu-messenger-main :is(.overflow-auto, .overflow-y-auto).h-full::after {
-    content: none;
-    height: 0;
-    min-height: 0;
-  }
-
-  // Composer overlays the thread and stops at the icon row.
-  renwu-messenger-main renwu-messaging-input.flex,
-  renwu-messenger-main renwu-messaging-input.messenger-composer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    z-index: 2;
-    bottom: calc(52px + env(safe-area-inset-bottom));
-    padding-bottom: 0;
-    border-top: 0;
-    background: linear-gradient(
-      to top,
-      color-mix(in srgb, var(--white) 62%, transparent) 0%,
-      color-mix(in srgb, var(--white) 34%, transparent) 58%,
-      transparent 100%
-    );
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
-    backdrop-filter: blur(18px) saturate(1.4);
-
-    .renwu-messaging-input__message-input-box,
-    .renwu-messaging-input__message-input-box:after {
-      background: transparent;
-      border-top-color: transparent;
-    }
-  }
-
-  renwu-messenger-main .renwu-messaging-thread__scroller {
-    padding-bottom: calc(4.75rem + 52px + env(safe-area-inset-bottom));
-  }
 }
 
 html.keyboard {
