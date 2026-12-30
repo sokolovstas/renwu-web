@@ -6,7 +6,13 @@ import {
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  RouterLink,
+  RouterLinkActive,
+  RouterOutlet,
+  isActive,
+  Router,
+} from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwPageWithSidebarComponent } from '@renwu/app-ui';
 import { RwBoardService } from '@renwu/board';
@@ -27,6 +33,12 @@ import { RwBoardService } from '@renwu/board';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainComponent {
+  readonly indexOpen = isActive('/board', inject(Router), {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  });
   private readonly boardService = inject(RwBoardService);
   private readonly destroyRef = inject(DestroyRef);
 

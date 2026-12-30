@@ -4,12 +4,11 @@ import {
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
+  isActive,
+  Router,
 } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import {
-  RwPageWithSidebarComponent,
-  RwSidebarService,
-} from '@renwu/app-ui';
+import { RwPageWithSidebarComponent, RwSidebarService } from '@renwu/app-ui';
 import { RwSearchService } from '@renwu/core';
 
 @Component({
@@ -28,6 +27,12 @@ import { RwSearchService } from '@renwu/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainComponent {
+  readonly indexOpen = isActive('/task/list', inject(Router), {
+    paths: 'exact',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+  });
   sidebarService = inject(RwSidebarService);
   searchService = inject(RwSearchService);
   queries = this.searchService.savedQueries;

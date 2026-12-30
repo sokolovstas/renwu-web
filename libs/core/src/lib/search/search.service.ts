@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { defaultIfEmpty, mergeMap } from 'rxjs/operators';
+import { defaultIfEmpty, switchMap, shareReplay } from 'rxjs/operators';
 import { Md5 } from 'ts-md5';
 import { RwDataService } from '../data/data.service';
 import {
@@ -18,7 +18,8 @@ export class RwSearchService {
   updateSaved = new BehaviorSubject<void>(null);
 
   savedQueries = this.updateSaved.pipe(
-    mergeMap(() => this.dataService.getSearchQueries()),
+    switchMap(() => this.dataService.getSearchQueries()),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   search(
@@ -61,8 +62,7 @@ export class RwSearchService {
     if (value) {
       const nextQuery = value.queryString || '';
       const nextHash = value.hash || '';
-      const changed =
-        nextQuery !== (this._listOptions.queryString || '');
+      const changed = nextQuery !== (this._listOptions.queryString || '');
       const changedHash = nextHash !== (this._listOptions.hash || '');
       if (changed && nextQuery !== '') {
         this._listOptions.queryString = nextQuery;
@@ -75,9 +75,7 @@ export class RwSearchService {
         this._listOptions.hash = nextHash;
         this.dataService
           .getSearchQuery(this._listOptions.hash)
-          .pipe(
-            defaultIfEmpty({ query_string: '' } as SavedSearchQuery),
-          )
+          .pipe(defaultIfEmpty({ query_string: '' } as SavedSearchQuery))
           .subscribe((query) => {
             this._listOptions.queryString = query?.query_string || '';
             this.onChange();

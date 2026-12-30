@@ -33,6 +33,14 @@ export interface RwDirectoryItem {
   tourAnchor?: string;
 }
 
+export function directoryAccessBadge(
+  shared: boolean,
+): RwDirectoryItem['badge'] {
+  return shared
+    ? { labelKey: 'renwu.access-shared', icon: 'share', tone: 'accent' }
+    : { labelKey: 'renwu.access-private', icon: 'lock-1' };
+}
+
 @Component({
   selector: 'renwu-directory',
   standalone: true,

@@ -1,4 +1,4 @@
-<renwu-page-with-sidebar>
+<renwu-page-with-sidebar [sidebarClass]="indexOpen() ? 'hidden' : ''">
   <div sidebar>
     <div class="text-2xl p-4 pt-0 flex flex-row font-extralight">
       <a class="flex" routerLink="./">{{ 'boards.listTitle' | transloco }}</a>

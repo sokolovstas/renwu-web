@@ -1,76 +1,28 @@
-<renwu-page-with-sidebar>
-  <div sidebar>
-    <div class="text-2xl p-4 pt-0 flex flex-row font-extralight">
-      {{ 'projects.projects' | transloco }}
-    </div>
-    <ul class="flex flex-col overflow-auto w-full mb-4">
-      @for (container of containers | async; track container) {
-        <li>
-          <a
-            class="flex p-4"
-            [routerLink]="container.key"
-            [renwuTourAnchor]="'projects-container-' + container.key"
-            routerLinkActive="router-link-active"
-            >{{ container.title }} ({{ container.key }})</a
-          >
-        </li>
-      }
-    </ul>
-  </div>
-  <renwu-page title="{{ 'projects.projects' | transloco }}">
-    <rw-checkbox class="flex self-end"
-      [ngModel]="showArchived | async"
-      (ngModelChange)="showArchived.next($event)"
-      [label]="'projects.show-archived-projects' | transloco"
-     />
-    @if (containers | async; as projectList) {
-      @if (projectList.length > 0) {
-        <div rwSortTable="users" class="flex flex-col w-full">
-          <div class="flex flex-row w-full">
-            <div rwSortTableColumnHead="key">{{ 'projects.key' | transloco }}</div>
-            <div rwSortTableColumnHead="title">
-              {{ 'projects.name' | transloco }}
-            </div>
-            <div rwSortTableColumnHead="checkbox">
-              {{ 'projects.archived' | transloco }}
-            </div>
-          </div>
-          @for (container of projectList; track container; let i = $index) {
-            <a
-              class="flex flex-row w-full"
-              [rwSortTableRow]="i"
-              [routerLink]="container.key"
-              routerLinkActive="router-link-active"
-            >
-              <div rwSortTableColumn="key">
-                {{ container.key }}
-              </div>
-              <div rwSortTableColumn="title">
-                {{ container.title }}
-              </div>
-              <div rwSortTableColumn="checkbox">
-                <rw-checkbox class="inline-block"
-                  [ngModel]="container.archived"
-                 />
-              </div>
-            </a>
-          }
-        </div>
-      } @else {
-        <div class="flex flex-col gap-3 text-sm text-gray-600">
-          <div class="font-semibold text-black">
-            {{ 'projects.emptyTitle' | transloco }}
-          </div>
-          <div>{{ 'projects.emptyText' | transloco }}</div>
-        </div>
-      }
-    }
+<renwu-page-with-sidebar sidebarClass="hidden">
+  <renwu-page [title]="'projects.projects' | transloco">
     <rw-button
       action
       iconClass="add-bold"
       (clicked)="addProject()"
-      [renwuTourAnchor]="'projects-add'"
-      >{{ 'projects.add-project' | transloco }}</rw-button
-    ></renwu-page
-  >
+      renwuTourAnchor="projects-add"
+    >
+      {{ 'projects.add-project' | transloco }}
+    </rw-button>
+    @if (containers | async; as entries) {
+      <renwu-directory
+        [items]="entries"
+        icon="s-project"
+        [prompt]="'renwu.find-project' | transloco"
+        [emptyTitle]="'projects.emptyTitle' | transloco"
+        [emptyHint]="'projects.emptyText' | transloco"
+      >
+        <rw-checkbox
+          tools
+          [ngModel]="showArchived | async"
+          (ngModelChange)="showArchived.next($event)"
+          [label]="'projects.show-archived-projects' | transloco"
+        />
+      </renwu-directory>
+    }
+  </renwu-page>
 </renwu-page-with-sidebar>
