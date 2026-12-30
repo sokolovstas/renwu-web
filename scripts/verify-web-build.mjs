@@ -41,7 +41,12 @@ for (const name of ['app', ...Object.keys(manifest)]) {
       name,
     );
   }
-  for (const { outFileName } of [...entry.shared, ...entry.exposes]) {
+  // Side-effect-free shared secondary entry points can tree-shake to zero bytes.
+  for (const { outFileName } of entry.shared) {
+    const file = join(dir, outFileName);
+    assert.ok(statSync(file).isFile(), file);
+  }
+  for (const { outFileName } of entry.exposes) {
     const file = join(dir, outFileName);
     assert.ok(statSync(file).size, file);
   }
