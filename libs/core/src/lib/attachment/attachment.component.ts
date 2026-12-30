@@ -58,7 +58,7 @@ export class AttachmentComponent implements OnInit {
   filesSendStart = new EventEmitter<void>();
 
   IMAGE_MIME_REGEX = new RegExp('^image/(p?jpe?g|gif|png|bmp)$', 'i');
-  dragLeaveTimeout: number;
+  dragLeaveTimeout: ReturnType<typeof globalThis.setTimeout>;
 
   constructor() {
     this.num = Math.round(Math.random() * 100000);

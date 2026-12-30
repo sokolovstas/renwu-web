@@ -11,7 +11,7 @@ export class RwTooltipDirective implements OnDestroy {
   private tooltipService = inject(RwTooltipService);
   private el = inject(ElementRef);
 
-  showTimeout = -1;
+  showTimeout: ReturnType<typeof globalThis.setTimeout> | -1 = -1;
   floatingCleanup: () => void;
 
   @Input()

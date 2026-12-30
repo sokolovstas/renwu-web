@@ -21,7 +21,7 @@ export class RxWebsocketSubject<IN, OUT> extends Subject<OUT> {
     timeout_wait_pong: 20000,
   };
 
-  timeId = 0;
+  timeId: ReturnType<typeof globalThis.setTimeout> | 0 = 0;
   connectionTimeout = 10000;
 
   defaultDeserializer = (e: MessageEvent<string>): OUT[] => {

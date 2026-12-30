@@ -792,7 +792,7 @@ export class RwVirtualScrollerComponent
     func: Function,
     wait: number,
   ): Function & { cancel: () => void } {
-    let timeout: number = undefined;
+    let timeout: ReturnType<typeof globalThis.setTimeout> | undefined;
     let _arguments = arguments;
     const result = function () {
       const _this = result;

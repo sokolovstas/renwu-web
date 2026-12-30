@@ -110,7 +110,7 @@ export class RwPolicyService {
   mapPolicySubjects: Map<string, Subject<boolean>>;
   teamName: string;
 
-  fetchTimeout = -1;
+  fetchTimeout: ReturnType<typeof globalThis.setTimeout> | -1 = -1;
   observerMap: {
     [key: string]: { s: Subject<boolean>; p: Partial<PolicyAsk> };
   };

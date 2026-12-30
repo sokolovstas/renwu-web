@@ -2,10 +2,12 @@ import { EventEmitter, Injectable, Output, inject } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { RwWebsocketService } from '../websocket/websocket.service';
 
+type Timer = ReturnType<typeof globalThis.setTimeout>;
+
 export class Loader {
   progress: number;
   onSetProgress: (value: number) => void;
-  timeout: number;
+  timeout: Timer;
 
   setProgress(value: number): void {
     this.progress = value;
@@ -32,13 +34,13 @@ export class RwLoaderService {
 
   loaderState = new BehaviorSubject<'none' | 'start' | 'hidden'>('none');
   workbotState = new BehaviorSubject<'none' | 'start' | 'hidden'>('none');
-  loadingNoneTimeout = 0;
+  loadingNoneTimeout?: Timer;
   private loaderStarted = false;
 
-  workbotNoneTimeout = 0;
+  workbotNoneTimeout?: Timer;
 
-  startTimeout = 0;
-  private publishTimer = 0;
+  startTimeout?: Timer;
+  private publishTimer?: Timer;
 
   loaders: Loader[] = [];
 

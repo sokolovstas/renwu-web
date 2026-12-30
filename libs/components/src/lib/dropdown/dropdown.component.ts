@@ -153,11 +153,11 @@ export class RwDropDownComponent implements OnDestroy {
 
   floatingCleanup: () => void;
 
-  calculateTimeout: number;
+  calculateTimeout: ReturnType<typeof globalThis.setTimeout>;
 
-  closeTimeout: number;
+  closeTimeout: ReturnType<typeof globalThis.setTimeout>;
 
-  dropDownTimeout: number;
+  dropDownTimeout: ReturnType<typeof globalThis.setTimeout>;
 
   leaveDropdownHandler: () => void;
 
