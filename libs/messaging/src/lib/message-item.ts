@@ -1,9 +1,43 @@
-import { PulseIssueChangeEvent, PulseItemPayload } from '@renwu/core';
+import { PulseIssueChangeEvent, PulseItemPayload, User } from '@renwu/core';
 import { JSONUtils } from '@renwu/utils';
 import { getUnixTime } from 'date-fns';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { Message, MessageType } from './data/messages.model';
 import { MessageDestination } from './message-destination';
+
+// Container activity and chat share the same pulse payload, including older text-only notifications.
+export function pulseFromMessage(
+  message: Message,
+  author?: User,
+): PulseIssueChangeEvent | undefined {
+  if (!message?.payload) return undefined;
+  const payload = JSONUtils.parse<PulseItemPayload>(message.payload, []);
+  if (!Array.isArray(payload)) return undefined;
+  const changes = payload.filter(
+    (change) => change && typeof change.field_name === 'string',
+  );
+  const source = changes[0];
+  if (!source || (!source.id && !source.key)) return undefined;
+  return {
+    author:
+      author ||
+      (message.author
+        ? {
+            id: message.author.id,
+            full_name: message.author.name,
+            avatar_id: message.author.avatarId,
+          }
+        : undefined),
+    fields_changes: changes,
+    date: Date.parse(message.createTime) || undefined,
+    source_id: source.id || source.key,
+    source: {
+      id: source.id,
+      key: source.key,
+      title: typeof source.title === 'string' ? source.title : '',
+    },
+  };
+}
 
 export class MessageItem {
   id: string;
@@ -49,7 +83,7 @@ export class MessageItem {
   sending: boolean;
   new: BehaviorSubject<boolean>;
 
-  newsData: PulseIssueChangeEvent;
+  newsData?: PulseIssueChangeEvent;
 
   constructor(message: Message, destination: MessageDestination) {
     this.message = message;
@@ -109,26 +143,14 @@ export class MessageItem {
 
     this.eventTime = new Date();
 
-    if (this.message.payload) {
-      const userService = this.destination.service.userService;
-      const changes = JSONUtils.parse<PulseItemPayload>(
-        this.message.payload,
-        undefined,
-      );
-      this.newsData = {
-        author: userService.getUserById(this.message.author.id),
-        fields_changes: changes,
-        date: new Date(this.message.createTime).getTime(),
-        source_id: changes[0].id,
-        type: undefined,
-        source: {
-          id: changes[0].id,
-          key: changes[0].key,
-          title: changes[0].title,
-        },
-      };
-    }
-
+    this.newsData = pulseFromMessage(
+      this.message,
+      this.message.payload && this.message.author?.id
+        ? this.destination?.service.userService.getUserById(
+            this.message.author.id,
+          )
+        : undefined,
+    );
     this.updated.next();
   }
   markAsRead(): void {
