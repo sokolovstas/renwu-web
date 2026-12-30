@@ -147,16 +147,6 @@ steps:
       target:
         - production
 
-  - name: rename-dev
-    image: golang:1.19
-    commands:
-      - find dist/ -type f -exec sed -i 's#renwu.ru#dev.renwu.ru#g' {} \;
-    when:
-      event:
-        - promote
-      target:
-        - dev
-
   - name: docker-dev
     image: plugins/docker
     volumes:
@@ -200,16 +190,6 @@ steps:
 
   # Push to 1.4 publishes the same dev image and runs the same dev deploy.
   # Promote to dev and production is unchanged. Production is not autodeployed.
-  - name: rename-dev-1.4
-    image: golang:1.19
-    commands:
-      - find dist/ -type f -exec sed -i 's#renwu.ru#dev.renwu.ru#g' {} \;
-    when:
-      branch:
-        - 1.4
-      event:
-        - push
-
   - name: docker-dev-1.4
     image: plugins/docker
     volumes:

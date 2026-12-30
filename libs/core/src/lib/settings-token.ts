@@ -1,7 +1,7 @@
 import { InjectionToken } from '@angular/core';
 
 export class RwCoreSettings {
-  _root = 'renwu.ru';
+  _root: string;
   production = false;
   envName = 'base';
   isDebug = false;
@@ -25,7 +25,10 @@ export class RwCoreSettings {
   documentsApiUrl: string;
   maxSizeAttachment = 200 * 1024 * 1024;
 
-  constructor() {
+  constructor(hostname = globalThis.location?.hostname) {
+    // Stage and production serve the same hashed assets. Never derive an
+    // arbitrary API origin from a hostname supplied by the browser.
+    this._root = hostname === 'dev.renwu.ru' ? 'dev.renwu.ru' : 'renwu.ru';
     this.updateURL();
   }
 
