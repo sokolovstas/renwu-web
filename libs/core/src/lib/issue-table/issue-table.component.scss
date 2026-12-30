@@ -73,7 +73,7 @@ rw-select {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  renwu-issue-table-header-column.rw-sorttablecolumnhead {
+  .rw-sorttablecolumnhead.group-heading {
     padding: 2px 1px;
   }
 }
@@ -173,7 +173,18 @@ rw-select {
 }
 
 @media (width >= 852px) {
-  @container issue-list (width > 600px) {
+  // At the smallest desktop viewport the issue list is about 540px wide.
+  // Keep a single set of column tracks for the header and rows in that range.
+  @container issue-list (500px <= width <= 630px) {
+    .groupable {
+      .renwu-issue-table__header,
+      .renwu-issue-table__body-wrapper {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 84px 44px 82px 106px;
+      }
+    }
+  }
+  @container issue-list (width >= 500px) {
     .group-label,
     .toolbar rw-select {
       display: none;
@@ -183,7 +194,7 @@ rw-select {
       .renwu-issue-table__header {
         padding-block: 1px;
         .rw-sorttablecolumnhead:not(.group-heading) {
-          padding-bottom: 22px;
+          padding-bottom: 26px;
         }
       }
       // The auto-hide order normally drops Resolution before the other group fields.
