@@ -1,7 +1,50 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { SourceTextModule } from 'node:vm';
+
+// Link the emitted ES modules without running browser code. A successful
+// compilation and valid hashes cannot catch imports missing from a shared
+// CommonJS wrapper, e.g. a named export requested from a default-only module.
+async function verifyImports(dir, entry) {
+  const shared = new Map(
+    entry.shared.map(({ packageName, outFileName }) => [
+      packageName,
+      join(dir, outFileName),
+    ]),
+  );
+  const modules = new Map();
+  function readModule(file) {
+    if (!modules.has(file)) {
+      modules.set(
+        file,
+        new SourceTextModule(readFileSync(file, 'utf8'), { identifier: file }),
+      );
+    }
+    return modules.get(file);
+  }
+  function resolveImport(specifier, from) {
+    const file = specifier.startsWith('.')
+      ? join(dirname(from.identifier), specifier)
+      : shared.get(specifier);
+    assert.ok(file, `Cannot resolve ${specifier} from ${from.identifier}`);
+    return readModule(file);
+  }
+
+  // The shell uses dynamic import for bootstrap. Include lazy chunks too.
+  const roots = [
+    ...entry.exposes.map((e) => e.outFileName),
+    ...entry.shared
+      .filter((e) => e.packageName.startsWith('@renwu/'))
+      .map((e) => e.outFileName),
+    ...readdirSync(dir).filter((f) => /^(?:chunk|main)-[\w-]+\.js$/.test(f)),
+  ];
+  for (const file of roots) {
+    const mod = readModule(join(dir, file));
+    if (mod.status === 'unlinked') await mod.link(resolveImport);
+  }
+}
 
 const output = 'dist/apps';
 const shell = join(output, 'app/browser');
@@ -50,6 +93,7 @@ for (const name of ['app', ...Object.keys(manifest)]) {
     const file = join(dir, outFileName);
     assert.ok(statSync(file).size, file);
   }
+  await verifyImports(dir, entry);
 }
 console.log(
   `Verified shell, service worker and ${Object.keys(manifest).length} remotes`,

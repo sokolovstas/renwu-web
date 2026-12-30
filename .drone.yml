@@ -67,7 +67,7 @@ steps:
       - npx nx build todos --baseHref /app/modules/todos/
       - npx nx build boards --baseHref /app/modules/boards/
       - npx nx build documents --baseHref /app/modules/documents/
-      - node scripts/verify-web-build.mjs
+      - node --experimental-vm-modules scripts/verify-web-build.mjs
     when:
       event:
         - push
@@ -99,7 +99,7 @@ steps:
       - npx nx build todos --baseHref /app/modules/todos/
       - npx nx build boards --baseHref /app/modules/boards/
       - npx nx build documents --baseHref /app/modules/documents/
-      - node scripts/verify-web-build.mjs
+      - node --experimental-vm-modules scripts/verify-web-build.mjs
     when:
       event:
         - promote

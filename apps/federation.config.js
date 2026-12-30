@@ -28,6 +28,9 @@ function withNativeFederationCommon(config) {
       '@renwu/todos',
       '@renwu/documents',
       'antlr4',
+      // Bundle this CommonJS dependency with its consumer. A separately
+      // shared ESM wrapper only exports default and breaks named imports.
+      'duration-fns',
       'prosemirror-commands/import',
       'prosemirror-commands/require',
       'prosemirror-dropcursor/import',
