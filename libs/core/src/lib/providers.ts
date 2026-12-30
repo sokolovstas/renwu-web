@@ -39,6 +39,7 @@ import { RwWebsocketService } from './websocket/websocket.service';
 import { TranslocoService } from '@jsverse/transloco';
 import { SelectModelLabel } from './select/label';
 import { SelectModelIssue } from './select/issue';
+import { SelectModelIssueGroup } from './select/issue-group';
 
 export function initSelectorModels(): Record<string, () => ISelectModel<any>> {
   return {
@@ -78,6 +79,7 @@ export function initSelectorModels(): Record<string, () => ISelectModel<any>> {
     Timezones: () => new SelectModelTimezone(),
     /** Issue picker: `/issue/options` (recent issues when search is empty). */
     Issue: () => new SelectModelIssue(),
+    IssueGroup: () => new SelectModelIssueGroup(),
     IssueLink: () => new SelectModelIssue(),
   };
 }

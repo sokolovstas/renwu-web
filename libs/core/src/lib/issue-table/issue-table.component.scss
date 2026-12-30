@@ -1,26 +1,173 @@
-:host {
-  display: flex;
-  width: 100%;
-  overflow: hidden;
-}
-.renwu-issue-table__wrapper {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-}
-.renwu-issue-table__header {
-  display: flex;
-  flex-direction: row;
-}
+:host,
+.renwu-issue-table__wrapper,
 .renwu-issue-table__body {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   width: 100%;
+  min-height: 0;
 }
+:host {
+  container: issue-list / inline-size;
+  &:not(.fixed) {
+    flex: none;
+  }
+  font-size: 14px;
+}
+.toolbar,
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+}
+.toolbar {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.total {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--gray-700);
+  strong {
+    font-variant-numeric: tabular-nums;
+    color: var(--black);
+  }
+}
+rw-select {
+  flex: 0 1 174px;
+  min-width: 0;
+  font-size: 14px;
+}
+.group-label {
+  color: var(--gray-700);
+  font-size: 13px;
+  margin-left: auto;
+}
+.renwu-issue-table__header,
 .renwu-issue-table__body-wrapper {
   display: flex;
-  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+}
+.renwu-issue-table__header {
+  flex: none;
+  background: var(--gray-100);
+  border: 0;
+  border-radius: 9px;
+  font-size: 14px;
+  color: var(--gray-700);
+  padding: 3px 0;
+  overflow: hidden;
+  &:hover {
+    flex: none;
+    background: var(--gray-100);
+  }
+  .rw-sorttablecolumnhead {
+    font-weight: 600;
+    padding: 2px 5px;
+    min-width: 0;
+    font-size: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  renwu-issue-table-header-column.rw-sorttablecolumnhead {
+    padding: 2px 1px;
+  }
 }
 .renwu-issue-table__body-scrollable {
   overflow: auto;
+}
+.renwu-issue-table__body .renwu-issue-table__body-wrapper {
+  cursor: pointer;
+  flex: none;
+  min-height: 52px;
+  border-bottom: 1px solid var(--gray-200);
+  background-color: transparent;
+  .rw-sorttablecolumn {
+    padding-block: 10px;
+    min-width: 0;
+  }
+  &:hover,
+  &:focus-visible {
+    background-color: color-mix(in srgb, var(--accent-color) 7%, transparent);
+    border-radius: 8px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: -2px;
+  }
+}
+.title-heading,
+.issue-title {
+  padding-left: 12px !important;
+}
+.issue-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.metadata,
+.key {
+  color: var(--gray-700);
+  font-size: 12px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.metadata {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.estimate-small {
+  display: none;
+}
+.footer {
+  margin-top: 10px;
+  justify-content: flex-end;
+}
+.footer:empty {
+  display: none;
+}
+@container issue-list (max-width: 600px) {
+  .toolbar {
+    gap: 6px;
+  }
+  .group-label {
+    display: none;
+  }
+  rw-select {
+    flex: 1 1 92px;
+    margin-left: 0;
+  }
+  .title-heading,
+  .issue-title {
+    padding-left: 6px !important;
+  }
+  .estimate-small {
+    display: inline;
+  }
+
+  .renwu-issue-table__header .rw-sorttablecolumnhead,
+  .renwu-issue-table__body .rw-sorttablecolumn {
+    flex-basis: 7.5em !important;
+  }
+  .renwu-issue-table__header .title-heading,
+  .renwu-issue-table__body .issue-title {
+    flex-basis: 100% !important;
+  }
+  // The automatic column priority cutoff hides status just below 290px.
+  .status-heading,
+  .status-cell {
+    display: flex !important;
+  }
+  .footer {
+    justify-content: center;
+  }
 }

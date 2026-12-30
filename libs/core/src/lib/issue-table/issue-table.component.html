@@ -1,50 +1,86 @@
+@if (groupable || showExport) {
+  <div class="toolbar">
+    <span class="total" role="status">
+      {{ 'core.table-count' | transloco }}
+      <strong>{{ issues?.length || 0 }}</strong>
+    </span>
+    @if (groupable) {
+      <span class="group-label">{{ 'core.table-group' | transloco }}</span>
+      <rw-select
+        modelName="IssueGroup"
+        [attr.title]="'core.table-group' | transloco"
+        [attr.aria-label]="'core.table-group' | transloco"
+        [ngModel]="listOptions.group.field"
+        (ngModelChange)="groupBy($event)"
+      />
+    }
+    @if (showExport) {
+      <rw-button
+        typeButton="quiet"
+        iconClass="download"
+        iconSize="normal"
+        [disabled]="!issues?.length"
+        [text]="'core.export-list' | transloco"
+        (clicked)="openExporter()"
+      />
+    }
+  </div>
+}
 <div
   class="renwu-issue-table__wrapper"
   rwSortTable="issues"
   [autohideColumns]="true"
-  >
+>
   <ng-content select="[header]" />
   <div class="renwu-issue-table__header" [rwSortTableRow]="-1">
-    <!-- <div rwSortTableColumnHead="key">{{ 'core.key' | transloco }}</div> -->
-    <div rwSortTableColumnHead="title">{{ 'core.title' | transloco }}</div>
-    <renwu-issue-table-header-column rwSortTableColumnHead="priority"
-      [groupable]="groupable"
+    <renwu-issue-table-header-column
+      rwSortTableColumnHead="title"
+      class="title-heading"
+      [sortable]="sortable"
+      [listOptions]="listOptions"
+      (listOptionsChange)="updateListOptions($event)"
+      key="title"
+      label="{{ 'core.title' | transloco }}"
+    />
+    <renwu-issue-table-header-column
+      rwSortTableColumnHead="priority"
       [sortable]="sortable"
       [listOptions]="listOptions"
       (listOptionsChange)="updateListOptions($event)"
       key="priority"
       label="{{ 'core.priority' | transloco }}"
-     />
-    <renwu-issue-table-header-column rwSortTableColumnHead="type"
-      [groupable]="groupable"
+    />
+    <renwu-issue-table-header-column
+      rwSortTableColumnHead="type"
       [sortable]="sortable"
       [listOptions]="listOptions"
       (listOptionsChange)="updateListOptions($event)"
       key="type"
       label="{{ 'core.type' | transloco }}"
-     />
-    <renwu-issue-table-header-column rwSortTableColumnHead="resolution"
-      [groupable]="groupable"
+    />
+    <renwu-issue-table-header-column
+      rwSortTableColumnHead="resolution"
       [sortable]="sortable"
       [listOptions]="listOptions"
       (listOptionsChange)="updateListOptions($event)"
       key="resolution"
       label="{{ 'core.resolution' | transloco }}"
-     />
+    />
     <div rwSortTableColumnHead="estimated_time">
       {{ 'core.estimated-time' | transloco }}
     </div>
     <div rwSortTableColumnHead="completion">
       {{ 'core.completion' | transloco }}
     </div>
-    <renwu-issue-table-header-column rwSortTableColumnHead="status"
-      [groupable]="groupable"
+    <renwu-issue-table-header-column
+      class="status-heading"
+      rwSortTableColumnHead="status"
       [sortable]="sortable"
       [listOptions]="listOptions"
       (listOptionsChange)="updateListOptions($event)"
       key="status"
       label="{{ 'core.status' | transloco }}"
-     />
+    />
     <div rwSortTableColumnHead="assignes">
       {{ 'core.assignes' | transloco }}
     </div>
@@ -72,20 +108,36 @@
   <div
     class="renwu-issue-table__body"
     [class.renwu-issue-table__body-scrollable]="fixedHeader"
-    >
-    @for (issue of issues; track issue; let i = $index) {
+  >
+    @for (issue of visibleIssues; track $index; let i = $index) {
       <div
         class="renwu-issue-table__body-wrapper"
-        (click)="clicked.next(issue)"
+        role="link"
+        tabindex="0"
+        (click)="clicked.emit(issue)"
+        (keydown)="openFromKey(issue, $event)"
         [rwSortTableRow]="i"
-        >
-        <!-- <div rwSortTableColumn="key">{{ issue.key }}</div> -->
-        <div rwSortTableColumn="title">{{ issue.key }} - {{ issue.title }}</div>
+      >
+        <div rwSortTableColumn="title" class="issue-title">
+          <div class="metadata">
+            <span class="key">{{ issue.key }}</span>
+            @if (issue.estimated_time) {
+              <span class="estimate-small">{{
+                issue.estimated_time | rwDurationToString: 'workdays'
+              }}</span>
+            }
+          </div>
+          <span>{{ issue.title }}</span>
+        </div>
         <div rwSortTableColumn="priority">
-          <renwu-issue-priority [value]="issue.priority" />
+          @if (issue.priority) {
+            <renwu-issue-priority [value]="issue.priority" />
+          }
         </div>
         <div rwSortTableColumn="type">
-          <renwu-issue-type [value]="issue.type" />
+          @if (issue.type) {
+            <renwu-issue-type [value]="issue.type" />
+          }
         </div>
         <div rwSortTableColumn="resolution">
           {{ issue.resolution?.label }}
@@ -93,23 +145,30 @@
         <div rwSortTableColumn="estimated_time">
           {{ issue.estimated_time | rwDurationToString: 'workdays' }}
         </div>
-        <div rwSortTableColumn="completion">{{ issue.completion }}</div>
-        <div rwSortTableColumn="status">
-          <renwu-issue-status [value]="issue.status" />
+        <div rwSortTableColumn="completion">
+          @if (issue.completion !== null && issue.completion !== undefined) {
+            {{ issue.completion }}%
+          }
+        </div>
+        <div rwSortTableColumn="status" class="status-cell">
+          @if (issue.status) {
+            <renwu-issue-status [value]="issue.status" [fontSizePx]="12" />
+          }
         </div>
         <div rwSortTableColumn="assignes">
           <renwu-issue-assignees [issue]="issue" />
         </div>
         <div rwSortTableColumn="skill">{{ issue.skill }}</div>
         <div rwSortTableColumn="milestones">
-          <renwu-issue-milestones [value]="issue.milestones"
-           />
+          <renwu-issue-milestones [value]="issue.milestones" />
         </div>
         <div rwSortTableColumn="affected_versions">
           {{ issue.affected_versions }}
         </div>
         <div rwSortTableColumn="reporter">
-          <renwu-avatar [user]="issue.reporter" />
+          @if (issue.reporter) {
+            <renwu-avatar [user]="issue.reporter" />
+          }
         </div>
         <div rwSortTableColumn="date_created">
           {{ issue.date_created | rwDate: 'P p' }}
@@ -123,18 +182,17 @@
       </div>
     }
   </div>
-  <div class="flex flex-row">
-    <div class="flex flex-row flex-1 basis-full">
-      <ng-content select="[footer]" />
-    </div>
-
-    @if (showExport) {
-      <rw-button
-        class="ml-4 items-end"
-        typeButton="link"
-        (clicked)="openExporter()"
-        >{{ 'core.export-list' | transloco }}</rw-button
-        >
-      }
-    </div>
+  <div class="footer">
+    <ng-content select="[footer]" />
+    @if (issues?.length > pageSize) {
+      <rw-pager
+        [currentPage]="page"
+        [pagesCountLimit]="3"
+        [pageSize]="pageSize"
+        [rowsCount]="issues.length"
+        [showPages]="true"
+        (pageChanged)="changePage($event)"
+      />
+    }
   </div>
+</div>

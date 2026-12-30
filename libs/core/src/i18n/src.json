@@ -143,5 +143,10 @@
   "query-hints": "core.query-hints",
   "query-loading": "core.query-loading",
   "group-empty": "core.group-empty",
-  "task-count-unit": "core.task-count-unit"
+  "task-count-unit": "core.task-count-unit",
+  "table-count": "core.table-count",
+  "table-group": "core.table-group",
+  "table-desc": "core.table-desc",
+  "table-asc": "core.table-asc",
+  "table-unsort": "core.table-unsort"
 }

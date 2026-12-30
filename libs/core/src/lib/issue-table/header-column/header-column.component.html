@@ -1,41 +1,43 @@
-@if (!filterable) {
-  <rw-text-with-tooltip label="{{ label }}" />
-}
 @if (filterable) {
-  <rw-text-input class="header-filter"
-    [class.active]="!!listOptions.textFilter[key]"
-    [(ngModel)]="listOptions.textFilter[key]"
+  <rw-text-input
+    [ngModel]="listOptions.textFilter[key]"
     [live]="true"
     [liveDebounce]="350"
-    (ngModelChange)="changeFilter()"
-    prompt="{{ label }}"
+    (ngModelChange)="changeFilter($event)"
+    [ariaLabel]="label"
+    [placeholder]="label"
     [showClear]="true"
-     />
+  />
 }
-@if (
-  filterable ||
-  (listOptions?.sort?.direction && listOptions?.sort?.field === key)
-  ) {
-  <rw-icon class="icon-sort"
-    [class.none]="
-    !(listOptions?.sort?.direction && listOptions?.sort?.field === key)
+@if (sortable) {
+  @let action =
+    (direction === 'up'
+      ? 'core.table-desc'
+      : direction === 'down'
+        ? 'core.table-unsort'
+        : 'core.table-asc'
+    ) | transloco;
+  <rw-button
+    typeButton="quiet"
+    padding="5px 4px"
+    [timeout]="0"
+    [iconClass]="
+      direction === 'up'
+        ? 'sort-asc'
+        : direction === 'down'
+          ? 'sort-dsc'
+          : undefined
     "
-    [states]="{ down: 'sort-dsc', up: 'sort-asc', undefined: 'sort-none' }"
-    size="normal"
-    [state]="
-    listOptions?.sort?.field === key ? listOptions?.sort?.direction : undefined
-    "
-   />
-}
-@if (groupable) {
-  <div
-    class="sort-bar"
-    [class.sort-bar-active]="listOptions?.group?.field === key"
-    (click)="onGroup(key, $event)"
-    >
-    <div class="sort-bar-item">&nbsp;</div>
-    <div class="sort-bar-item">&nbsp;</div>
-    <div class="sort-bar-item">&nbsp;</div>
-    <div class="sort-bar-item">&nbsp;</div>
-  </div>
+    [class.sorted]="!!direction"
+    iconSize="normal"
+    [attr.aria-label]="label + ' · ' + action"
+    [attr.title]="label + ' · ' + action"
+    (clicked)="sortColumn()"
+  >
+    @if (!filterable) {
+      <span class="label">{{ label }}</span>
+    }
+  </rw-button>
+} @else if (!filterable) {
+  <span class="label" [attr.title]="label">{{ label }}</span>
 }

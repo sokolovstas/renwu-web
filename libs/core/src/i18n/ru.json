@@ -49,7 +49,7 @@
   "date-created": "Создано",
   "date-status-changed": "Статус изменен",
   "date-last-update": "Обновлено",
-  "export-list": "экспорт",
+  "export-list": "Экспорт",
   "manual-task-is-not-scheduled": "Ручная задача не запланирована",
   "suitable-assignee-not-found": "Подходящий исполнитель не найден",
   "uncompleted-task-in-the-past": "Не завершенная задача в прошлом",
@@ -143,5 +143,10 @@
   "query-hints": "Подсказки фильтра",
   "query-loading": "Загрузка фильтров…",
   "group-empty": "Без значения",
-  "task-count-unit": "задач"
+  "task-count-unit": "задач",
+  "table-count": "Задач",
+  "table-group": "Группировка",
+  "table-desc": "По убыванию",
+  "table-asc": "По возрастанию",
+  "table-unsort": "Сбросить сортировку"
 }

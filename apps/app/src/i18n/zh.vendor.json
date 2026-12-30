@@ -117,7 +117,7 @@
     "date-created": "core.date-created",
     "date-status-changed": "core.date-status-changed",
     "date-last-update": "core.date-last-update",
-    "export-list": "core.export-list",
+    "export-list": "导出",
     "manual-task-is-not-scheduled": "core.manual-task-is-not-scheduled",
     "suitable-assignee-not-found": "core.suitable-assignee-not-found",
     "uncompleted-task-in-the-past": "core.uncompleted-task-in-the-past",
@@ -211,7 +211,12 @@
     "query-hints": "筛选建议",
     "query-loading": "正在加载筛选…",
     "group-empty": "无值",
-    "task-count-unit": "个任务"
+    "task-count-unit": "个任务",
+    "table-count": "任务数",
+    "table-group": "分组方式",
+    "table-desc": "降序排列",
+    "table-asc": "升序排列",
+    "table-unsort": "清除排序"
   },
   "renwu": {
     "dashboard": "renwu.dashboard",

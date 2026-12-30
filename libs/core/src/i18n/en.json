@@ -49,7 +49,7 @@
   "date-created": "Date created",
   "date-status-changed": "Date status changed",
   "date-last-update": "Date last update",
-  "export-list": "export",
+  "export-list": "Export",
   "manual-task-is-not-scheduled": "Manual task is not scheduled",
   "suitable-assignee-not-found": "Suitable assignee not found",
   "uncompleted-task-in-the-past": "Uncompleted task in the past",
@@ -143,5 +143,10 @@
   "query-hints": "Filter suggestions",
   "query-loading": "Loading filters…",
   "group-empty": "No value",
-  "task-count-unit": "tasks"
+  "task-count-unit": "tasks",
+  "table-count": "Tasks",
+  "table-group": "Group by",
+  "table-desc": "Sort descending",
+  "table-asc": "Sort ascending",
+  "table-unsort": "Clear sorting"
 }
