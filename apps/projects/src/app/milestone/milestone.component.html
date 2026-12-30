@@ -12,23 +12,25 @@
       {{ date | rwDate: 'PP' }}</span
     >
   }
-  @if (milestone(); as item) {
-    <rw-button
-      action
-      typeButton="quiet"
-      iconClass="pen"
-      [attr.aria-label]="'projects.edit-milestone' | transloco"
-      [text]="'projects.edit-milestone' | transloco"
-      (clicked)="edit(item)"
-    />
-    <rw-button
-      action
-      iconClass="add-bold"
-      typeButton="primary"
-      [text]="'projects.add-task' | transloco"
-      (clicked)="addTaskToMilestone()"
-    />
-  }
+  <ng-container action>
+    @if (milestone(); as item) {
+      <rw-button
+        action
+        typeButton="quiet"
+        iconClass="pen"
+        [attr.aria-label]="'projects.edit-milestone' | transloco"
+        [text]="'projects.edit-milestone' | transloco"
+        (clicked)="edit(item)"
+      />
+      <rw-button
+        action
+        iconClass="add-bold"
+        typeButton="primary"
+        [text]="'projects.add-task' | transloco"
+        (clicked)="addTaskToMilestone()"
+      />
+    }
+  </ng-container>
   @if (milestone(); as item) {
     @if (item.archived) {
       <p class="description">{{ 'projects.in-archive' | transloco }}</p>
