@@ -1,8 +1,9 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RwDataService, RwDocument } from '@renwu/core';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
+import { TaskSectionDataService } from '../task-sections/task-section-data.service';
 import { TaskDocumentsComponent } from './documents.component';
 import { provideRwIssueServiceShellMock } from '../../testing/task-rw-issue-service.mock';
 import { provideTranslocoStub } from '../../testing/transloco-stub';
@@ -41,22 +42,43 @@ describe('TaskDocumentsComponent', () => {
     });
   });
 
-  it('fetches documents for the current issue id', (done) => {
+  it('shares the documents used by the badge with the panel', () => {
+    const observe = jest.fn();
+    const sub = TestBed.inject(TaskSectionDataService).documents$.subscribe(
+      observe,
+    );
     setup();
-    component.documents$.subscribe((docs) => {
-      expect(docsListDocuments).toHaveBeenCalledWith('1');
-      expect(docs).toEqual([sampleDoc]);
-      done();
+    expect(docsListDocuments).toHaveBeenCalledTimes(1);
+    expect(docsListDocuments).toHaveBeenCalledWith('1');
+    expect(observe).toHaveBeenLastCalledWith({
+      state: 'ready',
+      data: [sampleDoc],
     });
+    sub.unsubscribe();
   });
 
-  it('emits null (not an empty list) when the fetch fails, to render the error state', (done) => {
-    docsListDocuments.mockReturnValue(throwError(() => new Error('boom')));
+  it('distinguishes loading, a failed request and an empty result, and retries', () => {
+    const response = new Subject<RwDocument[]>();
+    docsListDocuments
+      .mockReturnValueOnce(response)
+      .mockReturnValueOnce(throwError(() => new Error('boom')))
+      .mockReturnValueOnce(of([]));
     setup();
-    component.documents$.subscribe((docs) => {
-      expect(docs).toBeNull();
-      done();
-    });
+    expect(fixture.nativeElement.querySelector('[role=status]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
+    response.complete();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]')).toBeTruthy();
+    fixture.nativeElement.querySelector('[role=alert] rw-button').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]')).toBeTruthy();
+    fixture.nativeElement.querySelector('[role=alert] rw-button').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('p').textContent).toContain(
+      'task.documents-empty',
+    );
+    expect(docsListDocuments).toHaveBeenCalledTimes(3);
   });
 
   it('links the document in a new tab', () => {
@@ -78,5 +100,8 @@ describe('TaskDocumentsComponent', () => {
       'noopener,noreferrer',
     );
     openSpy.mockRestore();
+    component.refreshAfterCreate();
+    component.refreshAfterCreate();
+    expect(docsListDocuments).toHaveBeenCalledTimes(2);
   });
 });

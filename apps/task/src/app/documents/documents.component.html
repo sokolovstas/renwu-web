@@ -1,5 +1,5 @@
-@let docs = documents$ | async;
-@let issueId = issueId$ | async;
+@let result = sections.documents$ | async;
+@let issueId = sections.issueId$ | async;
 <header>
   <h2>{{ 'task.documents' | transloco }}</h2>
   @if (issueId && issueId !== 'new') {
@@ -13,10 +13,22 @@
     >
   }
 </header>
-@if (docs === null) {
-  <p>{{ 'task.documents-error' | transloco }}</p>
+@if (result?.state === 'loading') {
+  <p role="status">{{ 'task.section-loading' | transloco }}</p>
+} @else if (result?.state === 'failed') {
+  <div role="alert">
+    <span>{{ 'task.documents-error' | transloco }}</span>
+    <rw-button
+      typeButton="quiet"
+      [timeout]="0"
+      (clicked)="sections.reloadDocuments.next(issueId)"
+      [text]="'task.retry' | transloco"
+    />
+  </div>
+} @else if (result?.state === 'new') {
+  <p>{{ 'task.documents-save-first' | transloco }}</p>
 } @else {
-  @for (doc of docs; track doc.id) {
+  @for (doc of result?.data; track doc.id) {
     <a [href]="'/document/' + doc.id" target="_blank" rel="noopener noreferrer">
       <rw-icon icon="document" size="normal" />
       <span class="details">

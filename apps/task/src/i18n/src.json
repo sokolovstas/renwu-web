@@ -51,5 +51,7 @@
   "custom-fields-empty": "task.custom-fields-empty",
   "history-loading": "task.history-loading",
   "history-failed": "task.history-failed",
-  "retry": "task.retry"
+  "retry": "task.retry",
+  "section-loading": "task.section-loading",
+  "documents-save-first": "task.documents-save-first"
 }

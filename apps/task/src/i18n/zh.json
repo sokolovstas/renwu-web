@@ -51,5 +51,7 @@
   "custom-fields-empty": "暂无外部链接。",
   "history-loading": "正在加载历史记录…",
   "history-failed": "无法加载历史记录。",
-  "retry": "重试"
+  "retry": "重试",
+  "section-loading": "正在加载…",
+  "documents-save-first": "保存任务后即可关联文档。"
 }

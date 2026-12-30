@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { RwIssueService } from '@renwu/core';
+import { RwDataService, RwIssueService } from '@renwu/core';
 import { firstValueFrom } from 'rxjs';
 import { createRwIssueServiceShellMock } from '../../testing/task-rw-issue-service.mock';
 import { TaskSectionDataService } from './task-section-data.service';
@@ -24,7 +24,10 @@ describe('TaskSectionDataService', () => {
       },
     });
     TestBed.configureTestingModule({
-      providers: [{ provide: RwIssueService, useValue: mock }],
+      providers: [
+        { provide: RwIssueService, useValue: mock },
+        { provide: RwDataService, useValue: {} },
+      ],
     });
     const view = await firstValueFrom(
       TestBed.inject(TaskSectionDataService).customFields$,

@@ -4,6 +4,7 @@
   --muted: color-mix(in srgb, var(--black) 65%, var(--white));
 }
 header,
+[role='alert'],
 a {
   display: flex;
   align-items: center;
@@ -46,6 +47,10 @@ rw-icon {
   line-height: 1.4;
   overflow-wrap: anywhere;
   font-weight: 500;
+}
+[role='alert'] {
+  flex-wrap: wrap;
+  color: var(--error-color);
 }
 .meta,
 p {

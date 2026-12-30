@@ -1,21 +1,17 @@
 import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  inject,
+} from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   RwDatePipe,
   RwIconComponent,
   RwButtonComponent,
 } from '@renwu/components';
-import { RwDataService, RwDocument, RwIssueService } from '@renwu/core';
-import {
-  Observable,
-  defaultIfEmpty,
-  catchError,
-  distinctUntilChanged,
-  map,
-  of,
-  switchMap,
-} from 'rxjs';
+import { TaskSectionDataService } from '../task-sections/task-section-data.service';
 
 @Component({
   selector: 'renwu-task-documents',
@@ -32,31 +28,23 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaskDocumentsComponent {
-  private readonly issueService = inject(RwIssueService);
-  private readonly dataService = inject(RwDataService);
-
-  readonly issueId$ = this.issueService.issue.pipe(
-    map((issue) => issue?.id),
-    distinctUntilChanged(),
-  );
-
-  documents$: Observable<RwDocument[] | null> = this.issueId$.pipe(
-    switchMap((id): Observable<RwDocument[] | null> => {
-      if (!id || id === 'new') {
-        return of([]);
-      }
-      return this.dataService.docsListDocuments(String(id)).pipe(
-        defaultIfEmpty(null),
-        catchError(() => of(null)),
-      );
-    }),
-  );
+  readonly sections = inject(TaskSectionDataService);
+  private creatingFor?: string;
 
   createDocument(id: string): void {
+    this.creatingFor = id;
     globalThis.open(
       `/document?issue=${encodeURIComponent(id)}`,
       '_blank',
       'noopener,noreferrer',
     );
+  }
+
+  @HostListener('window:focus')
+  refreshAfterCreate(): void {
+    if (this.creatingFor) {
+      this.sections.reloadDocuments.next(this.creatingFor);
+      this.creatingFor = undefined;
+    }
   }
 }

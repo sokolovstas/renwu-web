@@ -223,31 +223,15 @@ export class DetailComponent implements OnDestroy {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  private documentsTotal = this.issueService.issue.pipe(
-    map((issue) => issue?.id),
-    distinctUntilChanged(),
-    switchMap((id) => {
-      if (!id || id === 'new') {
-        return of(0);
-      }
-      return this.dataService.docsListDocuments(String(id)).pipe(
-        map((docs) => docs.length),
-        catchError(() => of(0)),
-      );
-    }),
-    startWith(0),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
   sectionCounts = combineLatest([
     this.issueService.issueForm.valueChanges.pipe(startWith(null)),
     this.issueService.issue,
     this.issueService.pendingSubtasks.pipe(startWith([])),
     this.loadedChildsTotal,
-    this.documentsTotal,
+    this.sectionData.documents$,
     this.sectionData.customFields$,
   ]).pipe(
-    map(([, issue, pending, loadedChildsTotal, documentsTotal, custom]) =>
+    map(([, issue, pending, loadedChildsTotal, documents, custom]) =>
       // The form is populated before the tab strip subscribes, sometimes silently.
       computeTaskSectionCounts(
         this.issueService.issueForm.getRawValue(),
@@ -255,7 +239,7 @@ export class DetailComponent implements OnDestroy {
         {
           pendingSubtasks: pending?.length ?? 0,
           loadedChildsTotal,
-          documentsTotal,
+          documentsTotal: documents.data?.length,
           externalLinks: custom.linkCount,
         },
       ),

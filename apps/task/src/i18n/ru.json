@@ -51,5 +51,7 @@
   "custom-fields-empty": "Внешних ссылок пока нет.",
   "history-loading": "Загружаем историю…",
   "history-failed": "Не удалось загрузить историю.",
-  "retry": "Повторить"
+  "retry": "Повторить",
+  "section-loading": "Загрузка…",
+  "documents-save-first": "Сохраните задачу, чтобы привязать документ."
 }

@@ -51,5 +51,7 @@
   "custom-fields-empty": "No external links yet.",
   "history-loading": "Loading history…",
   "history-failed": "Could not load task history.",
-  "retry": "Retry"
+  "retry": "Retry",
+  "section-loading": "Loading…",
+  "documents-save-first": "Save the task to link a document."
 }
