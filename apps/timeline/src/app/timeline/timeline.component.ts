@@ -21,6 +21,7 @@ import { RwSidebarService } from '@renwu/app-ui';
 import { RwButtonComponent, RwTooltipDirective } from '@renwu/components';
 import {
   AvatarComponent,
+  Container,
   Issue,
   IssueGroup,
   IssueLinks,
@@ -63,6 +64,7 @@ import { buildTimelineParentScopeLayouts } from './graph/parent-scope-layout';
 import { timelineTableLayout } from './table/table-layout';
 import { clampTimelinePan } from './canvas-pan';
 import { addMonthsUtc, parseUtcLike, unixSeconds } from './date-helpers';
+import { resolveTimelineContainers } from './timeline-container';
 import {
   TimelineCreateDirection,
   timelineIssueToLink,
@@ -446,7 +448,8 @@ export class TimelineComponent {
   protected readonly tableTransform = computed(
     () => `translate3d(0, ${-this.panY()}px, 0)`,
   );
-  private readonly activeContainerId = signal<string | null>(null);
+  private readonly activeContainers = signal<Container[]>([]);
+  protected readonly failedProjects = signal<string[]>([]);
   private readonly pendingReload = signal(false);
   private selectedIssueId: string | null = null;
   /** Synced hover highlight between table and graph rows (issue id). */
@@ -496,7 +499,7 @@ export class TimelineComponent {
   private prevTableScreenX = 0;
   private zoomPersistTimer: ReturnType<typeof setTimeout> | null = null;
   /** Container we last auto-centered on; same container reloads keep the camera. */
-  private centeredForContainerId: string | null = null;
+  private centeredForScope: string | null = null;
   /** Virtual-unix at graph viewport center — restored after hierarchy/grouping reloads. */
   private preservedCenterVirtual: number | null = null;
   @ViewChild('graphScroll') private graphScroll?: ElementRef<HTMLDivElement>;
@@ -505,6 +508,7 @@ export class TimelineComponent {
   private pushedQueryHash =
     this.route.snapshot.queryParamMap.get('query_hash') || '';
 
+  // Legacy links can still select the initial project for an unfiltered view.
   private readonly routeContainerKey = toSignal(
     this.route.queryParamMap.pipe(
       map((qp) => qp.get('container_key') || ''),
@@ -516,24 +520,12 @@ export class TimelineComponent {
     },
   );
 
-  private readonly queryParams = toSignal(
+  private readonly routeQueryHash = toSignal(
     this.route.queryParamMap.pipe(
-      map((qp) => ({
-        containerKey: qp.get('container_key') || '',
-        queryHash: qp.get('query_hash') || '',
-      })),
-      distinctUntilChanged(
-        (a, b) =>
-          a.containerKey === b.containerKey && a.queryHash === b.queryHash,
-      ),
+      map((qp) => qp.get('query_hash') || ''),
+      distinctUntilChanged(),
     ),
-    {
-      initialValue: {
-        containerKey:
-          this.route.snapshot.queryParamMap.get('container_key') || '',
-        queryHash: this.route.snapshot.queryParamMap.get('query_hash') || '',
-      },
-    },
+    { initialValue: this.pushedQueryHash },
   );
   private readonly reloadCounter = signal(0);
 
@@ -592,54 +584,35 @@ export class TimelineComponent {
       const sub = this.dataService
         .loadContainers()
         .pipe(
-          map((containers) => {
-            if (!containers?.length) return null;
-            if (routeContainerKey) {
-              return containers.find((c) => c.key === routeContainerKey) || containers[0];
-            }
-            return containers[0];
-          }),
-          switchMap((container) => {
-            if (!container) {
-              this.activeContainerId.set(null);
-              return of({ groups: [] as IssueGroup[], milestones: [] as Milestone[] });
-            }
-            this.activeContainerId.set(container.id);
-            if (!routeContainerKey && container.key) {
-              this.router.navigate([], {
-                relativeTo: this.route,
-                queryParams: { container_key: container.key },
-                queryParamsHandling: 'merge',
-              });
-            }
+          map((containers) =>
+            resolveTimelineContainers(
+              containers || [],
+              routeContainerKey,
+              query,
+            ),
+          ),
+          switchMap((containers) => {
+            this.activeContainers.set(containers);
             const treeFilters = {
               hierarchy,
               sort,
               ...(query ? { q: query } : {}),
               ...(queryHash ? { query_hash: queryHash } : {}),
             };
-            return forkJoin({
-              groups: this.dataService
-                .loadIssueTree(container.id, grouping, treeFilters)
-                .pipe(map((groups) => (Array.isArray(groups) ? groups : []))),
-              milestones: this.dataService
-                .loadMilestones(container.id)
-                .pipe(catchError(() => of([] as Milestone[]))),
-            });
+            return this.dataService.loadProjects(containers, grouping, treeFilters);
           }),
           throwIfEmpty(),
         )
         .subscribe({
-          next: ({ groups, milestones }: { groups: IssueGroup[]; milestones: Milestone[] }) => {
-            const containerId = this.activeContainerId();
-            const sameContainer =
-              containerId != null &&
-              this.centeredForContainerId === containerId;
+          next: ({ groups, milestones, failed }) => {
+            this.failedProjects.set(failed);
+            const scope = this.activeContainers().map((c) => c.id).join(',');
+            const sameContainer = this.centeredForScope === scope;
             if (sameContainer) {
               this.captureCameraCenter();
             }
 
-              const apiGroups = Array.isArray(groups) ? groups : [];
+            const apiGroups = Array.isArray(groups) ? groups : [];
             this.applyServerGroups(apiGroups);
             this.roadmapItems.set(milestones || []);
             const timezone = this.userService.getTimeZone(this.currentUser() ?? undefined) || 'UTC';
@@ -661,7 +634,7 @@ export class TimelineComponent {
               () => {
                 requestAnimationFrame(() => {
                   if (!sameContainer) {
-                    this.centeredForContainerId = containerId;
+                    this.centeredForScope = scope;
                     this.centerNow();
                   } else {
                     this.restoreCameraCenter();
@@ -713,12 +686,12 @@ export class TimelineComponent {
 
     this.websocketService.issue
       .pipe(
-        debounceTime(1000),
         filter((event) => {
           const containerId = (event as { container?: string } | null)?.container;
-          const activeContainerId = this.activeContainerId();
-          return !activeContainerId || !containerId || containerId === activeContainerId;
+          const projects = this.activeContainers();
+          return !projects.length || !containerId || projects.some((c) => c.id === containerId);
         }),
+        debounceTime(1000),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
@@ -772,7 +745,7 @@ export class TimelineComponent {
     // A selection writes the hash locally first; the following navigate()
     // must not pull the previous hash back and cancel that load.
     effect(() => {
-      const routeHash = this.queryParams().queryHash;
+      const routeHash = this.routeQueryHash();
       if (routeHash === this.pushedQueryHash) {
         return;
       }
@@ -804,7 +777,7 @@ export class TimelineComponent {
         this.pushedQueryHash = nextHash;
         void this.router.navigate([], {
           relativeTo: this.route,
-          queryParams: { query_hash: nextHash || null },
+          queryParams: { query_hash: nextHash || null, container_key: null },
           queryParamsHandling: 'merge',
         });
         this.requestReload();

@@ -1,5 +1,16 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import {
+  Observable,
+  catchError,
+  defaultIfEmpty,
+  from,
+  map,
+  mergeMap,
+  of,
+  switchMap,
+  toArray,
+} from 'rxjs';
+import { mergeTimelineGroups } from './timeline-merge';
 import {
   Container,
   Issue,
@@ -46,6 +57,56 @@ export class TimelineDataService {
       containerId,
       grouping || 'none',
       filters,
+    );
+  }
+
+  loadProjects(
+    containers: Container[],
+    grouping: string,
+    filters: IssueTreeFilters,
+  ) {
+    return from(containers).pipe(
+      mergeMap((container) => {
+        const unavailable = {
+          groups: [] as IssueGroup[],
+          milestones: [] as Milestone[],
+          failed: container.key,
+        };
+        return this.loadIssueTree(container.id, grouping, filters).pipe(
+          map((groups) => groups || []),
+          switchMap((groups) => {
+            const withMilestones =
+              containers.length === 1 ||
+              groups.some((group) => group.issues?.length);
+            const milestones = withMilestones
+              ? this.loadMilestones(container.id).pipe(
+                  defaultIfEmpty([] as Milestone[]),
+                  catchError(() => of([] as Milestone[])),
+                )
+              : of([] as Milestone[]);
+            return milestones.pipe(
+              map((items) => ({
+                groups,
+                milestones: items || [],
+                failed: '',
+              })),
+            );
+          }),
+          // RwDataService completes without a value for most HTTP errors.
+          defaultIfEmpty(unavailable),
+          catchError(() => of(unavailable)),
+        );
+      }, 4),
+      toArray(),
+      map((parts) => ({
+        groups: mergeTimelineGroups(
+          parts.map((p) => p.groups),
+          grouping,
+          filters.sort || 'status',
+        ),
+        milestones: parts.flatMap((p) => p.milestones),
+        failed: parts.map((p) => p.failed).filter(Boolean),
+      })),
     );
   }
 

@@ -16,6 +16,11 @@
   }
 
 
+  @if (failedProjects().length) {
+    <div role="alert" class="timeline-filters">
+      {{ 'timeline.projectsUnavailable' | transloco }} {{ failedProjects().join(', ') }}
+    </div>
+  }
   <renwu-timeline-scale
     [dateStart]="dateStart()"
     [dateEnd]="dateEnd()"

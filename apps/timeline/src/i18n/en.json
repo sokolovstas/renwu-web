@@ -1,4 +1,5 @@
 {
+  "projectsUnavailable": "Could not load projects",
   "loading": "Loading timeline...",
   "view": "View",
   "zoom": "Zoom",
