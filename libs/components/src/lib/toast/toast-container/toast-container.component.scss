@@ -1,6 +1,10 @@
 @use '../../../styles/rw_variables.scss' as *;
 .rw-toast-container__list {
   z-index: $toasts-z-index;
+  pointer-events: none;
+  rw-toast {
+    pointer-events: auto;
+  }
   position: fixed;
   bottom: 8px;
   right: 12px;
@@ -22,6 +26,40 @@
     width: calc(100vw - 20px);
     html.keyboard & {
       bottom: 4px;
+    }
+  }
+}
+
+// Keep the confirmation layer interactive even with a queue of persistent errors.
+body:has(rw-alert) .rw-toast-container__list {
+  visibility: hidden;
+}
+
+// On compact screens the usual toast position would cover the dialog's actions.
+@media (max-width: 1100px), (max-height: 660px) {
+  body:has(.rw-modal-wrapper):has(.rw-toast-container__list) {
+    --toast-room: min(120px, 24dvh);
+    &:not(:has(.rw-toast-container__list rw-toast:nth-child(2))) {
+      --toast-room: min(80px, 24dvh);
+    }
+    .rw-toast-container__list {
+      bottom: max(4px, env(safe-area-inset-bottom));
+      max-height: var(--toast-room);
+      overflow-y: auto;
+      padding-block: 4px;
+    }
+    .rw-modal-wrapper {
+      max-height: calc(
+        100dvh - var(--toast-room) - 36px - env(safe-area-inset-bottom)
+      );
+      @media (max-width: 768px) {
+        bottom: calc(
+          var(--toast-room) + max(10px, env(safe-area-inset-bottom))
+        );
+      }
+      @media (min-width: 769px) {
+        margin-bottom: calc(var(--toast-room) + env(safe-area-inset-bottom));
+      }
     }
   }
 }
