@@ -271,6 +271,8 @@
     "history-deleted": "Task deleted",
     "history-updated": "Task updated",
     "history-item-field-links": "Task links changed",
+    "history-full": "Show full text",
+    "history-collapse": "Collapse",
     "history-link-next": "Successor",
     "history-link-prev": "Predecessor",
     "history-link-related": "Related task",

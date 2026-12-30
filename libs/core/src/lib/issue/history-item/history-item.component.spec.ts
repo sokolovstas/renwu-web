@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RwSettingsService } from '../../settings/settings.service';
 import { IssueChangeEvent } from '../issue.model';
-import { historyRows } from './history-changes';
+import { historyPreview, historyRows } from './history-changes';
 import { IssueHistoryItemComponent } from './history-item.component';
 
 function event(
@@ -156,6 +156,70 @@ describe('Issue history', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('del').textContent).toBe('A');
   });
+  it('keeps adjacent edits and both halves of a long replacement in previews', () => {
+    const lead = 'Подробный план. '.repeat(50);
+    const phrase = historyRows(
+      event('description', lead + 'в четверг', lead + 'во вторник'),
+    )[0];
+    const excerpt = historyPreview(phrase.diff)
+      .map((part) => part.value)
+      .join('');
+    expect(excerpt).toContain('четверг');
+    expect(excerpt).toContain('вторник');
+    expect(excerpt.length).toBeLessThan(180);
+    const full = historyRows(
+      event('description', '🚀'.repeat(301), '🌙'.repeat(300)),
+    )[0];
+    const preview = historyPreview(full.diff);
+    expect(preview[0].removed).toBeTruthy();
+    expect(preview[1].added).toBeTruthy();
+    expect(preview[1].value).toContain('🌙');
+    expect(
+      historyPreview(historyRows(event('title', 'Small', 'Edit'))[0].diff),
+    ).toBeUndefined();
+  });
+
+  it('previews the actual edit and lets the reader open and collapse the complete description', () => {
+    TestBed.configureTestingModule({
+      imports: [IssueHistoryItemComponent],
+      providers: [
+        provideRouter([]),
+        { provide: RwSettingsService, useValue: { user: {} } },
+      ],
+    });
+    const fixture = TestBed.createComponent(IssueHistoryItemComponent);
+    const lead = 'Beginning ' + 'context '.repeat(100);
+    const change = event('description', lead + 'yesterday', lead + 'today');
+    fixture.componentRef.setInput('value', change);
+    fixture.detectChanges();
+    const root = fixture.nativeElement;
+    expect(root.textContent).toContain('Beginning');
+    expect(root.querySelector('rw-button')).toBeNull();
+    fixture.componentRef.setInput('previewText', true);
+    fixture.detectChanges();
+    const button = root.querySelector('rw-button');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(root.textContent).not.toContain('Beginning');
+    expect(root.querySelector('del').textContent).toBe('yesterday');
+    expect(root.querySelector('ins').textContent).toBe('today');
+    const versions = root.querySelectorAll('.description.version');
+    expect(versions).toHaveLength(2);
+    expect(versions[0].textContent).not.toContain('today');
+    expect(versions[1].textContent).not.toContain('yesterday');
+    button.click();
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(root.textContent).toContain('Beginning');
+    button.click();
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('Beginning');
+    button.click();
+    fixture.detectChanges();
+    fixture.componentRef.setInput('value', event('description', '', lead));
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('uses a full replacement for long edits and a summary when a record is incomplete', () => {
     expect(
       historyRows(event('description', 'a'.repeat(51000), 'new'))[0].diff,

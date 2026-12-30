@@ -6,9 +6,11 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
+  RwButtonComponent,
   RwDatePipe,
   RwDurationToStringPipe,
   RwTooltipDirective,
@@ -18,13 +20,14 @@ import { RwFormatUserPipe } from '../../user/format-user-pipe/format-user.pipe';
 import { IssueStatusComponent } from '../fields/status/status.component';
 import { IssueHrefComponent } from '../href/issue-href.component';
 import { IssueChangeEvent, PulseIssueChangeEvent } from '../issue.model';
-import { historyRows } from './history-changes';
+import { historyPreview, historyRows } from './history-changes';
 
 @Component({
   selector: 'renwu-issue-history-item',
   standalone: true,
   imports: [
     NgTemplateOutlet,
+    RwButtonComponent,
     RwTooltipDirective,
     IssueHrefComponent,
     IssueStatusComponent,
@@ -44,5 +47,44 @@ export class IssueHistoryItemComponent {
   @Input() showSource = true;
   @Input() showTime = true;
   @Input() showAuthor = true;
-  readonly rows = computed(() => historyRows(this.value(), this.idField()));
+  readonly previewText = input(false);
+  private readonly changes = computed(() =>
+    historyRows(this.value(), this.idField()).map((row) => ({
+      ...row,
+      preview:
+        this.previewText() && row.diff ? historyPreview(row.diff) : undefined,
+    })),
+  );
+  readonly expanded = linkedSignal({
+    source: this.value,
+    computation: () => new Set<number>(),
+  });
+  readonly rows = computed(() =>
+    this.changes().map((row, index) => {
+      if (!row.diff) return { ...row, lines: [] };
+      const parts =
+        row.preview && !this.expanded().has(index) ? row.preview : row.diff;
+      if (!this.previewText()) return { ...row, lines: [{ label: '', parts }] };
+      const lines = [];
+      if (parts.some((part) => part.removed))
+        lines.push({
+          label: 'core.history-before',
+          parts: parts.filter((part) => !part.added),
+        });
+      if (parts.some((part) => part.added))
+        lines.push({
+          label: 'core.history-after',
+          parts: parts.filter((part) => !part.removed),
+        });
+      return { ...row, lines };
+    }),
+  );
+
+  toggleText(index: number): void {
+    this.expanded.update((current) => {
+      const next = new Set(current);
+      if (!next.delete(index)) next.add(index);
+      return next;
+    });
+  }
 }

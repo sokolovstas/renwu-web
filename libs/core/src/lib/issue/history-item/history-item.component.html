@@ -21,18 +21,43 @@
   @for (row of rows(); track $index) {
     <div class="change">
       <span class="label">{{ row.label | transloco }}</span>
-      @if (row.diff; as parts) {
-        <div class="description">
-          @for (part of parts; track $index) {
-            @if (part.removed) {
-              <del>{{ part.value }}</del>
-            } @else if (part.added) {
-              <ins>{{ part.value }}</ins>
-            } @else {
-              <span>{{ part.value }}</span>
+      @if (row.diff) {
+        @let showPreview = row.preview && !expanded().has($index);
+        @if (row.preview) {
+          <rw-button
+            typeButton="link"
+            padding="2px 0"
+            [timeout]="0"
+            [attr.aria-expanded]="!showPreview"
+            [text]="
+              (showPreview ? 'core.history-full' : 'core.history-collapse')
+                | transloco
+            "
+            (clicked)="toggleText($index)"
+          />
+        }
+        @for (line of row.lines; track line.label) {
+          <div
+            class="description"
+            [class.preview]="showPreview"
+            [class.version]="line.label"
+          >
+            @if (line.label) {
+              <span class="version-label">{{ line.label | transloco }}</span>
             }
-          }
-        </div>
+            <div>
+              @for (part of line.parts; track $index) {
+                @if (part.removed) {
+                  <del>{{ part.value }}</del>
+                } @else if (part.added) {
+                  <ins>{{ part.value }}</ins>
+                } @else {
+                  <span>{{ part.value }}</span>
+                }
+              }
+            </div>
+          </div>
+        }
       } @else {
         @if (row.before) {
           <del [attr.aria-label]="'core.history-before' | transloco"
@@ -41,7 +66,7 @@
           /></del>
         }
         @if (row.before && row.after) {
-          <span aria-hidden="true">→</span>
+          <span class="arrow" aria-hidden="true">→</span>
         }
         @if (row.after) {
           <ins

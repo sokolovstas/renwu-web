@@ -172,6 +172,8 @@
   "history-deleted": "Задача удалена",
   "history-updated": "Задача обновлена",
   "history-item-field-links": "Изменены связи задачи",
+  "history-full": "Показать полностью",
+  "history-collapse": "Свернуть",
   "history-link-next": "Следующая задача",
   "history-link-prev": "Предыдущая задача",
   "history-link-related": "Связанная задача",

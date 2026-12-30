@@ -172,6 +172,8 @@
   "history-deleted": "任务已删除",
   "history-updated": "任务已更新",
   "history-item-field-links": "任务链接已更改",
+  "history-full": "显示全文",
+  "history-collapse": "收起",
   "history-link-next": "后继任务",
   "history-link-prev": "前置任务",
   "history-link-related": "关联任务",

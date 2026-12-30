@@ -55,10 +55,27 @@ del {
   flex-wrap: wrap;
 }
 .change > ins {
-  font-weight: 500;
+  font-weight: 600;
+}
+.change > .arrow {
+  color: var(--gray-700);
+}
+.change > del:not(:last-child) {
+  color: var(--gray-700);
+}
+.change > ins:not(.added, :has(renwu-issue-status)) {
+  background: color-mix(in srgb, var(--nav-active) 12%, transparent);
+  padding-inline: 5px;
+}
+.change > rw-button {
+  margin-inline-start: auto;
+  font-size: 13px;
+  color: var(--nav-active);
+}
+.description.preview {
+  white-space: normal;
 }
 .change > del:has(renwu-issue-status) {
-  opacity: 0.8;
   text-decoration: none;
 }
 .change > del:last-child,
@@ -74,6 +91,23 @@ del {
   min-width: 0;
   white-space: pre-wrap;
   color: var(--black);
+}
+.description.version {
+  display: grid;
+  grid-template-columns: 5ch minmax(0, 1fr);
+  gap: 8px;
+  .version-label {
+    font-size: 13px;
+    color: var(--gray-700);
+    font-weight: 500;
+  }
+  del {
+    text-decoration: none;
+    background: rgba(237, 88, 91, 0.23);
+  }
+  ins {
+    background: rgba(24, 175, 111, 0.22);
+  }
 }
 .description ins,
 .description del {

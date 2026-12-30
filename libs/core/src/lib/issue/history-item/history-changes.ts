@@ -67,6 +67,45 @@ function words(previous: string, next: string): Change[] {
   );
 }
 
+// Give the first edit enough context to be readable even when it is near
+// the end of a long description. Keep the original parts for expansion.
+export function historyPreview(parts: Change[]): Change[] | undefined {
+  if (!parts?.length) return undefined;
+  const length = parts.reduce((total, part) => total + part.value.length, 0);
+  if (
+    length <= 180 &&
+    parts
+      .map((part) => part.value)
+      .join('')
+      .split('\n').length <= 4
+  )
+    return undefined;
+  const preview: Change[] = [];
+  let remaining = 180;
+  for (const [index, part] of parts.entries()) {
+    const context = !part.added && !part.removed;
+    const limit = Math.min(context ? 36 : 72, remaining);
+    let value = part.value;
+    const clipped = value.length > limit;
+    if (clipped) {
+      value =
+        index === 0 && context
+          ? '…' +
+            value
+              .slice(-limit)
+              .replace(/^[\uDC00-\uDFFF]/, '')
+              .replace(/^\S+\s/, '')
+          : value.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '') + '…';
+    }
+    remaining -= Math.min(limit, value.length);
+    if (!remaining && !clipped && index < parts.length - 1) value += '…';
+    preview.push({ ...part, value: value.replace(/\s+/g, ' ') });
+    // Keep short gaps (including spaces between changed words) in the excerpt.
+    if (remaining <= 0 || (index > 0 && context && clipped)) break;
+  }
+  return preview;
+}
+
 const fields: Record<string, string> = {
   status: 'status',
   type: 'type',
