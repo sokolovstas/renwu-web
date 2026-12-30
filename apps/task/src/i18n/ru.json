@@ -55,5 +55,6 @@
   "section-loading": "Загрузка…",
   "documents-save-first": "Сохраните задачу, чтобы привязать документ.",
   "subtask-failed": "Не удалось загрузить подзадачи.",
-  "dependencies": "Родитель и зависимости"
+  "dependencies": "Родитель и зависимости",
+  "attachment-upload": "Добавить вложение"
 }

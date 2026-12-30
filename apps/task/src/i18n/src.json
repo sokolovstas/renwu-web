@@ -55,5 +55,6 @@
   "section-loading": "task.section-loading",
   "documents-save-first": "task.documents-save-first",
   "subtask-failed": "task.subtask-failed",
-  "dependencies": "task.dependencies"
+  "dependencies": "task.dependencies",
+  "attachment-upload": "task.attachment-upload"
 }

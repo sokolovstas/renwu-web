@@ -55,5 +55,6 @@
   "section-loading": "Loading…",
   "documents-save-first": "Save the task to link a document.",
   "subtask-failed": "Could not load subtasks.",
-  "dependencies": "Parent and dependencies"
+  "dependencies": "Parent and dependencies",
+  "attachment-upload": "Add attachment"
 }

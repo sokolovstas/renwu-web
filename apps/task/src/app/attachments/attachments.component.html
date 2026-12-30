@@ -2,148 +2,134 @@
 @let canEdit = canEdit$ | async;
 @let view = attachmentView$ | async;
 <div class="mt-4 mx-2">
-  <div
-    class="font-semibold text-lg mb-2 flex flex-row flex-wrap items-center justify-between gap-2"
-    >
+  <header
+    class="font-semibold text-lg mb-2 flex items-center justify-between gap-2"
+  >
     <span>{{ 'task.attachments' | transloco }}</span>
-    <div class="flex flex-row items-center gap-2 shrink-0">
+    <div class="flex items-center gap-1 shrink-0">
       @if (isNew === false && canEdit) {
-        <div class="task-attachments-upload-wrap">
-          <renwu-attachment [flagButton]="true"
-            [classButton]="'task-attachments-upload-icon icon-add'"
+        <div
+          class="task-attachments-upload-wrap"
+          [rwTooltip]="'task.attachment-upload' | transloco"
+        >
+          <renwu-attachment
+            [flagButton]="true"
+            classButton="icon-add"
             [flagDropZone]="true"
             [flagPaste]="true"
             (fileUploaded)="onFileUploaded($event)"
-           />
+          />
         </div>
       }
       @if (isNew === false && view?.hasAny) {
-        <rw-icon class="opacity-60 hover:opacity-100"
-          size="small"
-          cursor="pointer"
-          [states]="{
-            true: 'keyboard_arrow_down',
-            false: 'keyboard_arrow_right',
-          }"
-          [boolState]="listExpanded"
-          (click)="toggleList()"
-         />
+        <rw-button
+          typeButton="quiet"
+          padding="5px"
+          iconSize="normal"
+          [timeout]="0"
+          [attr.aria-label]="'task.attachments' | transloco"
+          [attr.aria-expanded]="listExpanded"
+          [iconClass]="
+            listExpanded ? 'keyboard_arrow_down' : 'keyboard_arrow_right'
+          "
+          (clicked)="toggleList()"
+        />
       }
     </div>
-  </div>
+  </header>
   @if (isNew) {
-    <p class="text-sm opacity-70 mb-2">{{ 'task.attachments-save-first' | transloco }}</p>
-  }
-  @if (isNew === false) {
-    @if (!view || !view.hasAny) {
-      <span class="text-sm opacity-50 px-1">{{ 'task.attachments-empty' | transloco }}</span>
-    } @else if (listExpanded) {
-      @if (view.images.length > 0) {
-        <div class="task-attachments-images flex flex-row flex-wrap gap-3 px-1 mb-3">
-          @for (att of view.images; track att.id; let i = $index) {
-            <div class="task-attachments-image-card">
-              <button type="button"
-                class="task-attachments-thumb"
-                [title]="att.file_name"
-                (click)="openImageViewer(view.images, i)"
-                >
-                <img class="h-16 w-16 rounded border object-cover pointer-events-none"
-                  [src]="att.openHref"
-                  [alt]="att.file_name"
-                 />
-              </button>
-              <div class="task-attachments-actions">
-                <rw-icon size="small"
-                  cursor="pointer"
-                  class="opacity-60 hover:opacity-100"
-                  icon="markdown"
-                  [rwTooltip]="'task.attachments-tooltip-markdown' | transloco"
-                  (click)="copyAttachmentMarkdown(att); $event.stopPropagation()"
-                 />
-                @if (canEdit) {
-                  <rw-icon size="small"
-                    cursor="pointer"
-                    class="opacity-60 hover:opacity-100"
-                    icon="chat-message"
-                    [rwTooltip]="'task.attachments-tooltip-post' | transloco"
-                    (click)="postAttachmentToMessages(att); $event.stopPropagation()"
-                   />
-                }
-                <a class="opacity-60 hover:opacity-100 inline-flex"
-                  [href]="att.downloadHref"
-                  target="_blank"
-                  rel="noopener"
-                  [attr.download]="att.file_name"
-                  [rwTooltip]="'task.attachments-tooltip-download' | transloco"
-                  (click)="$event.stopPropagation()"
-                  >
-                  <rw-icon size="small" cursor="pointer" icon="download" />
-                </a>
-                @if (canEdit) {
-                  <rw-button class="opacity-50 hover:opacity-100"
-                    typeButton="icon"
-                    iconClass="trash"
-                    [rwTooltip]="'task.attachments-tooltip-delete' | transloco"
-                    (clicked)="remove(att)"
-                   />
-                }
-              </div>
-            </div>
-          }
-        </div>
-      }
-      <div class="flex flex-col gap-2 px-1 text-sm">
-        @for (att of view.others; track att.id) {
-          <div
-            class="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-1"
+    <p class="text-sm opacity-70 mb-2">
+      {{ 'task.attachments-save-first' | transloco }}
+    </p>
+  } @else if (!view?.hasAny) {
+    <p class="text-sm opacity-70">{{ 'task.attachments-empty' | transloco }}</p>
+  } @else if (listExpanded) {
+    @if (view.images.length) {
+      <div class="task-attachments-images flex flex-wrap gap-3 mb-3">
+        @for (att of view.images; track att.id; let i = $index) {
+          <div class="task-attachments-image-card">
+            <button
+              type="button"
+              class="task-attachments-thumb"
+              [title]="att.file_name"
+              (click)="openImageViewer(view.images, i)"
             >
-            <a class="truncate text-blue-600 hover:underline min-w-0 flex-1"
-              [href]="att.openHref"
-              target="_blank"
-              rel="noopener"
-              >{{ att.file_name }}</a
-              >
-            <div
-              class="flex flex-row flex-wrap items-center gap-1 shrink-0 opacity-80 text-xs task-attachments-file-meta"
-              >
-              <span class="whitespace-nowrap">{{ att.date_created | rwDate: 'PPp' }}</span>
-              <rw-icon size="small"
-                cursor="pointer"
-                class="opacity-70 hover:opacity-100"
-                icon="markdown"
-                [rwTooltip]="'task.attachments-tooltip-markdown' | transloco"
-                (click)="copyAttachmentMarkdown(att)"
-               />
-              @if (canEdit) {
-                <rw-icon size="small"
-                  cursor="pointer"
-                  class="opacity-70 hover:opacity-100"
-                  icon="chat-message"
-                  [rwTooltip]="'task.attachments-tooltip-post' | transloco"
-                  (click)="postAttachmentToMessages(att)"
-                 />
-              }
-              <a class="inline-flex opacity-70 hover:opacity-100"
-                [href]="att.downloadHref"
-                target="_blank"
-                rel="noopener"
-                [attr.download]="att.file_name"
-                [rwTooltip]="'task.attachments-tooltip-download' | transloco"
-                >
-                <rw-icon size="small" cursor="pointer" icon="download" />
-              </a>
-              @if (isNew === false && canEdit) {
-                <rw-button class="opacity-50 hover:opacity-100"
-                  typeButton="icon"
-                  iconClass="trash"
-                  [rwTooltip]="'task.attachments-tooltip-delete' | transloco"
-                  (clicked)="remove(att)"
-                 />
-              }
-            </div>
+              <img
+                class="h-16 w-16 rounded border object-cover pointer-events-none"
+                [src]="att.openHref"
+                [alt]="att.file_name"
+              />
+            </button>
+            <ng-container
+              *ngTemplateOutlet="actions; context: { $implicit: att }"
+            />
           </div>
         }
       </div>
     }
+    @for (att of view.others; track att.id) {
+      <div class="file-row">
+        <a
+          class="file-name"
+          [href]="att.openHref"
+          target="_blank"
+          rel="noopener"
+          >{{ att.file_name }}</a
+        >
+        <div class="task-attachments-file-meta">
+          <span>{{ att.date_created | rwDate: 'PPp' }}</span>
+          <ng-container
+            *ngTemplateOutlet="actions; context: { $implicit: att }"
+          />
+        </div>
+      </div>
+    }
   }
 </div>
+
+<ng-template #actions let-att>
+  <div class="task-attachments-actions">
+    <rw-button
+      typeButton="quiet"
+      padding="5px"
+      iconSize="normal"
+      iconClass="markdown"
+      [attr.aria-label]="'task.attachments-tooltip-markdown' | transloco"
+      [rwTooltip]="'task.attachments-tooltip-markdown' | transloco"
+      (clicked)="copyAttachmentMarkdown(att)"
+    />
+    @if (canEdit) {
+      <rw-button
+        typeButton="quiet"
+        padding="5px"
+        iconSize="normal"
+        iconClass="chat-message"
+        [attr.aria-label]="'task.attachments-tooltip-post' | transloco"
+        [rwTooltip]="'task.attachments-tooltip-post' | transloco"
+        (clicked)="postAttachmentToMessages(att)"
+      />
+    }
+    <a
+      class="download"
+      [href]="att.downloadHref"
+      target="_blank"
+      rel="noopener"
+      [attr.download]="att.file_name"
+      [attr.aria-label]="'task.attachments-tooltip-download' | transloco"
+      [rwTooltip]="'task.attachments-tooltip-download' | transloco"
+    >
+      <rw-icon size="normal" icon="download" />
+    </a>
+    @if (canEdit) {
+      <rw-button
+        typeButton="quiet"
+        padding="5px"
+        iconClass="trash"
+        iconSize="normal"
+        [attr.aria-label]="'task.attachments-tooltip-delete' | transloco"
+        [rwTooltip]="'task.attachments-tooltip-delete' | transloco"
+        (clicked)="remove(att)"
+      />
+    }
+  </div>
+</ng-template>

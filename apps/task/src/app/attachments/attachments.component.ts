@@ -1,4 +1,4 @@
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
@@ -55,6 +55,7 @@ export interface TaskAttachmentView {
   standalone: true,
   imports: [
     AsyncPipe,
+    NgTemplateOutlet,
     AttachmentComponent,
     RwButtonComponent,
     RwDatePipe,
