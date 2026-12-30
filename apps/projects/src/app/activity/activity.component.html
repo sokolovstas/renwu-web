@@ -1,39 +1,86 @@
 <renwu-page
   [title]="'projects.recent-activity' | transloco"
   [breadcrumbs]="[
-  { title: 'projects.projects' | transloco, url: '../../' },
-  { title: (currentProject | async).key, url: '../' }
+    { title: 'projects.projects' | transloco, url: '../../' },
+    { title: currentProject()?.key, url: '../' },
   ]"
-  >
-  <div class="">
-    @for (h of history | async; track h) {
-      <renwu-issue-history-item class="pb-4"
-        [value]="h"
-        idField="id"
-        [showAuthor]="true"
-        [showTime]="true"
-        [showSource]="true"
-         />
+>
+  <div class="feed">
+    @for (group of days(); track group.date) {
+      <section>
+        <h2>
+          {{
+            group.date
+              ? (group.date | rwDate: 'PPP')
+              : ('projects.activity-undated' | transloco)
+          }}
+        </h2>
+        @for (event of group.entries; track event.id) {
+          <article>
+            @if (event.author) {
+              <renwu-avatar
+                class="actor"
+                [user]="event.author"
+                [showOnline]="false"
+                size="2rem"
+              />
+            }
+            <div class="content">
+              <header>
+                <strong>{{
+                  event.author
+                    ? (event.author | rwFormatUser)
+                    : ('projects.activity-author' | transloco)
+                }}</strong>
+                @if (event.date) {
+                  <time>{{ event.date | rwDate: 'p' }}</time>
+                }
+              </header>
+              @if (event.change; as change) {
+                <renwu-issue-href
+                  [issue]="change.source"
+                  [linkButton]="true"
+                  [copyOnDoubleClick]="true"
+                />
+                <renwu-issue-history-item
+                  [value]="change"
+                  idField="id"
+                  [showAuthor]="false"
+                  [showTime]="false"
+                  [showSource]="false"
+                />
+              } @else {
+                <p>{{ event.text }}</p>
+              }
+            </div>
+          </article>
+        }
+      </section>
     }
-    @if (destination?.leftBefore | async; as leftBefore) {
-      <div
-        class="padding-bottom"
-        (click)="loadMore()"
-        >
-        <div class="border-left"></div>
-        @if (!loading) {
-          <div class="text">
-            {{ 'projects.%leftBefore%-old-messages' | transloco: { leftBefore } }}
-          </div>
-        }
-        @if (loading) {
-          <div class="text spinner">
-            <div class="bounce1"></div>
-            <div class="bounce2"></div>
-            <div class="bounce3"></div>
-          </div>
-        }
-        <div class="border-right"></div>
+    @if (loading()) {
+      <div class="state" role="status">
+        {{ 'projects.loading' | transloco }}
+      </div>
+    } @else if (failed()) {
+      <div class="state" role="alert">
+        {{ 'projects.activity-failed' | transloco }}
+        <rw-button
+          typeButton="secondary"
+          (clicked)="nextPage.next()"
+          [text]="'projects.retry' | transloco"
+        />
+      </div>
+    } @else if (remaining()) {
+      <rw-button
+        class="more"
+        typeButton="secondary"
+        [text]="'projects.activity-more' | transloco: { count: remaining() }"
+        (clicked)="nextPage.next()"
+      />
+    } @else if (!days().length) {
+      <div class="state" role="status">
+        <strong>{{ 'projects.activity-empty' | transloco }}</strong>
+        {{ 'projects.activity-info' | transloco }}
       </div>
     }
   </div>

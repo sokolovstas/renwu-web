@@ -120,5 +120,11 @@
   "unarchive-question": "projects.unarchive-question",
   "archive-count": "projects.archive-count",
   "archive-description": "projects.archive-description",
-  "unarchive-description": "projects.unarchive-description"
+  "unarchive-description": "projects.unarchive-description",
+  "activity-failed": "projects.activity-failed",
+  "activity-empty": "projects.activity-empty",
+  "activity-info": "projects.activity-info",
+  "activity-more": "projects.activity-more",
+  "activity-author": "projects.activity-author",
+  "activity-undated": "projects.activity-undated"
 }

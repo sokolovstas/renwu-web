@@ -120,5 +120,11 @@
   "unarchive-question": "从归档中恢复“{{title}}”？",
   "archive-count": "此里程碑中有 {{count}} 个未关闭的任务。",
   "archive-description": "此里程碑将从活跃列表中隐藏。",
-  "unarchive-description": "此里程碑将重新显示在活跃列表中。"
+  "unarchive-description": "此里程碑将重新显示在活跃列表中。",
+  "activity-failed": "无法加载项目动态。",
+  "activity-empty": "暂无动态",
+  "activity-info": "项目任务的更新将显示在这里。",
+  "activity-more": "显示更多 · {{count}}",
+  "activity-author": "用户",
+  "activity-undated": "无日期"
 }

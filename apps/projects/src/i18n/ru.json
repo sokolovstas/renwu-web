@@ -120,5 +120,11 @@
   "unarchive-question": "Вернуть «{{title}}» из архива?",
   "archive-count": "Незакрытых задач в вехе — {{count}}.",
   "archive-description": "Веха будет скрыта из списка активных.",
-  "unarchive-description": "Веха снова появится в списке активных."
+  "unarchive-description": "Веха снова появится в списке активных.",
+  "activity-failed": "Не удалось загрузить события проекта.",
+  "activity-empty": "Событий пока нет",
+  "activity-info": "Здесь появятся изменения задач проекта.",
+  "activity-more": "Показать ещё · {{count}}",
+  "activity-author": "Пользователь",
+  "activity-undated": "Без даты"
 }

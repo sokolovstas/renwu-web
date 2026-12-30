@@ -120,5 +120,11 @@
   "unarchive-question": "Restore “{{title}}” from the archive?",
   "archive-count": "Open tasks in this milestone — {{count}}.",
   "archive-description": "This milestone will be hidden from the active list.",
-  "unarchive-description": "This milestone will return to the active list."
+  "unarchive-description": "This milestone will return to the active list.",
+  "activity-failed": "Could not load project activity.",
+  "activity-empty": "No activity yet",
+  "activity-info": "Updates to project tasks will appear here.",
+  "activity-more": "Show more · {{count}}",
+  "activity-author": "User",
+  "activity-undated": "Undated"
 }
