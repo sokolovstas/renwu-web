@@ -1,5 +1,12 @@
 {
   "loading": "时间线加载中...",
+  "view": "视图",
+  "zoom": "缩放",
+  "empty": "暂无任务可显示",
+  "loadError": "未能加载时间线",
+  "retry": "重试",
+  "noWorkload": "没有负责人",
+  "tasks": "任务",
   "fit": "适配",
   "userFallback": "用户",
   "groupFallback": "分组",

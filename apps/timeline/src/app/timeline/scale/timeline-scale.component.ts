@@ -4,7 +4,10 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   EventEmitter,
+  ViewChild,
+  signal,
   Input,
   OnInit,
   Output,
@@ -24,7 +27,6 @@ import {
   RwCheckboxComponent,
   RwRangeComponent,
   RwSelectComponent,
-  RwSwitchComponent,
   ISelectItem,
   SelectModelBase,
 } from '@renwu/components';
@@ -77,7 +79,6 @@ const SORT_OPTIONS = [
     RwCheckboxComponent,
     RwRangeComponent,
     RwSelectComponent,
-    RwSwitchComponent,
   ],
 })
 export class TimelineScaleComponent implements OnInit {
@@ -98,6 +99,16 @@ export class TimelineScaleComponent implements OnInit {
   @Output() nowClicked = new EventEmitter<void>();
   @Output() collapseAll = new EventEmitter<void>();
   @Output() expandAll = new EventEmitter<void>();
+
+  protected readonly expanded = signal(false);
+  @ViewChild('viewButton', { read: ElementRef })
+  private viewButton?: ElementRef<HTMLElement>;
+
+  protected closeOptions(): void {
+    if (!this.expanded()) return;
+    this.expanded.set(false);
+    this.viewButton?.nativeElement.focus();
+  }
 
   protected groupingModel = this.createGroupingModel();
   protected hierarchyModel = this.createHierarchyModel();

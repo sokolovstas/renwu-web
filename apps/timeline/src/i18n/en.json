@@ -1,5 +1,12 @@
 {
   "loading": "Loading timeline...",
+  "view": "View",
+  "zoom": "Zoom",
+  "empty": "No tasks to display",
+  "loadError": "Could not load timeline",
+  "retry": "Retry",
+  "noWorkload": "No assignees",
+  "tasks": "Tasks",
   "fit": "Fit",
   "userFallback": "User",
   "groupFallback": "Group",
