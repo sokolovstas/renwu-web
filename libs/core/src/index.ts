@@ -24,6 +24,7 @@ export * from './lib/data/site.model';
 export * from './lib/data/site.service';
 export * from './lib/data/upload';
 export * from './lib/image-viewer/image-viewer.component';
+export * from './lib/instance/instance-access';
 export * from './lib/issue-table/issue-table.component';
 export * from './lib/issue-table/issue-table.service';
 export * from './lib/issue/card/issue-card.component';

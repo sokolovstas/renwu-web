@@ -1,9 +1,14 @@
+import type { InstanceFeatures } from '../instance/instance-access';
 import { Issue } from '../issue/issue.model';
 import { HolidayCalendar } from '../settings/dictionary.model';
 import { UserSettingsServer } from '../settings/settings.model';
 
 export interface CurrentUser {
   user: User;
+  instance_id?: string;
+  is_instance_admin?: boolean;
+  is_global_admin?: boolean;
+  features?: Partial<InstanceFeatures>;
 }
 export enum UserType {
   INTERNAL = 'internal',

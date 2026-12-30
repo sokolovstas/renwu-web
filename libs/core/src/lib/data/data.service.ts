@@ -36,6 +36,11 @@ import {
   IssueTodo,
   TimeLog,
 } from '../issue/issue.model';
+import {
+  InstanceEdit,
+  InstanceSettings,
+  RwInstanceAccess,
+} from '../instance/instance-access';
 import { Loader, RwLoaderService } from '../loader/loader.service';
 import {
   SavedSearchQuery,
@@ -117,6 +122,7 @@ export type ParamsObject = { [param: string]: string | ReadonlyArray<string> };
 })
 export class RwDataService {
   private http = inject(HttpClient);
+  private readonly access = inject(RwInstanceAccess);
   private toastService = inject(RwToastService);
   private loaderService = inject(RwLoaderService);
   private settings = inject<RwCoreSettings>(RW_CORE_SETTINGS);
@@ -158,6 +164,16 @@ export class RwDataService {
   ): Observable<never> {
     if (loader) {
       loader.setProgress(100);
+    }
+    if (
+      err.status === 403 &&
+      err.error?.message === 'instance_feature_disabled'
+    ) {
+      if (err.url?.startsWith(this.settings.jiraApiUrl + '/'))
+        this.access.disable('jira');
+      if (err.url?.startsWith(this.settings.aiApiUrl + '/'))
+        this.access.disable('ai');
+      return EMPTY;
     }
     if (err.status === 401) {
       if (this.unauthHandler) {
@@ -654,8 +670,45 @@ export class RwDataService {
   // USERS
 
   getCurrentUser(): Observable<CurrentUser> {
-    return this.sendToAPI('get', '/user/current');
+    return this.sendToAPI<CurrentUser>('get', '/user/current').pipe(
+      tap((current) => this.access.setCurrent(current)),
+    );
   }
+
+  // Keep errors visible to the editor, especially conflicts with another admin.
+  getInstances(): Observable<InstanceSettings[]> {
+    return this.http
+      .get<
+        InstanceSettings[]
+      >(`${this.settings.rootApiUrl}/instances`, { withCredentials: true })
+      .pipe(
+        tap((rows) =>
+          this.access.applySettings(
+            rows.find((row) => row.id === this.access.instanceId()),
+          ),
+        ),
+      );
+  }
+
+  updateInstance(
+    id: string,
+    change: InstanceEdit,
+  ): Observable<InstanceSettings> {
+    const { company, status, revision, features } = change;
+    return this.http
+      .put<InstanceSettings>(
+        `${this.settings.rootApiUrl}/instances/${encodeURIComponent(id)}`,
+        {
+          company,
+          status,
+          revision,
+          features: { ai: features.ai, jira: features.jira },
+        },
+        { withCredentials: true },
+      )
+      .pipe(tap((saved) => this.access.applySettings(saved)));
+  }
+
   getUserWorkload(
     id: string,
     filters: ListOptionsFilters,
@@ -1021,6 +1074,7 @@ export class RwDataService {
     data: DataObject | ParamsObject = null,
     background = false,
   ): Observable<T> {
+    if (!this.access.jira()) return EMPTY;
     let loader: Loader;
     if (!background) {
       loader = this.loaderService.setLoader();
@@ -1069,6 +1123,7 @@ export class RwDataService {
     url: string,
     data: DataObject | ParamsObject = null,
   ): Observable<T> {
+    if (!this.access.ai()) return EMPTY;
     const loader = this.loaderService.setLoader();
     const options = {
       headers: new HttpHeaders(this.headers),

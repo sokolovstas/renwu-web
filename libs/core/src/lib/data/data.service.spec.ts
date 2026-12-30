@@ -5,6 +5,7 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { RwToastService } from '@renwu/components';
 
+import { RwInstanceAccess } from '../instance/instance-access';
 import { RwLoaderService } from '../loader/loader.service';
 import { RW_CORE_SETTINGS, RwCoreSettings } from '../settings-token';
 import { RwDataService } from './data.service';
@@ -40,6 +41,57 @@ describe('RwDataService', () => {
 
   afterEach(() => {
     http.verify();
+  });
+
+  it('does not contact disabled integrations and updates access on a live denial', () => {
+    service.aiLoadSettings().subscribe();
+    service.jiraLoadSettings().subscribe();
+    http.expectNone(() => true);
+    service.getCurrentUser().subscribe();
+    http.expectOne('http://localhost/api/core/v1/user/current').flush({
+      user: { id: 'u' },
+      instance_id: 'a',
+      features: { ai: true, jira: true },
+    });
+    service.aiLoadSettings().subscribe();
+    http
+      .expectOne('http://localhost/api/ai/v1/settings')
+      .flush(
+        { message: 'instance_feature_disabled' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    service.aiLoadSettings().subscribe();
+    http.expectNone(() => true);
+    expect(TestBed.inject(RwInstanceAccess).jira()).toBe(true);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it('only sends editable instance fields and preserves 409 for the editor', () => {
+    const record = {
+      id: 'other',
+      company: 'Other',
+      status: 'active' as const,
+      revision: 3,
+      features: { ai: true, jira: false },
+      created: 'today',
+      owner: 'hidden',
+    };
+    const error = jest.fn();
+    service.updateInstance(record.id, record).subscribe({ error });
+    const req = http.expectOne('http://localhost/api/core/v1/instances/other');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.body).toEqual({
+      company: 'Other',
+      status: 'active',
+      revision: 3,
+      features: { ai: true, jira: false },
+    });
+    req.flush(
+      { error: 'instance_changed' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    expect(error.mock.calls[0][0].status).toBe(409);
   });
 
   function notFound(url: string): void {
@@ -112,6 +164,11 @@ describe('RwDataService', () => {
   });
 
   it('does not toast when an optional jira link 404s', () => {
+    TestBed.inject(RwInstanceAccess).setCurrent({
+      user: { id: 'u' },
+      instance_id: 'a',
+      features: { jira: true },
+    });
     let settled = 'pending';
     service.jiraGetIssueLink('issue-1').subscribe({
       next: () => {
