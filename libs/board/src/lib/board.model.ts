@@ -8,7 +8,6 @@ import {
 } from '@renwu/core';
 import { JSONUtils, TimeUnit, startOf } from '@renwu/utils';
 import { format } from 'date-fns';
-import durationFns from 'duration-fns';
 
 export type DictKeys =
   | 'statuses'
@@ -34,6 +33,21 @@ export interface GroupedIssues {
     timePlanned: number;
     timeRemaining: number;
   };
+}
+
+// Both estimates and time log values are already seconds in the issue API.
+export function addIssueTotals(
+  totals: GroupedIssues['reduce'],
+  issue: Issue,
+): void {
+  const planned = issue.estimated_time ?? 0;
+  const completion = issue.completion ?? 0;
+  totals.count += 1;
+  totals.timePlanned += planned;
+  totals.timeRemaining += ((100 - completion) * planned) / 100;
+  if (Array.isArray(issue.time_logs)) {
+    for (const log of issue.time_logs) totals.timeLogged += log.value;
+  }
 }
 
 type idFunction = (i: Issue) => string[];
@@ -102,23 +116,7 @@ const group = (
         if (value.id) {
           group.items.push(value);
           group.ids.add(value.id);
-          if (value.estimated_time) {
-            group.reduce.timePlanned += durationFns.toSeconds({
-              seconds: value.estimated_time,
-            });
-            group.reduce.timeRemaining +=
-              ((100 - value.completion) *
-                durationFns.toSeconds({ seconds: value.estimated_time })) /
-              100;
-          }
-          group.reduce.count += 1;
-          if (value.time_logs && Array.isArray(value.time_logs)) {
-            for (const timeLog of value.time_logs) {
-              group.reduce.timeLogged += durationFns.toSeconds({
-                seconds: timeLog.value,
-              });
-            }
-          }
+          addIssueTotals(group.reduce, value);
         }
       }
       if (postF) {
@@ -174,10 +172,10 @@ const logdateGroup = (
 ): groupReduceFunction => {
   return group(
     (issue) =>
-      issue.time_logs.map((item) =>
+      (issue.time_logs ?? []).map((item) =>
         format(new Date(item[dateKey] as string), keyFormat),
       ),
-    (issue) => issue.time_logs.map((item) => item),
+    (issue) => (issue.time_logs ?? []).map((item) => item),
     (field) => format(new Date(field[dateKey]), labelFormat),
     (issue, field) => {
       const i = JSONUtils.jsonClone(issue);
@@ -499,7 +497,7 @@ export class BoardSettings {
       label: 'Timelog by key',
       id: 'log',
       group: group(
-        (issue) => (issue.time_logs.length > 0 ? [issue.key] : []),
+        (issue) => (issue.time_logs?.length > 0 ? [issue.key] : []),
         (issue) => [issue],
         (field) => `${field.key} - ${field.title}`,
         (issue) => issue,
@@ -513,8 +511,8 @@ export class BoardSettings {
       id: 'logauthor',
       group: group(
         (issue) =>
-          issue.time_logs.map((item) => (item.author ? item.author.id : '')),
-        (issue) => issue.time_logs.map((item) => item),
+          (issue.time_logs ?? []).map((item) => (item.author ? item.author.id : '')),
+        (issue) => (issue.time_logs ?? []).map((item) => item),
         (field) => (field.author ? field.author.full_name : ''),
         (issue, field) => {
           const i = JSONUtils.jsonClone(issue);

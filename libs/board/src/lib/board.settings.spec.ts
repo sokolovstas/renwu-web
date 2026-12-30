@@ -19,6 +19,19 @@ function groupBy(
 
 describe('BoardSettings.groupFields', () => {
   describe('status', () => {
+    it('sums estimates in seconds and treats missing progress as zero', () => {
+      const groups = groupBy('status', [
+        { id: 'a', estimated_time: 28800, completion: 25 },
+        { id: 'b', estimated_time: 14400 },
+      ]);
+      expect(groups['null'].reduce).toEqual({
+        count: 2,
+        timePlanned: 43200,
+        timeRemaining: 36000,
+        timeLogged: 0,
+      });
+    });
+
     it('buckets issues by status id, counting items per bucket', () => {
       const issues: Issue[] = [
         { id: 'i1', status: { id: 's1', label: 'Open' } as any },
@@ -216,6 +229,7 @@ describe('BoardSettings.groupFields', () => {
 
       expect(Object.keys(groups)).toEqual(['05032024']);
       expect(groups['05032024'].items).toHaveLength(1);
+      expect(groups['05032024'].reduce.timeLogged).toBe(100);
     });
   });
 

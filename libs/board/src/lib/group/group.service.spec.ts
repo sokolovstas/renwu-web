@@ -155,8 +155,13 @@ describe('RwGroupService', () => {
     const root = await firstValueFrom(
       service.group(
         [
-          { id: '1', status: statuses.get('open') },
-          { id: '2', status: statuses.get('reopened') },
+          { id: '1', status: statuses.get('open'), estimated_time: 14400 },
+          {
+            id: '2',
+            status: statuses.get('reopened'),
+            estimated_time: 28800,
+            completion: 50,
+          },
           { id: '3', status: statuses.get('done') },
         ],
         config,
@@ -174,6 +179,12 @@ describe('RwGroupService', () => {
       'Active:2',
       'Done:1',
     ]);
+    expect(root.groups[0].reduce).toEqual({
+      count: 2,
+      timePlanned: 43200,
+      timeRemaining: 28800,
+      timeLogged: 0,
+    });
   });
 
   it('can group custom status columns by query', async () => {

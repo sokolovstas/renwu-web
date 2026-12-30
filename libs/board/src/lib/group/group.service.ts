@@ -12,7 +12,6 @@ import {
 } from '@renwu/core';
 import { Observable, forkJoin } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
-import durationFns from 'duration-fns';
 import {
   BoardGroup,
   BoardGroupConfig,
@@ -21,6 +20,7 @@ import {
   BoardStatusColumnConfig,
   DictKeys,
   GroupedIssues,
+  addIssueTotals,
 } from '../board.model';
 
 @Injectable()
@@ -268,21 +268,7 @@ export class RwGroupService {
       item.ids.add(issue.id);
       item.issue = targetStatus ? { status: targetStatus } : {};
       item.sort = { status: targetStatus ?? issue.status };
-      item.reduce.count += 1;
-      if (issue.estimated_time) {
-        const estimated = durationFns.toSeconds({
-          seconds: issue.estimated_time,
-        });
-        item.reduce.timePlanned += estimated;
-        item.reduce.timeRemaining += ((100 - issue.completion) * estimated) / 100;
-      }
-      if (issue.time_logs && Array.isArray(issue.time_logs)) {
-        for (const timeLog of issue.time_logs) {
-          item.reduce.timeLogged += durationFns.toSeconds({
-            seconds: timeLog.value,
-          });
-        }
-      }
+      addIssueTotals(item.reduce, issue);
       return acc;
     };
   }
