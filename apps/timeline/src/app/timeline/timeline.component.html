@@ -89,6 +89,7 @@
 
       <div
         class="timeline-world"
+        [style.--timeline-pan-x]="panX() + 'px'"
         [style.width.px]="timelineTrackWidthPx()"
         [style.height.px]="contentHeightPx()"
         [style.transform]="worldTransform()"

@@ -2,5 +2,13 @@
   <div
     class="timeline-parent-scope-box"
     [class.timeline-parent-scope-box--highlighted]="highlighted"
-  ></div>
+  >
+    @if (layout.groupTitle) {
+      <div
+        class="timeline-group-title"
+        [style.line-height.px]="layout.rowHeightPx - 2"
+        [style.--scope-start]="layout.leftPx + 'px'"
+      >{{ layout.groupTitle }}</div>
+    }
+  </div>
 }

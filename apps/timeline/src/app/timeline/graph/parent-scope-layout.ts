@@ -11,6 +11,8 @@ import { unixSecondsVirtual } from '../virtual-hours';
 
 export interface TimelineParentScopeLayout {
   parentId: string;
+  groupTitle?: string;
+  rowHeightPx: number;
   depth: number;
   topPx: number;
   heightPx: number;
@@ -148,6 +150,12 @@ export function buildTimelineParentScopeLayouts(
 
           layouts.push({
             parentId,
+            // Dated initiative groups already render a labelled task bar.
+            groupTitle:
+              String(node.type) === 'group' && !timelineIssueBarStart(node)
+                ? node.title
+                : undefined,
+            rowHeightPx: options.issueRowHeightPx,
             depth,
             topPx: options.roadmapBandHeightPx + rowIndex * options.issueRowHeightPx,
             heightPx: rowSpan * options.issueRowHeightPx,
