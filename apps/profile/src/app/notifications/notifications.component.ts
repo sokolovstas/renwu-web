@@ -1,9 +1,9 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
+  HostListener,
   inject,
+  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -11,15 +11,20 @@ import { RwPageComponent } from '@renwu/app-ui';
 import {
   RwButtonComponent,
   RwCheckboxComponent,
-  RwSortTableColumnDirective,
-  RwSortTableColumnHeadDirective,
-  RwSortTableDirective,
-  RwSortTableRowDirective,
+  RwIconComponent,
   RwToastService,
 } from '@renwu/components';
-import { NotificationSettingsChannels, RwSettingsService } from '@renwu/core';
-import { JSONUtils } from '@renwu/utils';
+import {
+  NotificationSettingsChannels,
+  RwDataService,
+  RwSettingsService,
+  RwUserService,
+} from '@renwu/core';
+import { RwWebPushService } from '@renwu/messaging';
 import { firstValueFrom } from 'rxjs';
+
+type Channel = 'email' | 'push';
+type EventKey = keyof NotificationSettingsChannels;
 
 @Component({
   selector: 'renwu-profile-notifications',
@@ -27,11 +32,8 @@ import { firstValueFrom } from 'rxjs';
   imports: [
     RwPageComponent,
     RwCheckboxComponent,
-    RwSortTableDirective,
-    RwSortTableColumnDirective,
-    RwSortTableColumnHeadDirective,
-    RwSortTableRowDirective,
     RwButtonComponent,
+    RwIconComponent,
     FormsModule,
     TranslocoPipe,
   ],
@@ -39,71 +41,98 @@ import { firstValueFrom } from 'rxjs';
   styleUrl: './notifications.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NotificationsComponent implements AfterViewInit {
-  cd = inject(ChangeDetectorRef);
-  settings = inject(RwSettingsService);
-  toast = inject(RwToastService);
-  messagingKeys = this.settings.getNotificationsChannelsSection('messaging');
-  pulseKeys = this.settings.getNotificationsChannelsSection('pulse');
-  transloco = inject(TranslocoService);
+export class NotificationsComponent {
+  private settings = inject(RwSettingsService);
+  private data = inject(RwDataService);
+  private users = inject(RwUserService);
+  private toast = inject(RwToastService);
+  private transloco = inject(TranslocoService);
+  private push = inject(RwWebPushService);
+  readonly channels = ['email', 'push'] as const;
+  readonly groups = (['messaging', 'pulse'] as const).map((id) => ({
+    id,
+    keys: this.settings.getNotificationsChannelsSection(id) as EventKey[],
+  }));
+  readonly permission = signal(this.push.permission);
+  readonly saving = signal(false);
+  readonly requesting = signal(false);
+  readonly dirty = signal(false);
+  readonly error = signal('');
+  private changed = new Set<EventKey>();
+  private notifications: NotificationSettingsChannels = {
+    ...this.settings.notifications.channels,
+  };
 
-  notifications = JSONUtils.jsonClone(
-    this.settings.notifications.settings.channels,
-  );
-
-  ngAfterViewInit() {
-    this.notifications = JSONUtils.jsonClone(
-      this.settings.notifications.settings.channels,
-    );
+  @HostListener('window:focus')
+  refreshPermission() {
+    this.permission.set(this.push.permission);
   }
 
-  translate(key: string) {
-    /**
-     * t(profile.notification-channel-assigned_to_me)
-     * t(profile.notification-channel-assignes)
-     * t(profile.notification-channel-attachments)
-     * t(profile.notification-channel-completion)
-     * t(profile.notification-channel-estimated_time)
-     * t(profile.notification-channel-mention_messages)
-     * t(profile.notification-channel-messages)
-     * t(profile.notification-channel-milestones)
-     * t(profile.notification-channel-parent_messaging)
-     * t(profile.notification-channel-parent_pulse)
-     * t(profile.notification-channel-priority)
-     * t(profile.notification-channel-status)
-     * t(profile.notification-channel-time_logged)
-     * t(profile.notification-channel-todos)
-     * t(profile.notification-channel-watched_by_me)
-     * t(profile.notification-channel-watchers)
-     */
-    const locale = this.transloco.translate(
-      `profile.notification-channel-${key}`,
-    );
-    return locale;
+  async enablePush() {
+    if (this.requesting()) return;
+    this.requesting.set(true);
+    this.error.set('');
+    try {
+      await this.push.requestPermission();
+      this.refreshPermission();
+    } catch {
+      this.error.set('profile.push-error');
+    } finally {
+      this.requesting.set(false);
+    }
   }
+
+  getCheckbox(key: EventKey, channel: Channel): boolean {
+    return this.notifications[key]?.includes(channel) ?? false;
+  }
+
+  groupState(keys: EventKey[], channel: Channel) {
+    const count = keys.filter((key) => this.getCheckbox(key, channel)).length;
+    return !count ? 'none' : count === keys.length ? 'all' : 'some';
+  }
+
+  setCheckbox(keys: EventKey[], channel: Channel, enabled: boolean) {
+    for (const key of keys) {
+      const values = new Set(this.notifications[key]);
+      if (enabled) values.add(channel);
+      else values.delete(channel);
+      this.notifications[key] = [...values];
+      this.changed.add(key);
+    }
+    this.dirty.set(true);
+  }
+
   async save() {
-    this.settings.notifications.settings.channels = this.notifications;
-    await firstValueFrom(this.settings.saveSettings());
-    this.toast.success(
-      this.transloco.translate('profile.notification-settings-saved'),
-    );
-  }
-  getCheckbox(key: string, type: 'email' | 'push') {
-    return this.notifications[
-      key as keyof NotificationSettingsChannels
-    ].includes(type);
-  }
-  setCheckbox(keys: string[], type: 'email' | 'push', value: any) {
-    keys.forEach((key) => {
-      const channel = key as keyof NotificationSettingsChannels;
-      if (!value) {
-        this.notifications[channel] = this.notifications[channel].filter(
-          (i) => i !== type,
-        );
-      } else {
-        this.notifications[channel].push(type);
-      }
-    });
-    this.cd.detectChanges();
+    if (this.saving() || !this.dirty()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      // The API replaces all settings. Preserve preferences edited on other pages.
+      const latest = await firstValueFrom(this.data.getUserSettings(''));
+      const channels = { ...latest.notifications?.channels };
+      for (const key of this.changed) channels[key] = this.notifications[key];
+      const updated = await firstValueFrom(
+        this.data.saveUserSettings('', {
+          ...latest,
+          notifications: {
+            ...latest.notifications,
+            channels,
+          },
+        }),
+      );
+      this.settings.notifications.updateSettings(updated.notifications);
+      const user = this.users.currentUser.value;
+      if (user?.id) this.users.setUser(user.id, { ...user, settings: updated });
+      this.notifications = { ...this.settings.notifications.channels };
+      this.changed.clear();
+      this.dirty.set(false);
+      this.toast.success(
+        this.transloco.translate('profile.notification-settings-saved'),
+      );
+    } catch {
+      this.error.set('profile.save-error');
+    } finally {
+      this.saving.set(false);
+    }
   }
 }

@@ -1,6 +1,5 @@
 import { Injector } from '@angular/core';
 import { StateService } from '@renwu/core';
-import { RwWebPushService } from '@renwu/messaging';
 import { filterFalsy } from '@renwu/utils';
 import { first } from 'rxjs';
 import { CheckForUpdateService } from './sw-check.service';
@@ -8,7 +7,6 @@ import { CheckForUpdateService } from './sw-check.service';
 export function runShellAppInitializers(injector: Injector): void {
   const stateService = injector.get(StateService);
   const update = injector.get(CheckForUpdateService);
-  const webPushService = injector.get(RwWebPushService);
 
   stateService.keyboard.subscribe((v) => {
     if (v) {
@@ -28,5 +26,4 @@ export function runShellAppInitializers(injector: Injector): void {
     window.setTimeout(() => preloader.remove(), 350);
   });
   update.checkUpdate();
-  webPushService.askPermission();
 }

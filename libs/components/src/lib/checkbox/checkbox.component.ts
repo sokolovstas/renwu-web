@@ -20,7 +20,7 @@ const noop = (): void => {
   selector: 'rw-checkbox',
   host: {
     role: 'checkbox',
-    '[attr.aria-checked]': '!!value',
+    '[attr.aria-checked]': 'indeterminate ? "mixed" : !!value',
     '[attr.aria-disabled]': '!!disabled',
     '[attr.tabindex]': 'disabled ? -1 : tabindex',
   },
@@ -55,6 +55,9 @@ export class RwCheckboxComponent implements ControlValueAccessor {
   @Input()
   @HostBinding('class.compact')
   compact = false;
+
+  @Input()
+  indeterminate = false;
 
   @Input()
   label: string;
@@ -103,7 +106,7 @@ export class RwCheckboxComponent implements ControlValueAccessor {
       return;
     }
     event.stopPropagation();
-    this.value = !this.value;
+    this.value = this.indeterminate || !this.value;
     this.onChangeCallback(this.value);
   }
 }

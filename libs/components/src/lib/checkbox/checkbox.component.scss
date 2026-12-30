@@ -41,6 +41,13 @@
   color: var(--always-white);
   font-size: 13px;
 }
+.dash {
+  width: 70%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+:host([aria-checked='mixed']) .checkbox,
 :host([aria-checked='true']) .checkbox {
   background: var(--accent-primary-color);
   border-color: var(--accent-primary-color);

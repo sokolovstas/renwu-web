@@ -46,6 +46,16 @@ describe('RwCheckboxComponent', () => {
     expect(touch).toHaveBeenCalledTimes(1);
   });
 
+  it('announces a mixed group and enables the whole group on click', () => {
+    const change = jest.fn();
+    component.registerOnChange(change);
+    fixture.componentRef.setInput('indeterminate', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.getAttribute('aria-checked')).toBe('mixed');
+    fixture.nativeElement.click();
+    expect(change).toHaveBeenCalledWith(true);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

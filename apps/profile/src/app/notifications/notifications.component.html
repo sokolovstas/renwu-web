@@ -1,87 +1,83 @@
-<renwu-page title="{{ 'profile.notification-settings' | transloco }}">
-  <div class="mb-4">
-    {{ 'profile.notification-settings-text' | transloco }}
-  </div>
-  <div rwSortTable="notifications" class="mb-8">
-    <div class="flex flex-row" [rwSortTableRow]="-1">
-      <div rwSortTableColumnHead="title">{{ 'profile.event' | transloco }}</div>
-      <div rwSortTableColumnHead="checkbox">
-        {{ 'profile.email' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="checkbox">
-        {{ 'profile.push' | transloco }}
-      </div>
-    </div>
-    <div class="flex flex-row pl-2" [rwSortTableRow]="0">
-      <div rwSortTableColumn="title">{{ 'profile.messaging' | transloco }}</div>
-      <div rwSortTableColumn="checkbox">
-        <rw-checkbox [ngModel]="false"
-          (ngModelChange)="setCheckbox(messagingKeys, 'email', $event)"
-         />
-      </div>
-      <div rwSortTableColumn="checkbox">
-        <rw-checkbox [ngModel]="false"
-          (ngModelChange)="setCheckbox(messagingKeys, 'push', $event)"
-         />
-      </div>
-    </div>
-    @for (ck of messagingKeys; track ck; let mi = $index) {
-      <div
-        class="flex flex-row pl-8"
-        [rwSortTableRow]
-        >
-        <div rwSortTableColumn="title">{{ translate(ck) }}</div>
-        <div rwSortTableColumn="checkbox">
-          <rw-checkbox class="inline-block"
-            (ngModelChange)="setCheckbox([ck], 'email', $event)"
-            [ngModel]="getCheckbox(ck, 'email')"
-           />
-        </div>
-        <div rwSortTableColumn="checkbox">
-          <rw-checkbox class="inline-block"
-            (ngModelChange)="setCheckbox([ck], 'push', $event)"
-            [ngModel]="getCheckbox(ck, 'push')"
-           />
-        </div>
+<renwu-page [title]="'profile.notifications' | transloco">
+  <rw-button
+    action
+    [disabled]="!dirty()"
+    [inProgress]="saving()"
+    (clicked)="save()"
+    >{{ 'profile.save' | transloco }}</rw-button
+  >
+  <section class="preferences">
+    <p>{{ 'profile.notification-settings-text' | transloco }}</p>
+    @if (permission() === 'denied' || permission() === 'default') {
+      <div class="permission">
+        <rw-icon icon="s-message" size="large" />
+        @if (permission() === 'denied') {
+          <span>{{ 'profile.push-blocked' | transloco }}</span>
+        } @else {
+          <span>{{ 'profile.push-hint' | transloco }}</span>
+          <rw-button
+            typeButton="quiet"
+            [timeout]="0"
+            [inProgress]="requesting()"
+            (clicked)="enablePush()"
+            >{{ 'profile.enable-push' | transloco }}</rw-button
+          >
+        }
       </div>
     }
-    <div class="flex flex-row pl-2" [rwSortTableRow]>
-      <div rwSortTableColumn="title">{{ 'profile.pulse' | transloco }}</div>
-      <div rwSortTableColumn="checkbox">
-        <rw-checkbox [ngModel]="false"
-          (ngModelChange)="setCheckbox(pulseKeys, 'email', $event)"
-          class="inline-block"
-         />
-      </div>
-      <div rwSortTableColumn="checkbox">
-        <rw-checkbox [ngModel]="false"
-          (ngModelChange)="setCheckbox(pulseKeys, 'push', $event)"
-          class="inline-block"
-         />
-      </div>
-    </div>
-    @for (pk of pulseKeys; track pk; let pi = $index) {
-      <div
-        class="flex flex-row pl-8"
-        [rwSortTableRow]
-        >
-        <div rwSortTableColumn="title">{{ translate(pk) }}</div>
-        <div rwSortTableColumn="checkbox">
-          <rw-checkbox class="inline-block"
-            (ngModelChange)="setCheckbox([pk], 'email', $event)"
-            [ngModel]="getCheckbox(pk, 'email')"
-           />
-        </div>
-        <div rwSortTableColumn="checkbox">
-          <rw-checkbox class="inline-block"
-            (ngModelChange)="setCheckbox([pk], 'push', $event)"
-            [ngModel]="getCheckbox(pk, 'push')"
-           />
-        </div>
-      </div>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() | transloco }}</p>
     }
-  </div>
-  <rw-button action (clicked)="save()">{{
-    'profile.save' | transloco
-  }}</rw-button>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ 'profile.event' | transloco }}</th>
+          @for (channel of channels; track channel) {
+            <th scope="col">{{ 'profile.' + channel | transloco }}</th>
+          }
+        </tr>
+      </thead>
+      @for (group of groups; track group.id) {
+        <tbody>
+          <tr class="group">
+            <th scope="row">{{ 'profile.' + group.id | transloco }}</th>
+            @for (channel of channels; track channel) {
+              @let state = groupState(group.keys, channel);
+              <td>
+                <rw-checkbox
+                  [attr.aria-label]="
+                    ('profile.' + group.id | transloco) +
+                    ', ' +
+                    ('profile.' + channel | transloco)
+                  "
+                  [ngModel]="state === 'all'"
+                  [indeterminate]="state === 'some'"
+                  [disabled]="saving()"
+                  (ngModelChange)="setCheckbox(group.keys, channel, $event)"
+                />
+              </td>
+            }
+          </tr>
+          @for (key of group.keys; track key) {
+            @let label = 'profile.notification-channel-' + key | transloco;
+            <tr>
+              <th scope="row">{{ label }}</th>
+              @for (channel of channels; track channel) {
+                <td>
+                  <rw-checkbox
+                    [attr.aria-label]="
+                      label + ', ' + ('profile.' + channel | transloco)
+                    "
+                    [ngModel]="getCheckbox(key, channel)"
+                    [disabled]="saving()"
+                    (ngModelChange)="setCheckbox([key], channel, $event)"
+                  />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+  </section>
 </renwu-page>

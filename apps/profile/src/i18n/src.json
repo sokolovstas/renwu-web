@@ -55,5 +55,10 @@
   "jira-pat": "profile.jira-pat",
   "jira-token-field": "profile.jira-token-field",
   "jira-test": "profile.jira-test",
-  "jira-test-ok": "profile.jira-test-ok"
+  "jira-test-ok": "profile.jira-test-ok",
+  "push-blocked": "profile.push-blocked",
+  "push-hint": "profile.push-hint",
+  "enable-push": "profile.enable-push",
+  "push-error": "profile.push-error",
+  "save-error": "profile.save-error"
 }

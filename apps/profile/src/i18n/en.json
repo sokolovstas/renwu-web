@@ -12,7 +12,7 @@
   "loading-tasks": "Loading tasks...",
   "assigned-tasks": "Assigned tasks",
   "reset-filter": "Reset filter",
-  "notification-settings-text": "You can choose which events to send via the appropriate notification channels. To receive notifications, you must be a task supervisor or a designated person.",
+  "notification-settings-text": "Choose which events to receive by email and push. Use a group checkbox to change all its events at once.",
   "event": "Event",
   "email": "Email",
   "push": "Push",
@@ -31,7 +31,7 @@
   "relative-dates": "Use relative date for events",
   "send-chat-messages-with-modifier": "Send messages with cmd/ctrl + Enter",
   "save-changes": "Save changes",
-  "notification-settings-saved": "Notification settings save",
+  "notification-settings-saved": "Notification settings saved",
   "notification-channel-assigned_to_me": "Assigned to me",
   "notification-channel-assignes": "Assignee",
   "notification-channel-attachments": "Attachments",
@@ -45,7 +45,7 @@
   "notification-channel-priority": "Prioriy",
   "notification-channel-status": "Status",
   "notification-channel-time_logged": "Time logged",
-  "notification-channel-todos": "Todos",
+  "notification-channel-todos": "To-dos",
   "notification-channel-watched_by_me": "Watched by me",
   "notification-channel-watchers": "Watchers",
   "profile-saved": "Profile saved",
@@ -64,5 +64,10 @@
   "jira-pat": "Personal Access Token",
   "jira-token-field": "API token / password",
   "jira-test": "Test connection",
-  "jira-test-ok": "Jira connection OK"
+  "jira-test-ok": "Jira connection OK",
+  "push-blocked": "Notifications are blocked. Allow them in the site settings to receive alerts on this device.",
+  "push-hint": "Receive notifications in this browser while Renwu is in the background.",
+  "enable-push": "Enable notifications",
+  "push-error": "Could not enable notifications. Check your browser permissions.",
+  "save-error": "Changes were not saved. Please try again."
 }
