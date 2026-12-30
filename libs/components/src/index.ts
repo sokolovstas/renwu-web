@@ -48,7 +48,7 @@ export { RwSortTableService } from './lib/sort-table/sort-table.service';
 export {
   RW_TABLE_SETTINGS,
   RwSortTableSettingsService,
-  TableSettings,
+  type TableSettings,
 } from './lib/sort-table/sort-table.settings.service';
 export * from './lib/switch/switch.component';
 export * from './lib/text-area/text-area.component';

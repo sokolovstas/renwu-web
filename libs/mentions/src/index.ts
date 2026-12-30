@@ -3,9 +3,9 @@
  */
 export * from './lib/mentions-config';
 export {
-  RwMentionsModuleConfig,
+  type RwMentionsModuleConfig,
   RW_MENTIONS_MODULE_CONFIG,
-  Mentions,
+  type Mentions,
 } from './lib/mentions-config';
 export { BaseMentionsListItemComponent } from './lib/mentions-list-item.component';
 export { BaseMentionsListComponent } from './lib/mentions-list.component';

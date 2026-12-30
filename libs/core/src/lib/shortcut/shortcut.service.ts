@@ -39,5 +39,5 @@ export class RwShortcutService {
   }
 }
 
-export { ShortcutObservable, ShortcutOptions, ShortcutHandler };
+export { ShortcutObservable, ShortcutOptions, type ShortcutHandler };
 
