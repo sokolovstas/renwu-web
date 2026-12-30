@@ -33,7 +33,7 @@ describe('history.utils', () => {
         date: '2020-01-02',
       } as unknown as IssueChangeEvent;
       const out = normalizeTaskHistoryEvent(ev);
-      expect((out as { source?: string }).source).toBeUndefined();
+      expect(out.source).toBeUndefined();
     });
   });
 

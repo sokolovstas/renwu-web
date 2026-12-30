@@ -1,11 +1,15 @@
-import { collectLinkedIssueKeys, isIssueKeyInAnyLinkBucket } from './issue-links.util';
+import {
+  collectLinkedIssueKeys,
+  isIssueKeyInAnyLinkBucket,
+  issueToIssueLink,
+} from './issue-links.util';
 
 describe('issue-links.util', () => {
   describe('isIssueKeyInAnyLinkBucket', () => {
     it('returns true when key appears in any bucket', () => {
       expect(
         isIssueKeyInAnyLinkBucket('FOO-1', {
-          parent: [{ key: 'FOO-1' }],
+          parent: [issueToIssueLink({ id: 'FOO-1', key: 'FOO-1' })],
           prev_issue: [],
           next_issue: [],
           related: [],
@@ -14,7 +18,7 @@ describe('issue-links.util', () => {
       expect(
         isIssueKeyInAnyLinkBucket('FOO-1', {
           parent: [],
-          prev_issue: [{ key: 'FOO-1' }],
+          prev_issue: [issueToIssueLink({ id: 'FOO-1', key: 'FOO-1' })],
           next_issue: [],
           related: [],
         }),
@@ -23,7 +27,7 @@ describe('issue-links.util', () => {
         isIssueKeyInAnyLinkBucket('FOO-1', {
           parent: [],
           prev_issue: [],
-          next_issue: [{ key: 'FOO-1' }],
+          next_issue: [issueToIssueLink({ id: 'FOO-1', key: 'FOO-1' })],
           related: [],
         }),
       ).toBe(true);
@@ -32,7 +36,7 @@ describe('issue-links.util', () => {
           parent: [],
           prev_issue: [],
           next_issue: [],
-          related: [{ key: 'FOO-1' }],
+          related: [issueToIssueLink({ id: 'FOO-1', key: 'FOO-1' })],
         }),
       ).toBe(true);
     });
@@ -40,7 +44,7 @@ describe('issue-links.util', () => {
     it('returns false when key is absent', () => {
       expect(
         isIssueKeyInAnyLinkBucket('FOO-2', {
-          parent: [{ key: 'FOO-1' }],
+          parent: [issueToIssueLink({ id: 'FOO-1', key: 'FOO-1' })],
           prev_issue: [],
           next_issue: [],
           related: [],
@@ -53,10 +57,10 @@ describe('issue-links.util', () => {
     it('collects unique keys from all buckets', () => {
       expect(
         collectLinkedIssueKeys({
-          parent: [{ key: 'A' }],
-          prev_issue: [{ key: 'B' }],
-          next_issue: [{ key: 'A' }],
-          related: [{ key: 'C' }],
+          parent: [issueToIssueLink({ id: 'A', key: 'A' })],
+          prev_issue: [issueToIssueLink({ id: 'B', key: 'B' })],
+          next_issue: [issueToIssueLink({ id: 'A', key: 'A' })],
+          related: [issueToIssueLink({ id: 'C', key: 'C' })],
         }).sort(),
       ).toEqual(['A', 'B', 'C']);
     });

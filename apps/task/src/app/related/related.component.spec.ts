@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
 import { RW_SELECT_MODELS, RwToastService } from '@renwu/components';
 import {
+  ContainerD,
   Issue,
   IssueLink,
   IssueLinks,
@@ -29,7 +30,7 @@ function createIssueForm(issue: Issue, links: IssueLinks): FormGroup {
   return new FormGroup({
     id: new FormControl<string>(String(issue.id ?? 'new')),
     key: new FormControl<string>(String(issue.key ?? 'new')),
-    container: new FormControl<{ id: string } | null>(
+    container: new FormControl<ContainerD | null>(
       issue.container ?? { id: 'c1' },
     ),
     links: new FormControl<IssueLinks>(links, { nonNullable: true }),
@@ -193,7 +194,7 @@ describe('RelatedComponent', () => {
       createComponent({ id: '1', key: 'PROJ-1' });
       await component.addIssue(pickIssue);
       const related = issueForm.getRawValue().links.related ?? [];
-      expect(related.some((r) => r.key === 'PROJ-99')).toBe(true);
+      expect(related.some((r: IssueLink) => r.key === 'PROJ-99')).toBe(true);
     });
   });
 

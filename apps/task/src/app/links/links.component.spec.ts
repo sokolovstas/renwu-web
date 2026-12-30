@@ -3,7 +3,9 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RW_SELECT_MODELS, RwToastService } from '@renwu/components';
 import {
+  ContainerD,
   Issue,
+  IssueLink,
   IssueLinks,
   RwDataService,
   RwIssueService,
@@ -28,7 +30,7 @@ function createIssueForm(issue: Issue, links: IssueLinks): FormGroup {
   return new FormGroup({
     id: new FormControl<string>(String(issue.id ?? 'new')),
     key: new FormControl<string>(String(issue.key ?? 'new')),
-    container: new FormControl<{ id: string } | null>(
+    container: new FormControl<ContainerD | null>(
       issue.container ?? { id: 'c1' },
     ),
     links: new FormControl<IssueLinks>(links, { nonNullable: true }),
@@ -96,7 +98,7 @@ describe('LinksComponent', () => {
 
   it('adds parent link from picked issue', async () => {
     await component.addIssue('parent', loaded);
-    expect(issueForm.getRawValue().links.parent?.some((p) => p.key === 'PROJ-88')).toBe(
+    expect(issueForm.getRawValue().links.parent?.some((p: IssueLink) => p.key === 'PROJ-88')).toBe(
       true,
     );
   });

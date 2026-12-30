@@ -112,7 +112,7 @@ describe('DetailComponent', () => {
     const form = component.issueService.issueForm;
     const fb = new FormBuilder();
     form.controls.todos.push(
-      fb.group({ is_done: false, description: 'Review' }),
+      fb.group({ is_done: fb.control<boolean>(false), description: 'Review' }),
     );
     const observer = jest.fn();
     const subscription = component.sectionCounts.subscribe(observer);

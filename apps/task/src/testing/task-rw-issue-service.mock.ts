@@ -33,7 +33,7 @@ export function createShellIssueForm(): FormGroup {
       validators: [Validators.required, Validators.minLength(2)],
     }),
     container: new FormControl<ContainerD>(
-      { id: 'c1', title: 'C', key: 'c', archived: false },
+      { id: 'c1', title: 'C', key: 'c' },
       { validators: [Validators.required] },
     ),
     milestones: new FormControl<MilestoneD[] | null>(null),
