@@ -100,22 +100,24 @@
             formControlName="phone"
             [prompt]="'settings.phone' | transloco"
           />
-          <div>
-            <rw-text-input
-              formControlName="jira_email"
-              [prompt]="'settings.jira-email' | transloco"
-            />
-            @if (jiraFailed()) {
-              <p class="hint" role="status">
-                {{ 'settings.jira-load-error' | transloco }}
-              </p>
-              <rw-button typeButton="link" (clicked)="loadJiraEmail(user.id)">{{
-                'settings.retry' | transloco
-              }}</rw-button>
-            } @else {
-              <p class="hint">{{ 'settings.jira-email-hint' | transloco }}</p>
-            }
-          </div>
+          @if (access.jira()) {
+            <div>
+              <rw-text-input
+                formControlName="jira_email"
+                [prompt]="'settings.jira-email' | transloco"
+              />
+              @if (jiraFailed()) {
+                <p class="hint" role="status">
+                  {{ 'settings.jira-load-error' | transloco }}
+                </p>
+                <rw-button typeButton="link" (clicked)="loadJiraEmail(user.id)">{{
+                  'settings.retry' | transloco
+                }}</rw-button>
+              } @else {
+                <p class="hint">{{ 'settings.jira-email-hint' | transloco }}</p>
+              }
+            </div>
+          }
           <ng-container formGroupName="settings">
             <ng-container formGroupName="profile">
               <rw-select

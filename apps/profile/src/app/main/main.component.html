@@ -22,16 +22,18 @@
           {{ 'profile.notifications' | transloco }}
         </a>
       </li>
-      <li>
-        <a
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          routerLink="jira"
-        >
-          <rw-icon icon="jira" aria-hidden="true" />
-          {{ 'profile.jira' | transloco }}
-        </a>
-      </li>
+      @if (access.jira()) {
+        <li>
+          <a
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            routerLink="jira"
+          >
+            <rw-icon icon="jira" aria-hidden="true" />
+            {{ 'profile.jira' | transloco }}
+          </a>
+        </li>
+      }
     </ul>
   </nav>
   <router-outlet />

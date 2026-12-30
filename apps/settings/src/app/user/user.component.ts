@@ -35,6 +35,7 @@ import {
   ProfileSettingsModel,
   RW_CORE_SETTINGS,
   RwDataService,
+  RwInstanceAccess,
   RwUserService,
   RwSettingsService,
   StateService,
@@ -90,6 +91,7 @@ export class UserComponent {
   toastService = inject(RwToastService);
   stateService = inject(StateService);
   dataService = inject(RwDataService);
+  readonly access = inject(RwInstanceAccess);
   transloco = inject(TranslocoService);
   coreSettings = inject(RW_CORE_SETTINGS);
   private readonly alert = inject(RwAlertService);
@@ -219,7 +221,7 @@ export class UserComponent {
       if (this.userForm.invalid || this.currentUser.id !== userId) return;
       const { jira_email, settings, ...fields } = this.userForm.getRawValue();
       const hours = this.serializeWorkHours();
-      const updateEmail = this.userForm.controls.jira_email.dirty;
+      const updateEmail = this.access.jira() && this.userForm.controls.jira_email.dirty;
       await this.avatarEditor?.applyDraft();
       const latest = await firstValueFrom(this.dataService.getUser(userId));
       if (latest?.id !== userId) throw new Error('User changed while editing');
@@ -268,6 +270,7 @@ export class UserComponent {
   }
 
   async loadJiraEmail(userId: string): Promise<void> {
+    if (!this.access.jira()) return;
     if (!userId) return;
     const control = this.userForm.controls.jira_email;
     control.disable({ emitEvent: false, onlySelf: true });

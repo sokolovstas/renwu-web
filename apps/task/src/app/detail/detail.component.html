@@ -226,60 +226,62 @@
             [closeOnSelect]="false"
           />
         }
-        <div class="jira-field" [class.full]="isNew || !!jiraUrl">
-          <rw-text-input
-            class="rw-field-plain"
-            [formControl]="jiraKeyControl"
-            [prompt]="'task.jira-key' | transloco"
-            [placeholder]="'task.jira-placeholder' | transloco"
-            (enter)="onJiraKeyEnter()"
-            (blured)="onJiraKeyBlur()"
-          />
-          @if (isNew === false) {
-            <div class="jira-actions">
-              @if (jiraUrl) {
+        @if (access.jira()) {
+          <div class="jira-field" [class.full]="isNew || !!jiraUrl">
+            <rw-text-input
+              class="rw-field-plain"
+              [formControl]="jiraKeyControl"
+              [prompt]="'task.jira-key' | transloco"
+              [placeholder]="'task.jira-placeholder' | transloco"
+              (enter)="onJiraKeyEnter()"
+              (blured)="onJiraKeyBlur()"
+            />
+            @if (isNew === false) {
+              <div class="jira-actions">
+                @if (jiraUrl) {
+                  <rw-button
+                    typeButton="quiet"
+                    iconClass="external"
+                    iconSize="normal"
+                    padding="7px"
+                    [attr.aria-label]="'task.jira-open' | transloco"
+                    [rwTooltip]="'task.jira-open' | transloco"
+                    tooltipPlacement="bottom"
+                    (clicked)="openJiraLink(jiraUrl)"
+                  />
+                  <rw-button
+                    typeButton="quiet"
+                    iconClass="jira-sync-from"
+                    iconSize="normal"
+                    padding="7px"
+                    [attr.aria-label]="'task.jira-sync-from' | transloco"
+                    [rwTooltip]="'task.jira-sync-from' | transloco"
+                    tooltipPlacement="bottom"
+                    (clicked)="syncFromJira()"
+                    [disabled]="jiraBusy()"
+                  />
+                }
                 <rw-button
                   typeButton="quiet"
-                  iconClass="external"
+                  iconClass="jira-sync-to"
                   iconSize="normal"
                   padding="7px"
-                  [attr.aria-label]="'task.jira-open' | transloco"
-                  [rwTooltip]="'task.jira-open' | transloco"
+                  [attr.aria-label]="'task.jira-sync-to' | transloco"
+                  [rwTooltip]="'task.jira-sync-to' | transloco"
                   tooltipPlacement="bottom"
-                  (clicked)="openJiraLink(jiraUrl)"
-                />
-                <rw-button
-                  typeButton="quiet"
-                  iconClass="jira-sync-from"
-                  iconSize="normal"
-                  padding="7px"
-                  [attr.aria-label]="'task.jira-sync-from' | transloco"
-                  [rwTooltip]="'task.jira-sync-from' | transloco"
-                  tooltipPlacement="bottom"
-                  (clicked)="syncFromJira()"
+                  (clicked)="syncToJira()"
                   [disabled]="jiraBusy()"
                 />
-              }
-              <rw-button
-                typeButton="quiet"
-                iconClass="jira-sync-to"
-                iconSize="normal"
-                padding="7px"
-                [attr.aria-label]="'task.jira-sync-to' | transloco"
-                [rwTooltip]="'task.jira-sync-to' | transloco"
-                tooltipPlacement="bottom"
-                (clicked)="syncToJira()"
-                [disabled]="jiraBusy()"
-              />
+              </div>
+            }
+            <div class="jira-hint" [class.new]="isNew">
+              {{
+                (isNew ? 'task.jira-key-create-hint' : 'task.jira-key-hint')
+                  | transloco
+              }}
             </div>
-          }
-          <div class="jira-hint" [class.new]="isNew">
-            {{
-              (isNew ? 'task.jira-key-create-hint' : 'task.jira-key-hint')
-                | transloco
-            }}
           </div>
-        </div>
+        }
       </div>
       <div class="task-sections">
         @let visibleSections = sections | async;

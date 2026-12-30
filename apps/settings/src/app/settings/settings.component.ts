@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwPageWithSidebarComponent } from '@renwu/app-ui';
 
 import { IconName, RwIconComponent } from '@renwu/components';
-import { RW_CORE_SETTINGS } from '@renwu/core';
+import { RW_CORE_SETTINGS, RwInstanceAccess } from '@renwu/core';
 
 @Component({
   selector: 'renwu-settings-settings',
@@ -22,7 +22,8 @@ import { RW_CORE_SETTINGS } from '@renwu/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsComponent {
-  readonly links: {
+  private readonly access = inject(RwInstanceAccess);
+  private readonly sections: {
     key: string;
     route: string;
     icon: IconName;
@@ -41,5 +42,12 @@ export class SettingsComponent {
     { separate: true, key: 'jira', route: 'jira', icon: 'jira' },
     { key: 'ai', route: 'ai', icon: 'tune' },
   ];
+  readonly links = computed(() =>
+    this.sections.filter(({key}) => {
+      if (key === 'jira') return this.access.jira();
+      if (key === 'ai') return this.access.ai();
+      return true;
+    }),
+  );
   readonly billingLink = inject(RW_CORE_SETTINGS).siteBillingUrl;
 }

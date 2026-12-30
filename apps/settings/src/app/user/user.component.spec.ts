@@ -6,6 +6,7 @@ import {
   CheckUserValidator,
   RW_CORE_SETTINGS,
   RwDataService,
+  RwInstanceAccess,
   RwUserService,
   User,
   StateService,
@@ -59,6 +60,13 @@ describe('UserComponent', () => {
     fixture = TestBed.createComponent(UserComponent);
   });
 
+  it('does not request profile links without Jira access', async () => {
+    const data = TestBed.inject(RwDataService);
+    data.jiraGetUserEmail = jest.fn();
+    await fixture.componentInstance.loadJiraEmail('u2');
+    expect(data.jiraGetUserEmail).not.toHaveBeenCalled();
+  });
+
   it.each([false, true])(
     'only updates Jira when the field was edited: %s',
     async (edit) => {
@@ -85,6 +93,9 @@ describe('UserComponent', () => {
         id: u.id,
         username: u.username,
         settings: u.settings,
+      });
+      TestBed.inject(RwInstanceAccess).setCurrent({
+        user: { id: 'admin' }, instance_id: 'a', features: { jira: true },
       });
       await view.loadJiraEmail('u2');
       expect(view.jiraFailed()).toBe(!edit);

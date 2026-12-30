@@ -3,6 +3,7 @@ import { InlineLoader, TRANSLOCO_SCOPE } from '@jsverse/transloco';
 import { CalendarComponent } from '../calendar/calendar.component';
 import { CalendarsComponent } from '../calendars/calendars.component';
 import { DictionaryComponent } from '../dictionary/dictionary.component';
+import { requireInstanceAccess } from '@renwu/core';
 import { JiraComponent } from '../jira/jira.component';
 import { AiComponent } from '../ai/ai.component';
 import { SettingsComponent } from '../settings/settings.component';
@@ -73,9 +74,14 @@ export const ROUTES: Route[] = [
       },
       {
         path: 'jira',
+        canActivate: [requireInstanceAccess('jira', '/settings/users')],
         component: JiraComponent,
       },
-      { path: 'ai', component: AiComponent },
+      {
+        path: 'ai',
+        canActivate: [requireInstanceAccess('ai', '/settings/users')],
+        component: AiComponent,
+      },
       { path: 'ai/settings', redirectTo: 'ai', pathMatch: 'full' },
       { path: 'ai/workspaces', redirectTo: 'ai', pathMatch: 'full' },
       { path: 'ai/skills', redirectTo: 'ai', pathMatch: 'full' },

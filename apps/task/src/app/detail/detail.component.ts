@@ -30,6 +30,7 @@ import {
 import {
   Issue,
   RwDataService,
+  RwInstanceAccess,
   RwFormatUserPipe,
   RwIssueService,
   RwSettingsService,
@@ -107,6 +108,7 @@ export class DetailComponent implements OnDestroy {
   toastService = inject(RwToastService);
   alertService = inject(RwAlertService);
   dataService = inject(RwDataService);
+  readonly access = inject(RwInstanceAccess);
   stateService = inject(StateService);
   sidebarService = inject(RwSidebarService);
   destroy = inject(DestroyRef);
@@ -136,7 +138,7 @@ export class DetailComponent implements OnDestroy {
   ).pipe(
     map(() => {
       const jiraKey = (this.jiraKeyControl.value || '').trim();
-      if (jiraKey) {
+      if (this.access.jira() && jiraKey) {
         return true;
       }
       return this.issueService.issueForm.valid;
@@ -329,7 +331,7 @@ export class DetailComponent implements OnDestroy {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe((t) => {
         this.sidebarService.currentTask.next(t);
-        this.applyJiraKeyFromIssue(t);
+        if (this.access.jira()) this.applyJiraKeyFromIssue(t);
       });
 
     this.route.paramMap
@@ -449,7 +451,7 @@ export class DetailComponent implements OnDestroy {
       return false;
     }
     const jiraKey = (this.jiraKeyControl.value || '').trim();
-    if (jiraKey) {
+    if (this.access.jira() && jiraKey) {
       return true;
     }
     return this.issueService.issueForm.valid;
@@ -475,7 +477,7 @@ export class DetailComponent implements OnDestroy {
       return;
     }
     const jiraKey = (this.jiraKeyControl.value || '').trim();
-    if (jiraKey) {
+    if (this.access.jira() && jiraKey) {
       await this.createFromJiraKey(jiraKey, another);
       return;
     }
@@ -598,7 +600,7 @@ export class DetailComponent implements OnDestroy {
   }
 
   async saveJiraLink(): Promise<void> {
-    if (!this.jiraKeyControl.dirty) {
+    if (!this.access.jira() || !this.jiraKeyControl.dirty) {
       return;
     }
     const issue = await firstValueFrom(this.issueService.issue);
@@ -637,6 +639,7 @@ export class DetailComponent implements OnDestroy {
   }
 
   async syncFromJira(): Promise<void> {
+    if (!this.access.jira()) return;
     const issue = await firstValueFrom(this.issueService.issue);
     const id = issue?.id;
     if (!id || id === 'new' || this.jiraBusy()) {
@@ -664,6 +667,7 @@ export class DetailComponent implements OnDestroy {
   }
 
   async syncToJira(): Promise<void> {
+    if (!this.access.jira()) return;
     const issue = await firstValueFrom(this.issueService.issue);
     const id = issue?.id;
     if (!id || id === 'new' || this.jiraBusy()) {

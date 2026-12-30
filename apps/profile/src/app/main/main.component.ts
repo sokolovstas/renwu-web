@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { RwInstanceAccess } from '@renwu/core';
 import { RwIconComponent } from '@renwu/components';
 import { RwPageWithSidebarComponent } from '@renwu/app-ui';
 
@@ -19,4 +20,6 @@ import { RwPageWithSidebarComponent } from '@renwu/app-ui';
   styleUrl: './main.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MainComponent {}
+export class MainComponent {
+  readonly access = inject(RwInstanceAccess);
+}

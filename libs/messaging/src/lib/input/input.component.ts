@@ -29,6 +29,7 @@ import {
   ChatCommand,
   createMentionEditorExtras,
   RwDataService,
+  RwInstanceAccess,
   RwSettingsService,
   RwUserService,
   StateService,
@@ -70,6 +71,7 @@ export class MessageInputComponent implements OnInit {
   userService = inject(RwUserService);
   protected messageService = inject(RwMessageService);
   private dataService = inject(RwDataService);
+  readonly access = inject(RwInstanceAccess);
   private toast = inject(RwToastService);
   private cd = inject(ChangeDetectorRef);
 
@@ -351,7 +353,7 @@ export class MessageInputComponent implements OnInit {
     this.text = '';
     this.messageService.clearTempMessage(this.destination);
     this.cd.markForCheck();
-    if (name === 'refresh') {
+    if (name === 'refresh' && this.access.ai()) {
       await this.runRefreshCommand();
       return;
     }
@@ -368,7 +370,7 @@ export class MessageInputComponent implements OnInit {
     }
     const match = text.match(/^\/([a-z][\w-]*)\b/i);
     const name = (match?.[1] || '').toLowerCase();
-    if (name === 'refresh') {
+    if (name === 'refresh' && this.access.ai()) {
       // Clear before request so it never lands in the chat as a regular message.
       this.text = '';
       this.messageService.clearTempMessage(this.destination);

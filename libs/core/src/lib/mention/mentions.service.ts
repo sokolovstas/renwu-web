@@ -4,6 +4,7 @@ import { Mentions } from '@renwu/mentions';
 import { of } from 'rxjs';
 import { map, withLatestFrom } from 'rxjs/operators';
 import { RwDataService } from '../data/data.service';
+import { RwInstanceAccess } from '../instance/instance-access';
 import { Issue } from '../issue/issue.model';
 import { User, UserStatic } from '../user/user.model';
 import { RwUserService } from '../user/user.service';
@@ -16,6 +17,7 @@ import { MentionUserComponent } from './mention-items/mention-user.component';
   providedIn: 'root',
 })
 export class RwMentionsProviderService {
+  private readonly access = inject(RwInstanceAccess);
   private userService = inject(RwUserService);
   private dataService = inject(RwDataService);
   private transloco = inject(TranslocoService);
@@ -87,6 +89,7 @@ export class RwMentionsProviderService {
   }
 
   private chatCommands(): ChatCommand[] {
+    if (!this.access.ai()) return [];
     return [
       {
         id: 'refresh',

@@ -249,6 +249,11 @@ describe('DetailComponent', () => {
     expect(document.activeElement).toBe(tabs[0]);
     bar.remove();
   });
+  it('ignores a leftover Jira key when the integration is disabled', () => {
+    component.jiraKeyControl.setValue('EXT-1');
+    expect(component.canCreate()).toBe(component.issueService.issueForm.valid);
+  });
+
   it('disables the reactive Jira field while a save is pending', () => {
     component.jiraBusy.set(true);
     TestBed.tick();

@@ -1,8 +1,9 @@
 import { ElementRef, Injectable, inject } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterEvent } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
 import { IconName } from '@renwu/components';
-import { Issue, RwPolicyService } from '@renwu/core';
+import { Issue, RwInstanceAccess, RwPolicyService } from '@renwu/core';
 import { JSONUtils } from '@renwu/utils';
 import {
   BehaviorSubject,
@@ -33,6 +34,7 @@ export class RwSidebarService {
   scrollValue = 0;
   transloco = inject(TranslocoService);
   policyService = inject(RwPolicyService);
+  private readonly access = inject(RwInstanceAccess);
   router = inject(Router);
   currentTask = new BehaviorSubject<Issue>(null);
   currentSection = new BehaviorSubject<SidebarSection>(null);
@@ -129,10 +131,11 @@ export class RwSidebarService {
   profileSections = combineLatest([
     this.sections,
     of(null).pipe(switchMap(() => this.policyService.canEditTenantSettings())),
+    toObservable(this.access.instances),
   ]).pipe(
-    map(([s, canEditTenantSettings]) => {
+    map(([s, canEditTenantSettings, canViewInstances]) => {
       let sections = s.filter((i) => i.place === 'profile');
-      if (!canEditTenantSettings) {
+      if (!canEditTenantSettings && !canViewInstances) {
         sections = sections.filter((i) => i.path !== 'settings');
       }
       return sections;

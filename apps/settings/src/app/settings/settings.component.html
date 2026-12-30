@@ -2,7 +2,7 @@
   <nav sidebar [attr.aria-label]="'settings.settings' | transloco">
     <div class="text-2xl">{{ 'settings.settings' | transloco }}</div>
     <ul class="links">
-      @for (item of links; track item.route) {
+      @for (item of links(); track item.route) {
         <li [class.separate]="item.separate">
           <a
             routerLinkActive="active"
