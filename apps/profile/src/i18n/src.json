@@ -66,5 +66,8 @@
   "jira-save-test": "profile.jira-save-test",
   "jira-load-error": "profile.jira-load-error",
   "jira-test-error": "profile.jira-test-error",
-  "retry": "profile.retry"
+  "retry": "profile.retry",
+  "tasks-error": "profile.tasks-error",
+  "retry-tasks": "profile.retry-tasks",
+  "close-panel": "profile.close-panel"
 }

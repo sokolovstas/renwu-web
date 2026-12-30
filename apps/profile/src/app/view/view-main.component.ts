@@ -1,6 +1,11 @@
 import { AsyncPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  afterNextRender,
+} from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwSidebarService } from '@renwu/app-ui';
 import { RwButtonComponent } from '@renwu/components';
@@ -27,7 +32,6 @@ import { ProfileUserService } from '../profile-user.service';
 export class ViewMainComponent {
   private readonly profileProfileUserService = inject(ProfileUserService);
   private readonly userService = inject(RwUserService);
-  private readonly router = inject(Router);
   private readonly sidebarService = inject(RwSidebarService);
 
   readonly user = this.profileProfileUserService.currentUser.asObservable();
@@ -36,9 +40,13 @@ export class ViewMainComponent {
     map((u) => !!u?.id && this.userService.getIsCurrent(u.id)),
   );
 
-  close(): void {
-    void this.router.navigate([{ outlets: { section: null } }]).then(() => {
-      this.sidebarService.scrollToMain();
+  constructor() {
+    afterNextRender(() => {
+      if (window.innerWidth < 852) this.sidebarService.scrollToSection();
     });
+  }
+
+  close(): void {
+    this.sidebarService.closeSection();
   }
 }

@@ -1,7 +1,12 @@
 @if (user | async; as u) {
   <div class="profile-view">
     <header class="profile-view__header">
-      <renwu-avatar [user]="u" size="64px" [showOnline]="true" [showTooltip]="false" />
+      <renwu-avatar
+        [user]="u"
+        size="64px"
+        [showOnline]="true"
+        [showTooltip]="false"
+      />
       <div class="profile-view__identity">
         <div class="profile-view__name">{{ u.full_name || u.username }}</div>
         @if (u.username) {
@@ -13,7 +18,8 @@
       </div>
       <rw-button
         class="profile-view__close"
-        typeButton="icon"
+        typeButton="quiet"
+        [attr.aria-label]="'profile.close-panel' | transloco"
         iconClass="close"
         (clicked)="close()"
       />
@@ -24,12 +30,16 @@
         class="profile-view__tab"
         routerLink="info"
         routerLinkActive="profile-view__tab--active"
+        ariaCurrentWhenActive="page"
+        queryParamsHandling="preserve"
         >{{ 'profile.tab-info' | transloco }}</a
       >
       <a
         class="profile-view__tab"
         routerLink="tasks"
         routerLinkActive="profile-view__tab--active"
+        ariaCurrentWhenActive="page"
+        queryParamsHandling="preserve"
         >{{ 'profile.tab-tasks' | transloco }}</a
       >
       @if ((isSelf | async) === false) {
@@ -37,6 +47,8 @@
           class="profile-view__tab"
           routerLink="chat"
           routerLinkActive="profile-view__tab--active"
+          ariaCurrentWhenActive="page"
+          queryParamsHandling="preserve"
           >{{ 'profile.tab-chat' | transloco }}</a
         >
       }

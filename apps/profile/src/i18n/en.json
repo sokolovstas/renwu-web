@@ -75,5 +75,8 @@
   "jira-save-test": "Save and test",
   "jira-load-error": "Could not load Jira settings.",
   "jira-test-error": "Could not connect to Jira. Check your settings and try again.",
-  "retry": "Retry"
+  "retry": "Retry",
+  "tasks-error": "Could not load tasks.",
+  "retry-tasks": "Retry",
+  "close-panel": "Close profile"
 }

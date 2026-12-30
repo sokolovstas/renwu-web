@@ -75,5 +75,8 @@
   "jira-save-test": "保存并测试",
   "jira-load-error": "无法加载 Jira 设置。",
   "jira-test-error": "无法连接到 Jira，请检查设置并重试。",
-  "retry": "重试"
+  "retry": "重试",
+  "tasks-error": "任务加载失败。",
+  "retry-tasks": "重试",
+  "close-panel": "关闭个人资料"
 }
