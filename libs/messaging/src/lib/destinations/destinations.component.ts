@@ -1,45 +1,35 @@
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { filter, map, merge, Observable, of, Subject, switchMap } from 'rxjs';
-
-import { AsyncPipe } from '@angular/common';
 import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
-  DestroyRef,
+  ChangeDetectionStrategy,
   EventEmitter,
-  inject,
-  OnInit,
   Output,
-  QueryList,
-  ViewChildren,
-  ViewEncapsulation,
+  computed,
+  inject,
+  signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import {
-  ActivatedRoute,
-  NavigationEnd,
-  Router,
-} from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { RwButtonComponent, RwTextInputComponent } from '@renwu/components';
 import {
-  RwTextInputComponent,
-} from '@renwu/components';
-import {
-  RwContainerService,
   RwDataService,
   RwPolicyService,
-  RwSettingsService,
   RwUserService,
-  StateService,
   UserStatic,
 } from '@renwu/core';
-import { DestinationType, UserDestinationInfo } from '../data/messages.model';
-import { DestinationComponent } from '../destination/destination.component';
 import {
-  FavMessageDestination,
-  MessageDestination,
-} from '../message-destination';
+  Subject,
+  catchError,
+  defaultIfEmpty,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from 'rxjs';
+import { DestinationType } from '../data/messages.model';
+import { DestinationComponent } from '../destination/destination.component';
+import { MessageDestination } from '../message-destination';
 import { RwMessageService } from '../message.service';
 
 @Component({
@@ -47,201 +37,109 @@ import { RwMessageService } from '../message.service';
   standalone: true,
   imports: [
     RwTextInputComponent,
+    RwButtonComponent,
     FormsModule,
     DestinationComponent,
-    AsyncPipe,
-    TranslocoPipe
-],
+    TranslocoPipe,
+  ],
   templateUrl: './destinations.component.html',
   styleUrl: './destinations.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
 })
-export class DestinationsComponent implements OnInit {
-  private dataService = inject(RwDataService);
-  stateService = inject(StateService);
-  userService = inject(RwUserService);
-  messageService = inject(RwMessageService);
-  policyService = inject(RwPolicyService);
-  private cd = inject(ChangeDetectorRef);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private containerService = inject(RwContainerService);
-  settingsService = inject(RwSettingsService);
-
-  searchValue = '';
-
-  userDestinations: MessageDestination[];
-  userDestinationsLength: number;
-  taskDestinations: MessageDestination[];
-  favDestination: FavMessageDestination;
-  quickSearchTaskDestinations: Observable<MessageDestination[]>;
-  updateDisplayDestinationsQuickSearch = new Subject<any>();
-
-  destroy = inject(DestroyRef);
-
-  maxUsers = 10;
-  showRecentUsers = true;
-
-  @Output()
-  selected = new EventEmitter<MessageDestination>();
-
-  @ViewChildren(DestinationComponent)
-  destinations: QueryList<DestinationComponent>;
-
-  activeRoute = merge(
-    this.route.url.pipe(map((u) => u.toString())),
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map((e) => (e as NavigationEnd).url || ''),
+export class DestinationsComponent {
+  private readonly data = inject(RwDataService);
+  private readonly users = inject(RwUserService);
+  readonly chats = inject(RwMessageService);
+  readonly active = toSignal(
+    inject(ActivatedRoute).paramMap.pipe(
+      map((p) => p.get('destinationId')?.split(':')[0]),
     ),
   );
+  private readonly canMessage = toSignal(
+    inject(RwPolicyService).canCreatePrivateMessage(),
+  );
+  private readonly tasks = toSignal(this.chats.taskDestinations, {
+    initialValue: [],
+  });
+  private readonly contacts = toSignal(this.chats.userDestinations, {
+    initialValue: [],
+  });
+  readonly searchValue = signal('');
+  readonly expanded = signal(false);
+  readonly maxUsers = 10;
+  @Output() readonly selected = new EventEmitter<MessageDestination>();
 
-  configScroll = {
-    suppressScrollX: true,
-    suppressScrollY: false,
-  };
-
-  constructor() {
-    this.favDestination = this.messageService.favDestination;
-    this.quickSearchTaskDestinations =
-      this.updateDisplayDestinationsQuickSearch.pipe(
-        switchMap((searchString) => {
-          const lastDestinations =
-            this.messageService.taskDestinations.getValue();
-          if (searchString !== '') {
-            return this.dataService.quickSearch(searchString).pipe(
-              map((result) => {
-                const d = [];
-                if (searchString === '') {
-                  return null;
-                }
-                for (const issue of result.issues) {
-                  const exist = lastDestinations.findIndex((value) => {
-                    return value.info.destination.id === issue.id;
-                  });
-                  if (exist === -1) {
-                    const destination = {
-                      destination: {
-                        id: issue.id,
-                        type: DestinationType.ISSUE,
-                      },
-                      name: `${issue.key} | ${issue.title}`,
-                    };
-                    d.push(
-                      this.messageService.getOrCreateDestination(destination),
-                    );
-                  }
-                }
-                return d;
-              }),
-            );
-          }
-          return of([]);
-        }),
-      );
-  }
-
-  ngOnInit() {
-    this.messageService.userDestinations
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe((destinations) =>
-        this.updateDisplayUserDestinations(destinations),
-      );
-
-    this.messageService.taskDestinations
-      .pipe(takeUntilDestroyed(this.destroy))
-      .subscribe((destinations) =>
-        this.updateDisplayTaskDestinations(destinations),
-      );
-  }
-
-  async updateDisplayUserDestinations(destinations: MessageDestination[]) {
-    this.userDestinations = [];
-    let filtredUserDestinations = destinations.filter((userDestinations) => {
-      if (userDestinations.info.destination.id === this.userService.getId()) {
-        return false;
-      }
-      return true;
-    });
-    filtredUserDestinations = filtredUserDestinations.filter((item) => {
-      return UserStatic.filter(
-        (item.info as UserDestinationInfo).user,
-        this.searchValue,
-      );
-    });
-    if (this.searchValue) {
-      filtredUserDestinations.sort((itemA, itemB) => {
-        return UserStatic.compareForSearch(
-          (itemA.info as UserDestinationInfo).user,
-          (itemB.info as UserDestinationInfo).user,
-          this.searchValue,
+  private readonly searchRequests = new Subject<string>();
+  readonly search = toSignal(
+    this.searchRequests.pipe(
+      switchMap((query) => {
+        const failure = { state: 'failed', items: [] as MessageDestination[] };
+        if (!query)
+          return of({ state: 'idle', items: [] as MessageDestination[] });
+        return this.data.quickSearch(query).pipe(
+          map((result) => ({
+            state: 'ready',
+            items: (result.issues ?? [])
+              .filter((issue) => issue.id)
+              .map(
+                (issue) =>
+                  this.chats.mapDestination.get(issue.id) ??
+                  this.chats.getOrCreateDestination({
+                    destination: { id: issue.id, type: DestinationType.ISSUE },
+                    name: issue.key + ' · ' + issue.title,
+                  }),
+              ),
+          })),
+          startWith({ state: 'loading', items: [] as MessageDestination[] }),
+          defaultIfEmpty(failure),
+          catchError(() => of(failure)),
         );
-      });
-    }
-    // userDestinations.info.unreadCount =
-    // (
-    //   await firstValueFrom(
-    //     this.messageService.getDestination(
-    //       userDestinations.info.destination.id
-    //     )
-    //   )
-    // ).info.unreadCount || 0;
-    // if (filtredUserDestinations.length > 0) {
-    //   this.userDestinations.push({ type: 'separator', name: 'Users:' });
-    // }
+      }),
+    ),
+    { initialValue: { state: 'idle', items: [] as MessageDestination[] } },
+  );
 
-    this.userDestinations.push(...filtredUserDestinations);
-    this.userDestinationsLength = this.userDestinations.length;
-    if (this.showRecentUsers) {
-      this.userDestinations = this.userDestinations.slice(0, this.maxUsers);
-    }
-    this.cd.markForCheck();
-  }
-  updateDisplayTaskDestinations(destinations: MessageDestination[]) {
-    this.taskDestinations = [];
+  readonly matchingUsers = computed(() => {
+    if (!this.canMessage()) return [];
+    const query = this.searchValue().trim();
+    const rows = this.contacts().filter(
+      (chat) =>
+        chat.id !== this.users.getId() &&
+        chat.info.user &&
+        UserStatic.filter(chat.info.user, query),
+    );
+    return query
+      ? rows.sort((a, b) =>
+          UserStatic.compareForSearch(a.info.user, b.info.user, query),
+        )
+      : rows;
+  });
 
-    const filtredDestinations = destinations.filter((destination) => {
-      if (destination.info.name) {
-        return (
-          destination.info.name
-            .toLowerCase()
-            .indexOf(this.searchValue.toLowerCase()) > -1
-        );
-      } else {
-        return false;
-      }
-    });
-    // if (filtredDestinations.length > 0) {
-    //   this.taskDestinations.push({type: 'separator', name: 'Tasks:'});
-    // }
-    const destinationsMark = [];
-    const destinationsPulse = [];
-    const destinationsOther = [];
-    for (const destination of filtredDestinations) {
-      if (destination.unreadCount.getValue() > 0) {
-        destinationsMark.push(destination);
-      } else if (destination.pulseCount.getValue() > 0) {
-        destinationsPulse.push(destination);
-      } else {
-        destinationsOther.push(destination);
-      }
-    }
-    this.taskDestinations.push(...destinationsMark.map((item) => item));
-    this.taskDestinations.push(...destinationsPulse.map((item) => item));
-    this.taskDestinations.push(...destinationsOther.map((item) => item));
-    this.cd.markForCheck();
-  }
-  searchChange() {
-    this.updateDisplayTaskDestinations(
-      this.messageService.taskDestinations.getValue(),
+  readonly sections = computed(() => {
+    const term = this.searchValue().trim().toLocaleLowerCase();
+    const recent = this.tasks().filter(
+      (chat) => !term || chat.info.name?.toLocaleLowerCase().includes(term),
     );
-    this.updateDisplayDestinationsQuickSearch.next(this.searchValue);
-    this.updateDisplayUserDestinations(
-      this.messageService.userDestinations.getValue(),
-    );
-  }
-  selectDestination(item: MessageDestination) {
-    this.selected.next(item);
+    const rank = (chat: MessageDestination) =>
+      chat.unreadCount.value ? 0 : chat.pulseCount.value ? 1 : 2;
+    recent.sort((a, b) => rank(a) - rank(b));
+    const ids = new Set(recent.map((d) => d.id));
+    const users = this.matchingUsers();
+    return [
+      { title: 'messaging.tasks', items: recent },
+      {
+        title: 'messaging.quick-search-tasks',
+        items: this.search().items.filter((d) => !ids.has(d.id)),
+      },
+      {
+        title: 'messaging.users',
+        items: this.expanded() ? users : users.slice(0, this.maxUsers),
+      },
+    ].filter((group) => group.items.length);
+  });
+
+  searchChange(text: string) {
+    this.searchValue.set(text ?? '');
+    this.searchRequests.next(this.searchValue().trim());
   }
 }

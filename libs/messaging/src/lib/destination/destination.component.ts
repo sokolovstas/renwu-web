@@ -1,9 +1,10 @@
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
-  DestroyRef,
+  EventEmitter,
+  Output,
   Input,
   OnChanges,
   SimpleChanges,
@@ -23,8 +24,6 @@ import {
   MessageCounterComponent,
   RwDataService,
   RwIssueService,
-  RwUserService,
-  User,
   WorkflowTransition,
 } from '@renwu/core';
 import {
@@ -38,7 +37,6 @@ import {
 } from 'rxjs';
 import { DestinationType } from '../data/messages.model';
 import { MessageDestination } from '../message-destination';
-import { RwMessageService } from '../message.service';
 
 @Component({
   selector: 'renwu-messaging-destination',
@@ -49,6 +47,7 @@ import { RwMessageService } from '../message.service';
     MessageCounterComponent,
     RwButtonComponent,
     AsyncPipe,
+    NgTemplateOutlet,
     RwTooltipDirective,
     TranslocoPipe,
   ],
@@ -57,8 +56,6 @@ import { RwMessageService } from '../message.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DestinationComponent implements OnChanges {
-  messageService = inject(RwMessageService);
-  userService = inject(RwUserService);
   router = inject(Router);
   private readonly dataService = inject(RwDataService);
   private readonly issueService = inject(RwIssueService);
@@ -66,7 +63,8 @@ export class DestinationComponent implements OnChanges {
   private readonly transloco = inject(TranslocoService);
   private cd = inject(ChangeDetectorRef);
 
-  destroy = inject(DestroyRef);
+  @Input() active = false;
+  @Output() readonly selected = new EventEmitter<MessageDestination>();
   update: Subject<boolean> = new Subject<boolean>();
   DestinationType = DestinationType;
   busy = false;
@@ -84,9 +82,6 @@ export class DestinationComponent implements OnChanges {
   /** Transition buttons in the messenger header only — not the sidebar list. */
   @Input()
   showStatusActions = false;
-
-  @Input()
-  isUser: boolean;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['showStatusActions']) {
@@ -117,16 +112,6 @@ export class DestinationComponent implements OnChanges {
     }),
   );
 
-  user: User;
-  issue: Issue;
-
-  displayTooltip: boolean;
-  widthTooltip: number;
-  itemActive: boolean;
-
-  markForCheck() {
-    this.cd.markForCheck();
-  }
   onUnreadClick() {
     this.destination.markreadAllUnread();
   }
@@ -138,23 +123,25 @@ export class DestinationComponent implements OnChanges {
     if (!issue?.id || !t?.to || this.busy) {
       return;
     }
+    const chat = this.destination;
     this.busy = true;
     this.cd.markForCheck();
     try {
       await firstValueFrom(this.dataService.changeStatusIssue(issue.id, t.to));
       const fresh = await firstValueFrom(this.dataService.getIssue(issue.id));
-      if (fresh && this.destination.type === DestinationType.ISSUE) {
-        this.destination.item.next(fresh);
-        this.destination.info.issue = fresh;
-        const loaded = this.issueService.issueForm?.getRawValue();
-        if (loaded?.id === issue.id) {
-          this.issueService.patchIssue({ status: fresh.status });
-        }
+      if (fresh?.id !== issue.id || chat?.type !== DestinationType.ISSUE) {
+        this.toast.error(this.transloco.translate('core.failed-to-save-issue'));
+        return;
+      }
+      chat.item.next(fresh);
+      chat.info.issue = fresh;
+      const loaded = this.issueService.issueForm?.getRawValue();
+      if (loaded?.id === issue.id) {
+        this.issueService.patchIssue({ status: fresh.status });
       }
       this.toast.success(
         this.transloco.translate('core.issue-saved-successfully'),
       );
-      this.update.next(true);
     } catch {
       this.toast.error(this.transloco.translate('core.failed-to-save-issue'));
     } finally {

@@ -122,6 +122,22 @@ describe('DestinationComponent', () => {
     expect(dataService.getIssueTransitions).not.toHaveBeenCalled();
   });
 
+  it('keeps a late workflow response on the original chat', async () => {
+    const chat = issueDestination(issue);
+    const next = issueDestination({ ...issue, id: 'other' });
+    fixture.componentInstance.destination = chat;
+    dataService.getIssue.mockReturnValue(of({ ...issue, status: doneStatus }));
+    const pending = fixture.componentInstance.transit(issue, {
+      label: 'Done',
+      step: openStatus,
+      to: doneStatus,
+    });
+    fixture.componentInstance.destination = next;
+    await pending;
+    expect(chat.item.value).toMatchObject({ status: doneStatus });
+    expect(next.item.value).toMatchObject({ id: 'other', status: openStatus });
+  });
+
   it('transits an issue and refreshes the destination', async () => {
     const fresh: Issue = { ...issue, status: doneStatus };
     dataService.getIssue.mockReturnValue(of(fresh));

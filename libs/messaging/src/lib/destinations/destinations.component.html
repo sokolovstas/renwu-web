@@ -1,93 +1,66 @@
-<div class="renwu-messaging-destinations__list">
-  <rw-text-input #searchTextInput
-    class="renwu-messaging-destinations__search"
-    prompt="{{ 'messaging.search' | transloco }}"
-    [borderless]="true"
-    [(ngModel)]="searchValue"
+<div class="search">
+  <h2>{{ 'messaging.chats' | transloco }}</h2>
+  <rw-text-input
+    [placeholder]="'messaging.find-chats' | transloco"
+    [ariaLabel]="'messaging.find-chats' | transloco"
+    [ngModel]="searchValue()"
     [live]="true"
-    [liveDebounce]="100"
-    (ngModelChange)="searchChange()"
+    [liveDebounce]="180"
+    (ngModelChange)="searchChange($event)"
     [showClear]="true"
-     />
-  @if (taskDestinations?.length > 0) {
-    <div
-      class="renwu-messaging-destinations__header"
-      >
-      {{ 'messaging.tasks' | transloco }}
+  />
+</div>
+<div class="list">
+  @if (chats.recentChatsState() === 'failed') {
+    <div class="notice" role="alert">
+      {{ 'messaging.recent-failed' | transloco }}
+      <rw-button
+        typeButton="link"
+        [text]="'messaging.retry' | transloco"
+        (clicked)="chats.loadLastDestinations()"
+      />
     </div>
+  } @else if (chats.recentChatsState() === 'loading') {
+    <p class="notice" role="status">{{ 'messaging.loading' | transloco }}</p>
   }
-  <ul class="renwu-messaging-destinations__destinations-list">
-    @for (item of taskDestinations; track item) {
-      <li>
-        <renwu-messaging-destination [destination]="item"
-          [class.active]="(activeRoute | async)?.includes(item.id)"
-          (click)="selectDestination(item)"
-         />
-      </li>
-    }
-  </ul>
-  @if ((quickSearchTaskDestinations | async)?.length > 0) {
-    <div
-      class="renwu-messaging-destinations__header"
-      >
-      {{ 'messaging.quick-search-tasks' | transloco }}
+  <renwu-messaging-destination
+    [destination]="chats.favDestination"
+    [active]="active() === 'fav'"
+    (selected)="selected.emit($event)"
+  />
+  @if (search().state === 'failed') {
+    <div class="notice" role="alert">
+      {{ 'messaging.search-failed' | transloco }}
+      <rw-button
+        typeButton="link"
+        [text]="'messaging.retry' | transloco"
+        (clicked)="searchChange(searchValue())"
+      />
     </div>
+  } @else if (search().state === 'loading') {
+    <p class="notice" role="status">{{ 'messaging.loading' | transloco }}</p>
+  } @else if (search().state === 'ready' && !sections().length) {
+    <p class="notice" role="status">{{ 'messaging.no-results' | transloco }}</p>
   }
-  <ul class="renwu-messaging-destinations__destinations-list">
-    @for (item of quickSearchTaskDestinations | async; track item) {
-      <li>
-        <renwu-messaging-destination [destination]="item"
-          [class.active]="(activeRoute | async)?.includes(item.id)"
-          (click)="selectDestination(item)"
-         />
-      </li>
-    }
-  </ul>
-
-  @if (policyService.canCreatePrivateMessage() | async) {
-    @if (userDestinations?.length > 0) {
-      <div
-        class="renwu-messaging-destinations__header"
-        >
-        {{ 'messaging.users' | transloco }}
-      </div>
-    }
-    <ul class="renwu-messaging-destinations__destinations-list">
-      @for (item of userDestinations; track item) {
-        <li>
-          <renwu-messaging-destination [class.active]="(activeRoute | async)?.includes(item.id)"
-            (click)="selectDestination(item)"
-            [destination]="item"
-            [isUser]="true"
-           />
-        </li>
-      }
-    </ul>
-    @if (userDestinationsLength > maxUsers && showRecentUsers) {
-      <div
-        class=""
-        (click)="showRecentUsers = false; searchChange()"
-        >
-        {{ 'messaging.show-all' | transloco }}
-      </div>
-    }
-    @if (userDestinationsLength > maxUsers && !showRecentUsers) {
-      <div
-        class=""
-        (click)="showRecentUsers = true; searchChange()"
-        >
-        {{ 'messaging.show-less' | transloco }}
-      </div>
+  @for (group of sections(); track group.title) {
+    <h3>{{ group.title | transloco }}</h3>
+    @for (chat of group.items; track chat.id) {
+      <renwu-messaging-destination
+        [active]="active() === chat.id"
+        [destination]="chat"
+        (selected)="selected.emit($event)"
+      />
     }
   }
-  <br />
-  <ul class="renwu-messaging-destinations__destinations-list">
-    <li>
-      <renwu-messaging-destination class=""
-        [class.active]="(activeRoute | async)?.includes('fav')"
-        (click)="selectDestination(favDestination)"
-        [destination]="favDestination"
-       />
-    </li>
-  </ul>
+  @if (matchingUsers().length > maxUsers) {
+    <rw-button
+      class="more"
+      typeButton="link"
+      [attr.aria-expanded]="expanded()"
+      (clicked)="expanded.set(!expanded())"
+      [text]="
+        (expanded() ? 'messaging.show-less' : 'messaging.show-all') | transloco
+      "
+    />
+  }
 </div>
