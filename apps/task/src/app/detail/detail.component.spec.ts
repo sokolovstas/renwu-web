@@ -230,6 +230,7 @@ describe('DetailComponent', () => {
     }));
     bar.innerHTML = sections.map(() => '<button role="tab"></button>').join('');
     document.body.appendChild(bar);
+    bar.scrollIntoView = jest.fn();
     bar.addEventListener('keydown', (e) => component.moveSection(e, sections));
     const tabs = bar.querySelectorAll('button');
     tabs[0].dispatchEvent(
@@ -237,6 +238,10 @@ describe('DetailComponent', () => {
     );
     expect(component.activeSection()).toBe('last');
     expect(document.activeElement).toBe(tabs[2]);
+    expect(bar.scrollIntoView).toHaveBeenCalledWith({
+      block: 'nearest',
+      inline: 'nearest',
+    });
     tabs[2].dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Home', bubbles: true }),
     );

@@ -179,14 +179,16 @@ footer {
   border-top: 1px solid var(--gray-200);
 }
 @media (width<852px) {
+  // Keep the fixed navigation outside the scrollport so focused tabs stay reachable.
+  .task-detail {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+  :host-context(.keyboard) .task-detail {
+    padding-bottom: 0;
+  }
   .task-body {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
-  }
-  footer {
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
-  }
-  .task-detail:has(footer) .task-body {
     padding-bottom: 12px;
+    scroll-padding-block: 8px;
   }
 }
 @container (max-width:465px) {

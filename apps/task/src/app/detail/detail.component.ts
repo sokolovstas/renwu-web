@@ -287,9 +287,8 @@ export class DetailComponent implements OnDestroy {
       !sections.length
     )
       return;
-    const tabs = (
-      event.currentTarget as HTMLElement
-    ).querySelectorAll<HTMLElement>('[role="tab"]');
+    const tabList = event.currentTarget as HTMLElement;
+    const tabs = tabList.querySelectorAll<HTMLElement>('[role="tab"]');
     const index = Array.from(tabs).findIndex((tab) => tab === event.target);
     if (index < 0) return;
     let next: number;
@@ -312,6 +311,7 @@ export class DetailComponent implements OnDestroy {
     event.preventDefault();
     this.activeSection.set(sections[next].element);
     tabs[next]?.focus({ preventScroll: true });
+    tabList.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   @ViewChild('taskBody') taskBody?: ElementRef<HTMLElement>;
   constructor() {
