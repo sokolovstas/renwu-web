@@ -49,7 +49,10 @@ export class ListComponent {
           id: board.id,
           title: board.title || board.id,
           detail: author?.full_name || author?.username,
-          keywords: [author?.username, board.defaultQuery].join(' '),
+          keywords: [
+            author?.username,
+            'defaultQuery' in board ? board.defaultQuery : '',
+          ].join(' '),
           badge: directoryAccessBadge(board.shared),
         };
       }),
