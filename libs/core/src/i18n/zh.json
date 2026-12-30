@@ -122,5 +122,16 @@
   "history-item-link-kind-next": "core.history-item-link-kind-next",
   "history-item-link-kind-prev": "core.history-item-link-kind-prev",
   "history-item-link-kind-related": "core.history-item-link-kind-related",
-  "history-item-link-kind-parent": "core.history-item-link-kind-parent"
+  "history-item-link-kind-parent": "core.history-item-link-kind-parent",
+  "user-type-internal": "内部",
+  "user-type-external": "外部",
+  "user-type-dummy": "虚拟",
+  "user-status-pending": "已邀请",
+  "user-status-active": "活跃",
+  "user-status-deleted": "已删除",
+  "theme-auto": "跟随系统",
+  "theme-light": "浅色",
+  "theme-dark": "深色",
+  "scope-self": "仅自己的任务",
+  "scope-external": "所有外部项目任务"
 }

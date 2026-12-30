@@ -122,5 +122,16 @@
   "history-item-link-kind-next": "core.history-item-link-kind-next",
   "history-item-link-kind-prev": "core.history-item-link-kind-prev",
   "history-item-link-kind-related": "core.history-item-link-kind-related",
-  "history-item-link-kind-parent": "core.history-item-link-kind-parent"
+  "history-item-link-kind-parent": "core.history-item-link-kind-parent",
+  "user-type-internal": "core.user-type-internal",
+  "user-type-external": "core.user-type-external",
+  "user-type-dummy": "core.user-type-dummy",
+  "user-status-pending": "core.user-status-pending",
+  "user-status-active": "core.user-status-active",
+  "user-status-deleted": "core.user-status-deleted",
+  "theme-auto": "core.theme-auto",
+  "theme-light": "core.theme-light",
+  "theme-dark": "core.theme-dark",
+  "scope-self": "core.scope-self",
+  "scope-external": "core.scope-external"
 }

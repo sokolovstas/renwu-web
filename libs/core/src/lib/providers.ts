@@ -7,7 +7,6 @@ import {
   Provider,
 } from '@angular/core';
 import {
-  AppDateFormat,
   ISelectModel,
   RW_SELECT_MODELS,
   RW_TABLE_SETTINGS,
@@ -21,6 +20,10 @@ import { SelectModelDictionary } from './select/dictionary';
 import { SelectModelStringDictionary } from './select/dictionary-string';
 import { SelectModelHolidays } from './select/holidays';
 import { SelectModelMilestones } from './select/milestone';
+import {
+  SelectModelDateFormat,
+  SelectModelPreference,
+} from './select/preferences';
 import { SelectModelString } from './select/string';
 import { SelectModelTimezone } from './select/timezones';
 import { SelectModelUser } from './select/user';
@@ -42,19 +45,9 @@ export function initSelectorModels(): Record<string, () => ISelectModel<any>> {
     Workflow: () => new SelectModelDictionary('dictionary/workflows'),
     Holidays: () => new SelectModelHolidays(),
     ExternalUserScope: () =>
-      new SelectModelString([
-        { id: ExternalUserScope.SELF, label: 'Only user task' },
-        {
-          id: ExternalUserScope.EXTERNAL,
-          label: 'All external task in project',
-        },
-      ]),
+      new SelectModelPreference('scope', Object.values(ExternalUserScope)),
     UserType: () =>
-      new SelectModelString([
-        { id: UserType.INTERNAL, label: 'Internal' },
-        { id: UserType.DUMMY, label: 'Dummy' },
-        { id: UserType.EXTERNAL, label: 'External' },
-      ]),
+      new SelectModelPreference('user-type', Object.values(UserType)),
     Container: () => new SelectModelContainer(),
     Milestone: () => new SelectModelMilestones(),
     Assignee: () => new SelectModelUser(true, true, 1),
@@ -73,29 +66,15 @@ export function initSelectorModels(): Record<string, () => ISelectModel<any>> {
     Transition: () => new SelectModelDictionary('issue/:id/transitions'),
     MilestoneLabel: () => new SelectModelLabel(true, true),
     UserStatus: () =>
-      new SelectModelString([
-        { id: UserStatus.ACTIVE, label: 'Active' },
-        { id: UserStatus.PENDING, label: 'Pending' },
-        { id: UserStatus.DELETED, label: 'Deleted' },
-      ]),
+      new SelectModelPreference('user-status', Object.values(UserStatus)),
     AppThemes: () =>
-      new SelectModelString([
-        { id: AppThemes.AUTO, label: 'Auto' },
-        { id: AppThemes.LIGHT, label: 'Light' },
-        { id: AppThemes.DARK, label: 'Dark' },
-      ]),
+      new SelectModelPreference('theme', Object.values(AppThemes)),
     AppLanguages: () =>
       new SelectModelString([
-        { id: AppLangs.RU, label: 'Russian' },
+        { id: AppLangs.RU, label: 'Русский' },
         { id: AppLangs.EN, label: 'English' },
       ]),
-    AppDateFormat: () =>
-      new SelectModelString([
-        { id: AppDateFormat.RU, label: 'Russian' },
-        { id: AppDateFormat.EN_US, label: 'English US' },
-        { id: AppDateFormat.EN_GB, label: 'English GB' },
-        { id: AppDateFormat.ZH_CN, label: 'Chinese' },
-      ]),
+    AppDateFormat: () => new SelectModelDateFormat(),
     Timezones: () => new SelectModelTimezone(),
     /** Issue picker: `/issue/options` (recent issues when search is empty). */
     Issue: () => new SelectModelIssue(),

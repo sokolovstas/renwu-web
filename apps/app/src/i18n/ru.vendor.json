@@ -179,7 +179,18 @@
     "history-item-link-kind-next": "следующую связь",
     "history-item-link-kind-prev": "предыдущую связь",
     "history-item-link-kind-related": "связанную задачу",
-    "history-item-link-kind-parent": "родительскую связь"
+    "history-item-link-kind-parent": "родительскую связь",
+    "user-type-internal": "В команде",
+    "user-type-external": "Внешний",
+    "user-type-dummy": "Виртуальный",
+    "user-status-pending": "Приглашён",
+    "user-status-active": "Активен",
+    "user-status-deleted": "Удалён",
+    "theme-auto": "Системное",
+    "theme-light": "Светлое",
+    "theme-dark": "Тёмное",
+    "scope-self": "Только свои задачи",
+    "scope-external": "Все внешние задачи проекта"
   },
   "renwu": {
     "dashboard": "Дашборд",

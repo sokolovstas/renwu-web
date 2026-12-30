@@ -122,5 +122,16 @@
   "history-item-link-kind-next": "next link",
   "history-item-link-kind-prev": "previous link",
   "history-item-link-kind-related": "related link",
-  "history-item-link-kind-parent": "parent link"
+  "history-item-link-kind-parent": "parent link",
+  "user-type-internal": "Internal",
+  "user-type-external": "External",
+  "user-type-dummy": "Virtual",
+  "user-status-pending": "Invited",
+  "user-status-active": "Active",
+  "user-status-deleted": "Deleted",
+  "theme-auto": "System default",
+  "theme-light": "Light",
+  "theme-dark": "Dark",
+  "scope-self": "Own tasks only",
+  "scope-external": "All external project tasks"
 }

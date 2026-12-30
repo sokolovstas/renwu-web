@@ -12,30 +12,28 @@ export enum AppDateFormat {
   ZH_CN = 'zh-CN',
   RU = 'ru',
 }
+// Older profiles and the server default use lowercase region codes, e.g. en-gb.
+export function normalizeDateFormat(value?: string): AppDateFormat {
+  return (
+    Object.values(AppDateFormat).find(
+      (format) => format.toLowerCase() === value?.toLowerCase(),
+    ) ?? AppDateFormat.EN_GB
+  );
+}
+
 @Pipe({ name: 'rwDate', standalone: true })
 export class RwDatePipe implements PipeTransform {
   static locale: Locale;
 
   static async setLocale(language: AppDateFormat) {
-    try {
-      switch (language) {
-        case AppDateFormat.EN_GB:
-          RwDatePipe.locale = enGB;
-          break;
-        case AppDateFormat.EN_US:
-          RwDatePipe.locale = enUS;
-          break;
-        case AppDateFormat.ZH_CN:
-          RwDatePipe.locale = zhCN;
-          break;
-        case AppDateFormat.RU:
-          RwDatePipe.locale = ru;
-          break;
-      }
-    } catch (e) {
-      RwDatePipe.locale = enGB;
-    }
+    RwDatePipe.locale = {
+      [AppDateFormat.EN_GB]: enGB,
+      [AppDateFormat.EN_US]: enUS,
+      [AppDateFormat.ZH_CN]: zhCN,
+      [AppDateFormat.RU]: ru,
+    }[normalizeDateFormat(language)];
   }
+
   static t(
     value: Date | string | number,
     formatString?: string | 'fromNow',
