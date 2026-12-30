@@ -22,5 +22,10 @@
   "load-more": "load more",
   "clear-value": "Clear field",
   "no-options": "No matching options",
-  "dismiss-notice": "Dismiss notification"
+  "dismiss-notice": "Dismiss notification",
+  "choose-color": "Choose a color",
+  "close": "Close",
+  "color-code": "Hex color code",
+  "hex-hint": "Use 3 or 6 hexadecimal digits (0–9, A–F).",
+  "automatic-color": "Automatic color"
 }

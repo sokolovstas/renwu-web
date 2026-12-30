@@ -60,7 +60,8 @@
           <div class="color">
             <rw-color-picker
               formControlName="initials_color"
-              [attr.aria-label]="'settings.initials-color' | transloco"
+              [allowReset]="true"
+              [ariaLabel]="'settings.initials-color' | transloco"
             />
             {{ 'settings.initials-color' | transloco }}
           </div>

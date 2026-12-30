@@ -23,7 +23,12 @@
     "load-more": "components.load-more",
     "clear-value": "components.clear-value",
     "no-options": "components.no-options",
-    "dismiss-notice": "components.dismiss-notice"
+    "dismiss-notice": "components.dismiss-notice",
+    "choose-color": "components.choose-color",
+    "close": "components.close",
+    "color-code": "components.color-code",
+    "hex-hint": "components.hex-hint",
+    "automatic-color": "components.automatic-color"
   },
   "boards": {
     "add-task": "boards.add-task"

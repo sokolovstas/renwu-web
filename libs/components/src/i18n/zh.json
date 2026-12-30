@@ -22,5 +22,10 @@
   "load-more": "components.load-more",
   "clear-value": "清空输入",
   "no-options": "没有匹配的选项",
-  "dismiss-notice": "关闭通知"
+  "dismiss-notice": "关闭通知",
+  "choose-color": "选择颜色",
+  "close": "关闭",
+  "color-code": "十六进制颜色代码",
+  "hex-hint": "请输入 3 或 6 位十六进制数（0–9、A–F）。",
+  "automatic-color": "自动颜色"
 }

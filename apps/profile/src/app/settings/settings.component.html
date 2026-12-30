@@ -58,7 +58,8 @@
           <div class="avatar-color">
             <rw-color-picker
               formControlName="initials_color"
-              [attr.aria-label]="'profile.initials-color' | transloco"
+              [allowReset]="true"
+              [ariaLabel]="'profile.initials-color' | transloco"
             />
             <span>{{ 'profile.initials-color' | transloco }}</span>
           </div>

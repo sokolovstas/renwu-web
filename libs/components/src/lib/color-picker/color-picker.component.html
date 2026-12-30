@@ -1,51 +1,113 @@
-<div
-  class="value"
-  #valueElement
-  (click)="openPopup()"
-  [class.value-active]="opened"
+@let title = ariaLabel || ('components.choose-color' | transloco);
+<div class="anchor" #anchor>
+  <rw-button
+    typeButton="icon"
+    class="trigger"
+    #trigger
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="opened"
+    [attr.aria-label]="title + (displayHex ? ' ' + displayHex : '')"
+    [disabled]="disabled"
+    [timeout]="0"
+    (clicked)="openPopup()"
   >
-  <div class="value-color" [style.background-color]="displayHex">
-    &nbsp;
-    <rw-icon class="icon" icon="keyboard_arrow_down" size="small" />
-  </div>
+    <span
+      class="sample"
+      [class.automatic]="!displayHex"
+      [style.background-color]="displayHex"
+    ></span>
+    <rw-icon icon="keyboard_arrow_down" size="small" aria-hidden="true" />
+  </rw-button>
 </div>
 <rw-dropdown
   #dropdown
-  class="dropdown"
-  [bindElement]="valueElement"
+  [bindElement]="anchor"
+  [compact]="true"
+  placement="bottom-start"
   [closeByClickElement]="false"
   [displayBackground]="true"
-  (closed)="opened = false"
-  >
+  (closed)="close()"
+>
   <ng-template #dropdownContent>
-    <div class="color-items" (click)="$event.stopPropagation()">
-      <div class="color-items-line">
-        @for (swatch of baseColors; track swatch.getHex()) {
-          <div
-            class="color-item"
-            [style.background-color]="swatch.getHex()"
-            (click)="selectColor(swatch, $event)"
-          ></div>
-        }
-      </div>
-      <div class="color-horizontal-line"></div>
-      @for (colorLine of colors; track $index) {
-        <div class="color-items-line">
-          @for (swatch of colorLine; track swatch.getHex()) {
-            <div
-              class="color-item"
-              [style.background-color]="swatch.getHex()"
-              (click)="selectColor(swatch, $event)"
-            ></div>
+    @if (opened) {
+      <section
+        role="dialog"
+        class="panel"
+        [attr.aria-label]="title"
+        (keydown)="onKeyDown($event)"
+        (focusout)="leave($event)"
+      >
+        <header>
+          <strong>{{ title }}</strong>
+          <rw-button
+            typeButton="icon"
+            iconClass="close"
+            [timeout]="0"
+            [attr.aria-label]="'components.close' | transloco"
+            (clicked)="close()"
+          />
+        </header>
+        <div
+          class="palette"
+          #palette
+          role="group"
+          [attr.aria-label]="'components.choose-color' | transloco"
+        >
+          @for (swatch of colors; track $index; let i = $index) {
+            <rw-button
+              typeButton="icon"
+              class="swatch"
+              [style.background-color]="swatch.hex"
+              [style.color]="swatch.ink"
+              [attr.aria-label]="swatch.hex"
+              [attr.aria-pressed]="displayHex === swatch.hex"
+              [tabindex]="active === i ? 0 : -1"
+              [timeout]="0"
+              (focus)="active = i"
+              (clicked)="selectColor(swatch.hex)"
+            >
+              @if (displayHex === swatch.hex) {
+                <rw-icon icon="check-bold" size="small" aria-hidden="true" />
+              }
+            </rw-button>
           }
         </div>
-      }
-      <div class="color-horizontal-line"></div>
-      <rw-text-input [ngModel]="textValue"
-        (ngModelChange)="parseColor($event)"
-        [borderless]="true"
-        [live]="true"
-       />
-    </div>
+        <div class="custom">
+          <span
+            class="sample"
+            [class.automatic]="!preview"
+            [style.background-color]="preview"
+          ></span>
+          <rw-text-input
+            [ariaLabel]="'components.color-code' | transloco"
+            placeholder="#RRGGBB"
+            [(ngModel)]="textValue"
+            [ngModelOptions]="{ standalone: true }"
+            [live]="true"
+            [keepFocus]="true"
+            (enter)="selectColor(preview)"
+          />
+          <rw-button
+            [text]="'components.Apply' | transloco"
+            [disabled]="!preview"
+            [timeout]="0"
+            (clicked)="selectColor(preview)"
+          />
+        </div>
+        @if (textValue && !preview) {
+          <div class="hint" role="status">
+            {{ 'components.hex-hint' | transloco }}
+          </div>
+        }
+        @if (allowReset) {
+          <rw-button
+            typeButton="quiet"
+            [timeout]="0"
+            [text]="'components.automatic-color' | transloco"
+            (clicked)="selectColor('')"
+          />
+        }
+      </section>
+    }
   </ng-template>
 </rw-dropdown>

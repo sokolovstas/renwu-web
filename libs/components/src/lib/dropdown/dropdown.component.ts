@@ -401,7 +401,7 @@ export class RwDropDownComponent implements OnDestroy {
             return 0;
           }),
           flip(),
-          shift({ padding: 8 }),
+          shift({ padding: 8, crossAxis: this.compact }),
         ],
       }).then(({ x, y, placement }) => {
         this.finalPlacement = placement;
