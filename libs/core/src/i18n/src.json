@@ -148,5 +148,20 @@
   "table-group": "core.table-group",
   "table-desc": "core.table-desc",
   "table-asc": "core.table-asc",
-  "table-unsort": "core.table-unsort"
+  "table-unsort": "core.table-unsort",
+  "export-title": "core.export-title",
+  "export-rich": "core.export-rich",
+  "export-markdown": "core.export-markdown",
+  "export-stripes": "core.export-stripes",
+  "export-html": "core.export-html",
+  "export-template": "core.export-template",
+  "export-reset": "core.export-reset",
+  "export-result": "core.export-result",
+  "export-copy": "core.export-copy",
+  "export-copied": "core.export-copied",
+  "export-storage": "core.export-storage",
+  "export-copy-error": "core.export-copy-error",
+  "export-show-all": "core.export-show-all",
+  "export-first": "core.export-first",
+  "export-copy-all": "core.export-copy-all"
 }

@@ -1,53 +1,80 @@
 <rw-modal>
-  <div rwModalHeader>
-    <span i18n>Export list</span>
-  </div>
-  <div rwModalBody>
-    <div class="wrapper">
-      <div class="head">
+  <div rwModalHeader>{{ 'core.export-title' | transloco }}</div>
+  <div rwModalBody class="export">
+    <div class="formats">
+      @for (key of formats; track key) {
         <rw-button
-          i18n
-          typeButton="tab"
-          [selected]="format === 'list' ? true : false"
-          (clicked)="format = 'list'"
-          >List
-        </rw-button>
-        <rw-button
-          i18n
-          typeButton="tab"
-          [selected]="format === 'markdown' ? true : false"
-          (clicked)="format = 'markdown'"
-          >Markdown
-        </rw-button>
-        <rw-button
-          i18n
-          typeButton="tab"
-          [selected]="format === 'stripes' ? true : false"
-          (clicked)="format = 'stripes'"
-          >Stripes
-        </rw-button>
-        <rw-button
-          i18n
-          typeButton="tab"
-          [selected]="format === 'html' ? true : false"
-          (clicked)="format = 'html'"
-          >HTML
-        </rw-button>
-      </div>
-      <rw-text-input [prompt]="'Template' | transloco"
-        [(ngModel)]="templates[format]"
-        [multiline]="true"
-        [live]="true"
-        (ngModelChange)="saveCustom($event)"
-       />
-      <br />
-      <div class="result" [attr.contenteditable]="format !== 'list'">
-        @for (item of list; track item) {
-          <div class="result-row">
-            <div [innerHtml]="renderTemplate(item, templates[format])"></div>
-          </div>
-        }
-      </div>
+          typeButton="quiet"
+          padding="7px"
+          [timeout]="0"
+          [attr.aria-pressed]="format() === key"
+          [text]="
+            (key === 'list' ? 'core.export-rich' : 'core.export-' + key)
+              | transloco
+          "
+          (clicked)="select(key)"
+        />
+      }
     </div>
+    <div class="template-label">
+      {{ 'core.export-template' | transloco }}
+      <rw-button
+        typeButton="quiet"
+        [disabled]="!custom()"
+        [text]="'core.export-reset' | transloco"
+        (clicked)="reset()"
+      />
+    </div>
+    <rw-text-input
+      [ariaLabel]="'core.export-template' | transloco"
+      [ngModel]="template()"
+      [multiline]="true"
+      [live]="true"
+      (ngModelChange)="saveCustom($event)"
+    />
+    <div class="details">
+      {{ 'core.table-count' | transloco }}
+      <strong>{{ issues().length }}</strong>
+    </div>
+    @if (limited()) {
+      <div class="details">
+        {{ 'core.export-first' | transloco: { count: limit } }}
+        <rw-button
+          typeButton="quiet"
+          [text]="'core.export-show-all' | transloco"
+          (clicked)="expanded.set(true)"
+        />
+      </div>
+    }
+    <div class="result">
+      @if (format() === 'list') {
+        <div #rendered class="rich" [innerHTML]="result()"></div>
+      } @else if (limited()) {
+        <pre class="rich">{{ result() }}</pre>
+      } @else {
+        <rw-text-input
+          [ariaLabel]="'core.export-result' | transloco"
+          [multiline]="true"
+          [live]="true"
+          [ngModel]="edited() ?? result()"
+          (ngModelChange)="edited.set($event); feedback.set('')"
+        />
+      }
+    </div>
+  </div>
+  <div rwModalFooter class="actions">
+    @if (feedback()) {
+      <span role="status">{{ feedback() | transloco }}</span>
+    }
+    <rw-button
+      [timeout]="0"
+      [text]="
+        (limited() ? 'core.export-copy-all' : 'core.export-copy') | transloco
+      "
+      [disabled]="
+        (!template() && !edited()) || (!limited() && !(edited() ?? result()))
+      "
+      (clicked)="copy()"
+    />
   </div>
 </rw-modal>

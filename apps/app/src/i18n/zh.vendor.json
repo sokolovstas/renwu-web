@@ -216,7 +216,22 @@
     "table-group": "分组方式",
     "table-desc": "降序排列",
     "table-asc": "升序排列",
-    "table-unsort": "清除排序"
+    "table-unsort": "清除排序",
+    "export-title": "导出任务",
+    "export-rich": "列表",
+    "export-markdown": "Markdown",
+    "export-stripes": "文本",
+    "export-html": "HTML",
+    "export-template": "行模板",
+    "export-reset": "重置",
+    "export-result": "导出结果",
+    "export-copy": "复制",
+    "export-copied": "已复制",
+    "export-storage": "模板仅在关闭窗口之前可用。",
+    "export-copy-error": "复制失败。请手动选择结果。",
+    "export-show-all": "全部显示",
+    "export-first": "显示前 {{count}} 条",
+    "export-copy-all": "全部复制"
   },
   "renwu": {
     "dashboard": "renwu.dashboard",

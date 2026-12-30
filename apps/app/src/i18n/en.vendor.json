@@ -216,7 +216,22 @@
     "table-group": "Group by",
     "table-desc": "Sort descending",
     "table-asc": "Sort ascending",
-    "table-unsort": "Clear sorting"
+    "table-unsort": "Clear sorting",
+    "export-title": "Export tasks",
+    "export-rich": "List",
+    "export-markdown": "Markdown",
+    "export-stripes": "Text",
+    "export-html": "HTML",
+    "export-template": "Row template",
+    "export-reset": "Reset",
+    "export-result": "Result",
+    "export-copy": "Copy",
+    "export-copied": "Copied",
+    "export-storage": "Template is available only until you close this window.",
+    "export-copy-error": "Copy failed. Select the result manually.",
+    "export-show-all": "Show all",
+    "export-first": "Showing the first {{count}}",
+    "export-copy-all": "Copy all"
   },
   "renwu": {
     "dashboard": "Dashboard",

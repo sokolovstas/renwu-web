@@ -216,7 +216,22 @@
     "table-group": "Группировка",
     "table-desc": "По убыванию",
     "table-asc": "По возрастанию",
-    "table-unsort": "Сбросить сортировку"
+    "table-unsort": "Сбросить сортировку",
+    "export-title": "Экспорт задач",
+    "export-rich": "Список",
+    "export-markdown": "Markdown",
+    "export-stripes": "Текст",
+    "export-html": "HTML",
+    "export-template": "Шаблон строки",
+    "export-reset": "Сбросить",
+    "export-result": "Результат",
+    "export-copy": "Скопировать",
+    "export-copied": "Скопировано",
+    "export-storage": "Шаблон сохранён только до закрытия окна.",
+    "export-copy-error": "Не удалось скопировать. Выделите результат вручную.",
+    "export-show-all": "Показать все",
+    "export-first": "Показаны первые {{count}}",
+    "export-copy-all": "Скопировать все"
   },
   "renwu": {
     "dashboard": "Дашборд",

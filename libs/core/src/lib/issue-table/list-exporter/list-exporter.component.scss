@@ -1,35 +1,81 @@
 @use '../../../styles/variables.scss' as *;
-
 :host {
   @include modal;
 }
-
-::ng-deep list-exporter-modal .modal-wrapper {
-  width: 90% !important;
-  height: 90% !important;
+.export {
+  width: min(680px, 94vw);
+  font-size: 14px;
+  gap: 10px;
 }
-.wrapper {
-  padding: 1em 1.5em 0;
-  flex: 1 1 100%;
+.formats,
+.template-label,
+.details,
+.actions {
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
-.head {
-  flex-direction: row;
-  display: flex;
-  margin-bottom: 1em;
-  flex: 0 0 auto;
-  align-items: flex-end;
+.formats {
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--gray-100);
+  border-radius: 10px;
+  padding: 4px;
+}
+.formats rw-button {
+  flex: 1 0 auto;
+}
+[aria-pressed='true'] {
+  background: var(--white);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+  font-weight: 600;
+}
+.template-label {
+  justify-content: space-between;
+  font-weight: 600;
+}
+.details,
+.actions span {
+  color: var(--gray-700);
+  font-size: 13px;
+}
+.actions span {
+  flex: 1 1 140px;
+}
+.details strong {
+  color: var(--black);
+}
+rw-text-input {
+  width: 100%;
+  flex: none;
+  font-size: 14px;
 }
 .result {
-  overflow: scroll;
-  display: flex;
-  flex: 1 1 100%;
-  flex-direction: column;
-  border: 1px solid $rw-control-border-color;
-  padding: 1em;
+  min-height: 120px;
+  max-height: 36dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
 }
-a {
-  color: $accent-darker-color;
+pre.rich {
+  margin: 0;
+  white-space: pre-wrap;
+  font: inherit;
+}
+.rich {
+  padding: 12px 14px;
+  background: var(--gray-100);
+  border-radius: 10px;
+}
+.rich ::ng-deep a {
+  color: var(--accent-color);
+  text-decoration: underline;
+}
+@media (max-width: 460px) {
+  .formats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
