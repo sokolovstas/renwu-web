@@ -8,7 +8,7 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
-import { TranslocoPipe } from '@jsverse/transloco';
+import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
   RwButtonComponent,
   RwModalService,
@@ -36,6 +36,7 @@ import { AvatarComponent } from './avatar.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AvatarEditorComponent implements OnDestroy {
+  private readonly i18n = inject(TranslocoService);
   private modalService = inject(RwModalService);
   private dataService = inject(RwDataService);
   private userService = inject(RwUserService);
@@ -85,7 +86,7 @@ export class AvatarEditorComponent implements OnDestroy {
       return;
     }
     if (!file.type.startsWith('image/')) {
-      this.toastService.error('Only image files are allowed');
+      this.toastService.error(this.i18n.translate('core.avatar-invalid'));
       return;
     }
     this.modalService.add(AvatarCropModalComponent, {

@@ -127,7 +127,7 @@
     "cancel": "Cancel",
     "apply": "Apply",
     "avatar-crop-title": "Crop avatar",
-    "avatar-crop-hint": "Drag to move, zoom with the slider or scroll wheel",
+    "avatar-crop-hint": "Drag the photo or use the arrow keys to move it. Zoom with the slider or scroll wheel.",
     "avatar-crop-zoom": "Zoom",
     "remove-avatar": "Remove avatar",
     "you-can-not-completed-this-issue": "Issue can't be transitioned",
@@ -192,7 +192,8 @@
     "theme-dark": "Dark",
     "scope-self": "Own tasks only",
     "scope-external": "All external project tasks",
-    "change-avatar": "Change avatar"
+    "change-avatar": "Change avatar",
+    "avatar-invalid": "Unable to process this image. Choose a different file."
   },
   "renwu": {
     "dashboard": "Dashboard",

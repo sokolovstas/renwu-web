@@ -69,7 +69,7 @@
   "cancel": "core.cancel",
   "apply": "应用",
   "avatar-crop-title": "裁剪头像",
-  "avatar-crop-hint": "拖动移动，使用滑块或滚轮缩放",
+  "avatar-crop-hint": "拖动照片或使用方向键移动。使用滑块或滚轮缩放。",
   "avatar-crop-zoom": "缩放",
   "remove-avatar": "移除头像",
   "you-can-not-completed-this-issue": "core.you-can-not-completed-this-issue",
@@ -134,5 +134,6 @@
   "theme-dark": "深色",
   "scope-self": "仅自己的任务",
   "scope-external": "所有外部项目任务",
-  "change-avatar": "更换头像"
+  "change-avatar": "更换头像",
+  "avatar-invalid": "无法处理图片，请选择其他文件。"
 }

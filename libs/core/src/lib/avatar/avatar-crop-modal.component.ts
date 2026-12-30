@@ -4,9 +4,12 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  DestroyRef,
+  OnDestroy,
   ViewChild,
   inject,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   RwButtonComponent,
@@ -15,6 +18,7 @@ import {
   RwModalFooterDirective,
   RwModalHeaderDirective,
   RwModalService,
+  RwRangeComponent,
 } from '@renwu/components';
 
 const OUTPUT_SIZE = 400;
@@ -29,13 +33,15 @@ const MAX_ZOOM_FACTOR = 4;
     RwModalBodyDirective,
     RwModalFooterDirective,
     RwButtonComponent,
+    FormsModule,
+    RwRangeComponent,
     TranslocoPipe,
   ],
   templateUrl: './avatar-crop-modal.component.html',
   styleUrl: './avatar-crop-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AvatarCropModalComponent implements AfterViewInit {
+export class AvatarCropModalComponent implements AfterViewInit, OnDestroy {
   /** Assigned by `RwModalService.add` via `Object.assign`. */
   imageFile!: File;
   /** Assigned by `RwModalService.add` via `Object.assign`. */
@@ -63,6 +69,10 @@ export class AvatarCropModalComponent implements AfterViewInit {
   private originOffsetX = 0;
   private originOffsetY = 0;
   ready = false;
+  failed = false;
+  applying = false;
+  private readonly destroy = inject(DestroyRef);
+  private observer?: ResizeObserver;
 
   get maxScale(): number {
     return this.minScale * MAX_ZOOM_FACTOR;
@@ -96,6 +106,27 @@ export class AvatarCropModalComponent implements AfterViewInit {
     this.offsetX = 0;
     this.offsetY = 0;
     this.ready = true;
+    if (this.viewport && typeof ResizeObserver !== 'undefined') {
+      this.observer = new ResizeObserver(() => {
+        const ratio =
+          this.getViewportSize() /
+          (this.minScale * Math.min(this.naturalWidth, this.naturalHeight));
+        if (
+          !this.ready ||
+          !Number.isFinite(ratio) ||
+          ratio <= 0 ||
+          Math.abs(1 - ratio) < 0.0001
+        )
+          return;
+        this.minScale *= ratio;
+        this.scale *= ratio;
+        this.offsetX *= ratio;
+        this.offsetY *= ratio;
+        this.clampOffsets();
+        this.cd.markForCheck();
+      });
+      this.observer.observe(this.viewport.nativeElement);
+    }
     this.cd.markForCheck();
   }
 
@@ -111,9 +142,28 @@ export class AvatarCropModalComponent implements AfterViewInit {
     };
   }
 
-  onZoomInput(event: Event): void {
-    const value = Number((event.target as HTMLInputElement).value);
-    this.setZoomPercent(value);
+  move(event: KeyboardEvent): void {
+    if (!this.ready || event.ctrlKey || event.metaKey || event.altKey) return;
+    const delta = event.shiftKey ? 12 : 2;
+    switch (event.key) {
+      case 'ArrowLeft':
+        this.offsetX -= delta;
+        break;
+      case 'ArrowRight':
+        this.offsetX += delta;
+        break;
+      case 'ArrowUp':
+        this.offsetY -= delta;
+        break;
+      case 'ArrowDown':
+        this.offsetY += delta;
+        break;
+      default:
+        return;
+    }
+    this.clampOffsets();
+    event.preventDefault();
+    event.stopPropagation();
   }
 
   setZoomPercent(percent: number): void {
@@ -159,7 +209,7 @@ export class AvatarCropModalComponent implements AfterViewInit {
   }
 
   async apply(): Promise<void> {
-    if (!this.ready || !this.imageEl) {
+    if (!this.ready || this.applying || !this.imageEl) {
       return;
     }
     const viewportSize = this.getViewportSize();
@@ -190,10 +240,15 @@ export class AvatarCropModalComponent implements AfterViewInit {
       OUTPUT_SIZE,
     );
 
+    this.applying = true;
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/png'),
     );
+    if (this.destroy.destroyed) return;
+    this.applying = false;
+    this.cd.markForCheck();
     if (!blob) {
+      this.failed = true;
       return;
     }
     const file = new File([blob], 'avatar.png', { type: 'image/png' });
@@ -202,11 +257,15 @@ export class AvatarCropModalComponent implements AfterViewInit {
   }
 
   close(): void {
+    this.modalService.close();
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
     if (this.imageUrl) {
       URL.revokeObjectURL(this.imageUrl);
       this.imageUrl = '';
     }
-    this.modalService.close();
   }
 
   private getViewportSize(): number {

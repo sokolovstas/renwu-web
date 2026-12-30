@@ -1,13 +1,18 @@
 .crop-hint {
   margin-bottom: 0.75rem;
-  opacity: 0.7;
+  color: var(--gray-700);
+  line-height: 1.5;
   font-size: 0.875rem;
 }
 
 .crop-viewport {
   position: relative;
-  width: min(70vw, 280px);
-  height: min(70vw, 280px);
+  width: min(100%, 68vw, max(110px, 42dvh), 280px);
+  aspect-ratio: 1;
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 3px;
+  }
   margin: 0 auto;
   overflow: hidden;
   border-radius: 9999px;
@@ -39,4 +44,20 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
+}
+
+.crop-zoom {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.crop-zoom-slider {
+  flex: 1;
+  min-width: 0;
+}
+[role='alert'] {
+  font-size: 14px;
+  color: var(--error-color);
 }

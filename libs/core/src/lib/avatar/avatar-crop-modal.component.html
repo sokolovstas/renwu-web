@@ -7,12 +7,17 @@
     <div
       #viewport
       class="crop-viewport"
+      role="group"
+      [attr.tabindex]="ready ? 0 : -1"
+      [attr.aria-label]="'core.avatar-crop-hint' | transloco"
+      (keydown)="move($event)"
+      (lostpointercapture)="onPointerUp()"
       (wheel)="onWheel($event)"
       (pointerdown)="onPointerDown($event)"
       (pointermove)="onPointerMove($event)"
       (pointerup)="onPointerUp()"
       (pointercancel)="onPointerUp()"
-      >
+    >
       @if (imageUrl) {
         <img
           #imageEl
@@ -24,33 +29,38 @@
           [style.top]="imageStyle['top']"
           draggable="false"
           (load)="onImageLoad($event)"
+          (error)="failed = true"
           alt=""
         />
       }
       <div class="crop-mask"></div>
     </div>
-    <label class="crop-zoom">
-      <span class="crop-zoom-label">{{
-        'core.avatar-crop-zoom' | transloco
-      }}</span>
-      <input
+    @if (failed) {
+      <p role="alert">{{ 'core.avatar-invalid' | transloco }}</p>
+    }
+    <div class="crop-zoom">
+      <span>{{ 'core.avatar-crop-zoom' | transloco }}</span>
+      <rw-range
         class="crop-zoom-slider"
-        type="range"
-        min="0"
-        max="100"
-        step="1"
+        [ariaLabel]="'core.avatar-crop-zoom' | transloco"
         [disabled]="!ready"
-        [value]="zoomPercent"
-        (input)="onZoomInput($event)"
+        [ngModel]="zoomPercent"
+        [live]="true"
+        [filled]="true"
+        (ngModelChange)="setZoomPercent($event)"
       />
-    </label>
+    </div>
   </div>
   <div rwModalFooter class="crop-footer">
     <rw-button typeButton="secondary" (clicked)="close()">{{
       'core.cancel' | transloco
     }}</rw-button>
-    <rw-button class="ml-2" [disabled]="!ready" (clicked)="apply()">{{
-      'core.apply' | transloco
-    }}</rw-button>
+    <rw-button
+      class="ml-2"
+      [disabled]="!ready"
+      [inProgress]="applying"
+      (clicked)="apply()"
+      >{{ 'core.apply' | transloco }}</rw-button
+    >
   </div>
 </rw-modal>
