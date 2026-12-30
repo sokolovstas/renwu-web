@@ -193,6 +193,21 @@
     "profile": "renwu.profile",
     "search": "renwu.search",
     "documents": "renwu.documents",
-    "more": "renwu.more"
+    "more": "renwu.more",
+    "order-name": "renwu.order-name",
+    "order-asc": "renwu.order-asc",
+    "order-desc": "renwu.order-desc",
+    "order-reset": "renwu.order-reset",
+    "no-matches": "renwu.no-matches",
+    "reset-search": "renwu.reset-search",
+    "found": "renwu.found",
+    "access-shared": "renwu.access-shared",
+    "access-private": "renwu.access-private",
+    "new-board": "renwu.new-board",
+    "find-project": "renwu.find-project",
+    "find-user": "renwu.find-user",
+    "find-board": "renwu.find-board",
+    "find-filter": "renwu.find-filter",
+    "find-workflow": "renwu.find-workflow"
   }
 }

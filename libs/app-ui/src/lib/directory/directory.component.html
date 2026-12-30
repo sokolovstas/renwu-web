@@ -1,0 +1,129 @@
+<div class="toolbar">
+  <rw-text-input
+    class="search"
+    [prompt]="prompt() || ('renwu.search' | transloco)"
+    [ngModel]="query()"
+    (ngModelChange)="query.set($event || '')"
+    [showClear]="true"
+    [live]="true"
+    [liveDebounce]="100"
+  />
+  <div class="controls">
+    <ng-content select="[tools]" />
+    <rw-button
+      typeButton="quiet"
+      iconSize="small"
+      [timeout]="0"
+      [iconClass]="
+        order() === 'asc'
+          ? 'sort-asc'
+          : order() === 'desc'
+            ? 'sort-dsc'
+            : 'sort-none'
+      "
+      [selected]="!!order()"
+      [attr.aria-label]="
+        (order() === 'asc'
+          ? 'renwu.order-desc'
+          : order() === 'desc'
+            ? 'renwu.order-reset'
+            : 'renwu.order-asc'
+        ) | transloco
+      "
+      [attr.title]="
+        (order() === 'asc'
+          ? 'renwu.order-desc'
+          : order() === 'desc'
+            ? 'renwu.order-reset'
+            : 'renwu.order-asc'
+        ) | transloco
+      "
+      (clicked)="cycleOrder()"
+      >{{ 'renwu.order-name' | transloco }}</rw-button
+    >
+    <span class="count" role="status">
+      <span class="sr-only">{{ 'renwu.found' | transloco }}</span>
+      {{ results().length }}
+      @if (normalized()) {
+        / {{ items().length }}
+      }
+    </span>
+  </div>
+</div>
+@if (results().length) {
+  <ul>
+    @for (item of results(); track item.id) {
+      <li>
+        <a [routerLink]="[item.id]" [renwuTourAnchor]="item.tourAnchor">
+          @if (item.user) {
+            <renwu-avatar
+              [user]="item.user"
+              size="36px"
+              [showTooltip]="false"
+            />
+          } @else if (item.code) {
+            <span class="code">{{ item.code }}</span>
+          } @else {
+            <span class="symbol"
+              ><rw-icon [icon]="icon()" aria-hidden="true"
+            /></span>
+          }
+          <div class="body">
+            <div class="summary">
+              <strong>{{ item.title }}</strong>
+              @if (item.detail) {
+                <span class="detail" [attr.title]="item.detail">{{
+                  item.detail
+                }}</span>
+              }
+            </div>
+            @if (item.meta || item.badge) {
+              <div class="info">
+                @if (item.meta) {
+                  <span class="meta">{{ item.meta }}</span>
+                }
+                @if (item.badge; as badge) {
+                  <span class="badge" [attr.data-tone]="badge.tone">
+                    @if (badge.icon) {
+                      <rw-icon
+                        [icon]="badge.icon"
+                        size="small"
+                        aria-hidden="true"
+                      />
+                    }
+                    {{ badge.labelKey | transloco }}
+                  </span>
+                }
+              </div>
+            }
+          </div>
+          <rw-icon
+            class="arrow"
+            icon="keyboard_arrow_right"
+            aria-hidden="true"
+          />
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  <div class="empty">
+    <span class="symbol"
+      ><rw-icon
+        [icon]="normalized() ? 'search' : icon()"
+        size="large"
+        aria-hidden="true"
+    /></span>
+    @if (normalized()) {
+      <strong>{{ 'renwu.no-matches' | transloco }}</strong>
+      <rw-button typeButton="link" [timeout]="0" (clicked)="query.set('')">{{
+        'renwu.reset-search' | transloco
+      }}</rw-button>
+    } @else {
+      <strong>{{ emptyTitle() }}</strong>
+      @if (emptyHint()) {
+        <p>{{ emptyHint() }}</p>
+      }
+    }
+  </div>
+}

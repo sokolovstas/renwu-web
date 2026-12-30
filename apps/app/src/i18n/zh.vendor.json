@@ -193,7 +193,22 @@
     "profile": "renwu.profile",
     "search": "搜索",
     "documents": "文档",
-    "more": "更多"
+    "more": "更多",
+    "order-name": "按名称",
+    "order-asc": "按名称升序",
+    "order-desc": "按名称降序",
+    "order-reset": "恢复原来的顺序",
+    "no-matches": "没有匹配的结果",
+    "reset-search": "清除搜索",
+    "found": "结果",
+    "access-shared": "共享",
+    "access-private": "私有",
+    "new-board": "新看板",
+    "find-project": "项目、标识或负责人",
+    "find-user": "姓名、用户名、邮箱或电话",
+    "find-board": "看板名称或作者",
+    "find-filter": "筛选名称或查询",
+    "find-workflow": "名称或描述"
   },
   "task": {
     "related": "关联任务",

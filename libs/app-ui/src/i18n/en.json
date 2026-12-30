@@ -8,5 +8,20 @@
   "settings": "Settings",
   "profile": "Profile",
   "search": "Search",
-  "more": "More"
+  "more": "More",
+  "order-name": "Name",
+  "order-asc": "Sort by name A to Z",
+  "order-desc": "Sort by name Z to A",
+  "order-reset": "Restore original order",
+  "no-matches": "No matches",
+  "reset-search": "Clear search",
+  "found": "Results",
+  "access-shared": "Shared",
+  "access-private": "Private",
+  "new-board": "New board",
+  "find-project": "Project, key or lead",
+  "find-user": "Name, username, email or phone",
+  "find-board": "Board name or author",
+  "find-filter": "Filter name or query",
+  "find-workflow": "Name or description"
 }

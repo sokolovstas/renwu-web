@@ -29,11 +29,12 @@ export class RwTourAnchorDirective
   public isActive = false;
 
   public ngOnInit(): void {
-    this.tourService.register(this.renwuTourAnchor, this);
+    if (this.renwuTourAnchor)
+      this.tourService.register(this.renwuTourAnchor, this);
   }
 
   public ngOnDestroy(): void {
-    this.tourService.unregister(this.renwuTourAnchor);
+    if (this.renwuTourAnchor) this.tourService.unregister(this.renwuTourAnchor);
   }
 
   public showTourStep(step: IStepOption): void {
