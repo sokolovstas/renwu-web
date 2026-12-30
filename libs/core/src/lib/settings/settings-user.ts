@@ -1,13 +1,9 @@
 import { AppDateFormat, RwDatePipe } from '@renwu/components';
 import { JSONUtils } from '@renwu/utils';
 import { Subject } from 'rxjs';
-import {
-  AppLangs,
-  AppThemes,
-  ProfileSettingsModel,
-} from './settings.model';
+import { AppLangs, AppThemes, ProfileSettingsModel } from './settings.model';
 import type { TaskDetailLayoutFieldKey } from './task-detail-layout.model';
-import { RwSettingsService } from './settings.service';
+import type { RwSettingsService } from './settings.service';
 
 export class UserSettings {
   settings: ProfileSettingsModel = {
@@ -26,9 +22,6 @@ export class UserSettings {
   time_zone_name: string = globalThis.Intl
     ? Intl.DateTimeFormat().resolvedOptions().timeZone
     : '';
-  main: RwSettingsService;
-  // FIXME: remove this
-  // timeout: any;
   updated = new Subject<void>();
 
   static load(main: RwSettingsService): UserSettings {
@@ -36,16 +29,13 @@ export class UserSettings {
     result.updateProfileSettings(
       JSONUtils.parseLocalStorage<ProfileSettingsModel>(
         `renwu_user_settings_${main.userID}`,
-        new UserSettings(this).settings,
+        result.settings,
       ),
     );
-    RwDatePipe.setLocale(result.formats);
     return result;
   }
 
-  constructor(main: any) {
-    this.main = main;
-  }
+  constructor(readonly main: RwSettingsService) {}
 
   set language(value: ProfileSettingsModel['language']) {
     this.settings.language = value;
@@ -178,90 +168,32 @@ export class UserSettings {
     this.save();
   }
 
-  clearTaskDetailLayoutForContainer(containerId: string | null | undefined): void {
+  clearTaskDetailLayoutForContainer(
+    containerId: string | null | undefined,
+  ): void {
     if (!containerId || !this.settings.task_detail_hidden_by_container) {
       return;
     }
     delete this.settings.task_detail_hidden_by_container[containerId];
-    if (Object.keys(this.settings.task_detail_hidden_by_container).length === 0) {
+    if (
+      Object.keys(this.settings.task_detail_hidden_by_container).length === 0
+    ) {
       delete this.settings.task_detail_hidden_by_container;
     }
     this.save();
   }
 
-  // isColumnVisible(view: ProfileSettingsTableColumns, key: string): boolean {
-  //   try {
-  //     return !this.settings.table.columns[view][key].hidden;
-  //   } catch (err) {
-  //     return true;
-  //   }
-  // }
-  // setColumnVisible(
-  //   view: ProfileSettingsTableColumns,
-  //   key: string,
-  //   value: boolean
-  // ): void {
-  //   if (!this.settings.table.columns[view]) {
-  //     this.settings.table.columns[view] = {};
-  //   }
-  //   if (!this.settings.table.columns[view][key]) {
-  //     this.settings.table.columns[view][key] = {};
-  //   }
-  //   this.settings.table.columns[view][key].hidden = !value;
-  //   this.save();
-  // }
-
-  updateProfileSettings(settings: ProfileSettingsModel): void {
-    if (!settings) {
-      return;
-    }
-    Object.assign(settings, this.settings);
-    // for (const key in this.settings) {
-    //   if (key in settings && key === 'table') {
-    //     if (!settings.table.columns) {
-    //       settings.table.columns = this.settings.table.columns;
-    //     } else {
-    //       for (const view in this.settings.table.columns) {
-    //         if (
-    //           !(view in this.settings.table.columns) ||
-    //           this.settings.table.columns[
-    //             view as ProfileSettingsTableColumns
-    //           ] === null
-    //         ) {
-    //           settings.table.columns[view as ProfileSettingsTableColumns] =
-    //             Object.assign(
-    //               settings.table.columns[view as ProfileSettingsTableColumns] ||
-    //                 {},
-    //               this.settings.table.columns[
-    //                 view as ProfileSettingsTableColumns
-    //               ]
-    //             );
-    //         }
-    //       }
-    //     }
-    //   }
-    // }
-    this.settings = settings;
+  updateProfileSettings(settings: Partial<ProfileSettingsModel>): void {
+    if (!settings) return;
+    // Keep local-only preferences when the server sends an older profile schema.
+    this.settings = {
+      ...this.settings,
+      ...settings,
+      labs: { ...this.settings.labs, ...settings.labs },
+    };
+    void RwDatePipe.setLocale(this.formats);
     this.saveInlocalStorage();
     this.updated.next();
-
-    // for (const key in this.settings) {
-    //   if (!settings.hasOwnProperty(key) || settings[key] === null) {
-    //     settings[key] = this.settings[key];
-    //   }
-    //   if (settings.hasOwnProperty(key) && key === 'table') {
-    //     for (const view in this.settings[key]) {
-    //       if (this.settings[key].hasOwnProperty(key)) {
-    //         if (!this.settings[key].hasOwnProperty(view) || this.settings[key][view] === null) {
-    //           settings[key][view] = Object.assign(settings[key][view] || {}, this.settings[key][view]);
-    //         }
-    //       }
-    //     }
-    //   }
-    // }
-    // this.settings = settings;
-    // this.saveInlocalStorage();
-    // this.updated.next();
   }
 
   saveInlocalStorage(): void {
@@ -273,6 +205,6 @@ export class UserSettings {
 
   save() {
     this.saveInlocalStorage();
-    this.main.saveSettings();
+    this.updated.next();
   }
 }
