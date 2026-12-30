@@ -1,0 +1,256 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.instances {
+  max-width: 1050px;
+  font-size: 14px;
+  line-height: 1.45;
+  container: instances / inline-size;
+}
+.role,
+.toolbar,
+.name,
+.features,
+.feature,
+.choice,
+.bottom,
+.notice,
+.state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.role,
+.count,
+.date,
+.readonly,
+.header,
+.id,
+.hint {
+  color: var(--gray-600);
+  font-size: 13px;
+}
+.role {
+  font-weight: 500;
+}
+.toolbar {
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  rw-text-input {
+    flex: 1 1 260px;
+    max-width: 390px;
+    min-width: 0;
+  }
+}
+.readonly {
+  margin-bottom: 16px;
+}
+.count {
+  font-variant-numeric: tabular-nums;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.6fr) minmax(108px, 0.7fr) minmax(
+      128px,
+      0.8fr
+    ) 118px;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 12px;
+}
+.readonly-list .columns {
+  grid-template-columns: minmax(220px, 1.6fr) minmax(108px, 0.7fr) minmax(
+      128px,
+      0.8fr
+    );
+}
+.header {
+  font-weight: 500;
+  padding-block: 7px;
+}
+article {
+  border-top: 1px solid var(--gray-200);
+}
+.name {
+  flex-wrap: wrap;
+}
+h2 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.id {
+  display: block;
+  margin-top: 4px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  user-select: all;
+}
+.current {
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: var(--nav-active);
+  background-color: color-mix(in srgb, var(--nav-active) 10%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+}
+.state {
+  gap: 7px;
+  font-size: 13px;
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: #d79520;
+  }
+  &.active::before {
+    background: #1ca373;
+  }
+}
+.features {
+  gap: 14px;
+}
+.feature {
+  gap: 3px;
+  font-size: 13px;
+  color: var(--gray-600);
+  &.enabled {
+    color: inherit;
+    font-weight: 500;
+    rw-icon {
+      color: #16946b;
+    }
+  }
+}
+.accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.edit {
+  justify-self: end;
+}
+.open {
+  background: color-mix(in srgb, var(--nav-active) 4%, transparent);
+  border-radius: 12px;
+  border-color: transparent;
+  .row {
+    padding-bottom: 10px;
+  }
+}
+.editor {
+  display: grid;
+  padding: 10px 16px 16px;
+  gap: 16px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: start;
+}
+.status-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-self: center;
+  rw-button[aria-pressed='true'] {
+    background-color: color-mix(in srgb, var(--nav-active) 13%, transparent);
+    color: var(--nav-active);
+    font-weight: 600;
+  }
+}
+.choice {
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  span {
+    font-weight: 500;
+  }
+}
+.bottom {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  .date {
+    margin-right: auto;
+  }
+}
+.error {
+  font-size: 13px;
+  color: var(--error-color);
+  margin-top: 4px;
+}
+.error,
+.hint {
+  overflow-wrap: anywhere;
+}
+.notice {
+  flex-wrap: wrap;
+  padding-block: 24px;
+  color: var(--gray-600);
+}
+@container instances (max-width: 700px) {
+  .header {
+    display: none;
+  }
+  .row,
+  .readonly-list .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding-inline: 4px;
+  }
+  .identity {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .edit {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .features {
+    justify-self: end;
+    gap: 10px;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .open .row,
+  .editor {
+    padding-inline: 12px;
+  }
+  .toolbar rw-text-input {
+    max-width: none;
+  }
+}
+@container instances (max-width: 405px) {
+  .row,
+  .readonly-list .row {
+    grid-template-columns: 1fr auto;
+  }
+  .identity,
+  .readonly-list .identity {
+    grid-column: 1 / -1;
+  }
+  .edit {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-self: start;
+  }
+  .choice span {
+    flex-basis: 100%;
+  }
+}

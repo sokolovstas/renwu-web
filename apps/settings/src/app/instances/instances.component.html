@@ -1,0 +1,237 @@
+<renwu-page [title]="'settings.instances' | transloco">
+  <span action class="role">
+    <rw-icon
+      [icon]="access.globalAdmin() ? 'settings' : 'eye'"
+      aria-hidden="true"
+    />
+    {{
+      (access.globalAdmin()
+        ? 'settings.instance-super-admin'
+        : 'settings.instance-admin'
+      ) | transloco
+    }}
+  </span>
+  <section class="instances" [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <p role="status" class="notice">{{ 'settings.loading' | transloco }}</p>
+    } @else if (loadError()) {
+      <div class="notice" role="alert">
+        {{ 'settings.load-error' | transloco }}
+        <rw-button typeButton="link" (clicked)="load()">{{
+          'settings.retry' | transloco
+        }}</rw-button>
+      </div>
+    } @else {
+      @if (access.globalAdmin()) {
+        <div class="toolbar">
+          <rw-text-input
+            [ariaLabel]="'settings.instance-search' | transloco"
+            [placeholder]="'settings.instance-search' | transloco"
+            [showClear]="true"
+            [live]="true"
+            [disabled]="!!editing()"
+            [ngModel]="query()"
+            (ngModelChange)="query.set($event || '')"
+          />
+          <span role="status" class="count">{{
+            'settings.instance-count'
+              | transloco: { count: visible().length, total: rows().length }
+          }}</span>
+        </div>
+      } @else {
+        <p class="readonly">{{ 'settings.instance-readonly' | transloco }}</p>
+      }
+      <div class="list" [class.readonly-list]="!access.globalAdmin()">
+        <div class="columns header" aria-hidden="true">
+          <span>{{ 'settings.instance-name' | transloco }}</span>
+          <span>{{ 'settings.instance-status' | transloco }}</span>
+          <span>{{ 'settings.instance-integrations' | transloco }}</span>
+        </div>
+        @for (row of visible(); track row.id) {
+          @let current = row.id === access.instanceId();
+          @let opened = access.globalAdmin() && editing()?.id === row.id;
+          <article
+            [class.open]="opened"
+            [attr.aria-labelledby]="'name-' + row.id"
+          >
+            <div class="columns row">
+              <div class="identity">
+                <div class="name">
+                  <h2 [id]="'name-' + row.id">{{ row.company }}</h2>
+                  @if (current) {
+                    <span class="current">{{
+                      'settings.instance-current' | transloco
+                    }}</span>
+                  }
+                </div>
+                <span class="id">{{ row.id }}</span>
+              </div>
+              <span class="state" [class.active]="row.status === 'active'">
+                {{
+                  (row.status === 'active'
+                    ? 'settings.instance-active'
+                    : 'settings.instance-pending'
+                  ) | transloco
+                }}
+              </span>
+              <div class="features">
+                @for (key of features; track key) {
+                  <span class="feature" [class.enabled]="row.features[key]">
+                    <rw-icon
+                      [icon]="row.features[key] ? 'check' : 'close'"
+                      size="small"
+                      aria-hidden="true"
+                    />
+                    {{ key === 'ai' ? 'AI' : 'Jira' }}
+                    <span class="accessible">{{
+                      (row.features[key]
+                        ? 'settings.instance-on'
+                        : 'settings.instance-off'
+                      ) | transloco
+                    }}</span>
+                  </span>
+                }
+              </div>
+              @if (access.globalAdmin()) {
+                <rw-button
+                  typeButton="quiet"
+                  class="edit"
+                  [iconClass]="opened ? 'close' : 'pen'"
+                  [timeout]="0"
+                  [disabled]="saving() || (!!editing() && !opened)"
+                  [attr.aria-expanded]="opened"
+                  [attr.aria-label]="
+                    ((opened ? 'settings.cancel' : 'settings.instance-edit')
+                      | transloco) +
+                    ' ' +
+                    row.company
+                  "
+                  (clicked)="opened ? cancel() : edit(row)"
+                >
+                  {{
+                    (opened ? 'settings.cancel' : 'settings.instance-edit')
+                      | transloco
+                  }}
+                </rw-button>
+              }
+            </div>
+            @if (opened ? draft() : null; as form) {
+              <section
+                class="editor"
+                (keydown.escape)="cancel()"
+                [attr.aria-label]="'settings.instance-edit' | transloco"
+              >
+                <div class="fields">
+                  <div>
+                    <rw-text-input
+                      [prompt]="'settings.instance-name' | transloco"
+                      [ngModel]="form.company"
+                      (ngModelChange)="patch({ company: $event || '' })"
+                      [disabled]="saving()"
+                      [live]="true"
+                      [required]="true"
+                    />
+                    @if (!validName()) {
+                      <p class="error" role="alert">
+                        {{ 'settings.instance-name-error' | transloco }}
+                      </p>
+                    }
+                  </div>
+                  <div
+                    class="status-options"
+                    role="group"
+                    [attr.aria-label]="'settings.instance-status' | transloco"
+                  >
+                    @for (status of statuses; track status) {
+                      <rw-button
+                        typeButton="quiet"
+                        [timeout]="0"
+                        [disabled]="saving()"
+                        [attr.aria-pressed]="form.status === status"
+                        (clicked)="patch({ status })"
+                      >
+                        {{
+                          (status === 'active'
+                            ? 'settings.instance-active'
+                            : 'settings.instance-pending'
+                          ) | transloco
+                        }}
+                      </rw-button>
+                    }
+                  </div>
+                </div>
+                <div class="choice">
+                  <span>{{
+                    'settings.instance-integrations' | transloco
+                  }}</span>
+                  <rw-checkbox
+                    label="AI"
+                    [ngModel]="form.features.ai"
+                    [disabled]="saving()"
+                    (ngModelChange)="setFeature('ai', $event)"
+                  />
+                  <rw-checkbox
+                    label="Jira"
+                    [ngModel]="form.features.jira"
+                    [disabled]="saving()"
+                    (ngModelChange)="setFeature('jira', $event)"
+                  />
+                </div>
+                @if (form.status === 'pending') {
+                  <p class="hint" role="status">
+                    {{ 'settings.instance-pending-hint' | transloco }}
+                  </p>
+                } @else if (
+                  (row.features.ai && !form.features.ai) ||
+                  (row.features.jira && !form.features.jira)
+                ) {
+                  <p class="hint" role="status">
+                    {{ 'settings.instance-disable-hint' | transloco }}
+                  </p>
+                }
+                @if (saveError()) {
+                  <div class="error" role="alert">
+                    {{ saveError() | transloco }}
+                    @if (saveError() === 'settings.instance-conflict') {
+                      <rw-button typeButton="link" (clicked)="load()">{{
+                        'settings.instance-reload' | transloco
+                      }}</rw-button>
+                    }
+                  </div>
+                }
+                <div class="bottom">
+                  @if (row.created && !row.created.startsWith('0001-')) {
+                    <span class="date"
+                      >{{ 'settings.instance-created' | transloco }}
+                      {{ row.created | date: 'dd.MM.yyyy' }}</span
+                    >
+                  }
+                  <rw-button
+                    [disabled]="
+                      !validName() ||
+                      !changed() ||
+                      saveError() === 'settings.instance-conflict'
+                    "
+                    [inProgress]="saving()"
+                    [timeout]="0"
+                    (clicked)="save()"
+                    >{{ 'settings.save-changes' | transloco }}</rw-button
+                  >
+                </div>
+              </section>
+            }
+          </article>
+        } @empty {
+          <div class="notice" role="status">
+            {{ 'settings.instance-empty' | transloco }}
+            @if (query()) {
+              <rw-button typeButton="link" (clicked)="query.set('')">{{
+                'settings.instance-reset' | transloco
+              }}</rw-button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </section>
+</renwu-page>

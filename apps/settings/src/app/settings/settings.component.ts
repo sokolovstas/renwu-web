@@ -29,6 +29,7 @@ export class SettingsComponent {
     icon: IconName;
     separate?: boolean;
   }[] = [
+    { key: 'instances', route: 'instances', icon: 's-project' },
     { key: 'users', route: 'users', icon: 'team' },
     { separate: true, key: 'types', route: 'dictionary/type', icon: 'list' },
     { key: 'statuses', route: 'dictionary/status', icon: 'circle-1' },
@@ -44,6 +45,7 @@ export class SettingsComponent {
   ];
   readonly links = computed(() =>
     this.sections.filter(({key}) => {
+      if (key === 'instances') return this.access.instances();
       if (key === 'jira') return this.access.jira();
       if (key === 'ai') return this.access.ai();
       return true;

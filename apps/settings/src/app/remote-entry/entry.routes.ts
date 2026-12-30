@@ -4,6 +4,7 @@ import { CalendarComponent } from '../calendar/calendar.component';
 import { CalendarsComponent } from '../calendars/calendars.component';
 import { DictionaryComponent } from '../dictionary/dictionary.component';
 import { requireInstanceAccess } from '@renwu/core';
+import { InstancesComponent } from '../instances/instances.component';
 import { JiraComponent } from '../jira/jira.component';
 import { AiComponent } from '../ai/ai.component';
 import { SettingsComponent } from '../settings/settings.component';
@@ -40,6 +41,11 @@ export const ROUTES: Route[] = [
     ],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'users' },
+      {
+        path: 'instances',
+        canActivate: [requireInstanceAccess('instances')],
+        component: InstancesComponent,
+      },
       {
         path: 'system',
         component: SystemComponent,
