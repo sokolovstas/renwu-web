@@ -10,7 +10,10 @@ describe('RwFormatUserPipe', () => {
     TestBed.configureTestingModule({
       providers: [
         RwFormatUserPipe,
-        { provide: RwUserService, useValue: { getUser: () => null } },
+        {
+          provide: RwUserService,
+          useValue: { getUser: (): User | null => null },
+        },
       ],
     });
     pipe = TestBed.inject(RwFormatUserPipe);
@@ -34,9 +37,7 @@ describe('RwFormatUserPipe', () => {
   });
 
   it('user array', () => {
-    expect(
-      pipe.transform(['User 1', 'User 2'] as unknown as User[]),
-    ).toBe('-');
+    expect(pipe.transform(['User 1', 'User 2'] as unknown as User[])).toBe('-');
     expect(
       pipe.transform([
         { username: 'test1' },

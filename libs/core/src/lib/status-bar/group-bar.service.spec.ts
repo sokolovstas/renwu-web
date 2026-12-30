@@ -28,14 +28,28 @@ describe('IssueGroupBarService', () => {
   });
 
   it('keeps the same progress shares as estimated time', () => {
+    const status: Issue['status'] = {
+      id: 'a',
+      label: 'A',
+      color: '#111',
+      sort: 0,
+      symbol: '',
+      completed: false,
+      closed: false,
+      in_progress: false,
+      default: false,
+      log_time: false,
+      account_time: false,
+      rebot: false,
+    };
     const segments = service.buildSegments(
       [
         issue({
-          status: { id: 'a', label: 'A', color: '#111' },
+          status,
           estimated_time: 1,
         }),
         issue({
-          status: { id: 'b', label: 'B', color: '#222' },
+          status: { ...status, id: 'b', label: 'B', color: '#222' },
           estimated_time: 3,
         }),
       ],
@@ -66,7 +80,10 @@ describe('IssueGroupBarService', () => {
       ['assignes'],
     );
 
-    expect(segments.map((item) => item.value.label)).toEqual(['Alice A', 'Bob B']);
+    expect(segments.map((item) => item.value.label)).toEqual([
+      'Alice A',
+      'Bob B',
+    ]);
     expect(segments.map((item) => item.progress)).toEqual([50, 50]);
     expect(segments[0].value.color).toBe('#4a90d9');
     expect(segments[1].value.color).toBe('#e3635a');

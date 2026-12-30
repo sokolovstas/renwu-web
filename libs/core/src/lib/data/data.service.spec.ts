@@ -1,4 +1,7 @@
-import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import {
+  HttpClientTestingModule,
+  HttpTestingController,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { RwToastService } from '@renwu/components';
 
@@ -23,7 +26,9 @@ describe('RwDataService', () => {
         { provide: RwToastService, useValue: { error: toastError } },
         {
           provide: RwLoaderService,
-          useValue: { setLoader: () => ({ setProgress: () => undefined }) },
+          useValue: {
+            setLoader: () => ({ setProgress: (): void => undefined }),
+          },
         },
         { provide: RW_CORE_SETTINGS, useValue: settings },
       ],
@@ -51,21 +56,29 @@ describe('RwDataService', () => {
       const url = 'http://localhost/api/core/v1/issues';
       const next = jest.fn();
       const complete = jest.fn();
-      service.getIssuesByIDBackgroundBuffered('old').subscribe({ next, complete });
-      service.getIssuesByIDBackgroundBuffered('old').subscribe({ next, complete });
-      service.getIssuesByKeyBackgroundBuffered('P-1').subscribe({ next, complete });
+      service
+        .getIssuesByIDBackgroundBuffered('old')
+        .subscribe({ next, complete });
+      service
+        .getIssuesByIDBackgroundBuffered('old')
+        .subscribe({ next, complete });
+      service
+        .getIssuesByKeyBackgroundBuffered('P-1')
+        .subscribe({ next, complete });
       jest.advanceTimersByTime(151);
       const pending = http.match(url);
       expect(pending).toHaveLength(2);
-      expect(pending[0].request.body).toEqual({ids:['old']});
+      expect(pending[0].request.body).toEqual({ ids: ['old'] });
       pending[0].flush({});
       pending[1].flush(null);
       expect(next.mock.calls).toEqual([[null], [null], [null]]);
       expect(complete).toHaveBeenCalledTimes(3);
-      service.getIssuesByIDBackgroundBuffered('new').subscribe({ next, complete });
+      service
+        .getIssuesByIDBackgroundBuffered('new')
+        .subscribe({ next, complete });
       jest.advanceTimersByTime(151);
-      http.expectOne(url).flush({ result:[{ id:'new' }] });
-      expect(next).toHaveBeenLastCalledWith({ id:'new' });
+      http.expectOne(url).flush({ result: [{ id: 'new' }] });
+      expect(next).toHaveBeenLastCalledWith({ id: 'new' });
       expect(complete).toHaveBeenCalledTimes(4);
     } finally {
       jest.useRealTimers();
@@ -77,11 +90,15 @@ describe('RwDataService', () => {
     const result = jest.fn();
     service.quickSearch(query).subscribe(result);
     const request = http.expectOne(
-      'http://localhost/api/core/v1/search/quick?q=' + encodeURIComponent(query),
+      'http://localhost/api/core/v1/search/quick?q=' +
+        encodeURIComponent(query),
     );
     request.flush({
       issues: [{ id: 'c' }, { id: 'a' }, { id: 'b' }],
-      hits: [{ id: 'b', score: 8 }, { id: 'a', score: 2 }],
+      hits: [
+        { id: 'b', score: 8 },
+        { id: 'a', score: 2 },
+      ],
     });
     expect(result.mock.calls[0][0].issues).toEqual([
       { id: 'b', __score: 8 },
