@@ -2,23 +2,8 @@ import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwButtonComponent } from '@renwu/components';
-import {
-  IssueHistoryItemComponent,
-  RwDataService,
-  RwIssueService,
-} from '@renwu/core';
-import {
-  Subject,
-  combineLatest,
-  defaultIfEmpty,
-  startWith,
-  catchError,
-  map,
-  of,
-  switchMap,
-} from 'rxjs';
-
-import { sortHistoryEventsNewestFirst } from './history.utils';
+import { IssueHistoryItemComponent } from '@renwu/core';
+import { TaskSectionDataService } from '../task-sections/task-section-data.service';
 
 @Component({
   selector: 'renwu-task-history',
@@ -34,26 +19,5 @@ import { sortHistoryEventsNewestFirst } from './history.utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HistoryComponent {
-  private readonly issueService = inject(RwIssueService);
-  private readonly data = inject(RwDataService);
-  readonly reload = new Subject<void>();
-
-  readonly history = combineLatest([
-    this.issueService.issue,
-    this.reload.pipe(startWith(undefined)),
-  ]).pipe(
-    switchMap(([issue]) => {
-      if (!issue?.id || issue.id === 'new')
-        return of({ state: 'new' as const, events: [] });
-      return this.data.getIssueEvents(String(issue.id)).pipe(
-        map((events) => ({
-          state: 'ready' as const,
-          events: sortHistoryEventsNewestFirst(events ?? []),
-        })),
-        defaultIfEmpty({ state: 'failed' as const, events: [] }),
-        catchError(() => of({ state: 'failed' as const, events: [] })),
-        startWith({ state: 'loading' as const, events: [] }),
-      );
-    }),
-  );
+  readonly sections = inject(TaskSectionDataService);
 }

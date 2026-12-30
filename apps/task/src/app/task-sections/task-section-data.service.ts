@@ -1,5 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { RwDataService, RwIssueService } from '@renwu/core';
+import {
+  isVisibleHistoryEvent,
+  RwDataService,
+  RwIssueService,
+} from '@renwu/core';
 import {
   Observable,
   Subject,
@@ -14,6 +18,7 @@ import {
   switchMap,
 } from 'rxjs';
 
+import { sortHistoryEventsNewestFirst } from '../history/history.utils';
 import { normalizeCustomFields } from '../custom-fields/custom-fields';
 
 type SectionResult<T> =
@@ -62,6 +67,22 @@ export class TaskSectionDataService {
     this.issueService.issue.pipe(map((issue) => issue?.id)),
     this.reloadChildren,
     (id) => this.api.getChildIssues(id),
+  );
+
+  readonly reloadHistory = new Subject<string>();
+  readonly history$ = loadSection(
+    this.issueService.issue.pipe(map((issue) => issue?.id)),
+    this.reloadHistory,
+    (id) =>
+      this.api
+        .getIssueEvents(id)
+        .pipe(
+          map((events) =>
+            sortHistoryEventsNewestFirst(
+              (events ?? []).filter(isVisibleHistoryEvent),
+            ),
+          ),
+        ),
   );
 
   readonly reloadDocuments = new Subject<string>();

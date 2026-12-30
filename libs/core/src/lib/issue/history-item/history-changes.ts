@@ -227,18 +227,26 @@ const actions: Record<string, string> = {
   issue_unfavorite: 'history-item-remove-from-favorites',
 };
 
+export function isVisibleHistoryEvent(
+  event: IssueChangeEvent | PulseIssueChangeEvent,
+): boolean {
+  return (
+    !!event &&
+    (!event.type ||
+      Object.hasOwn(actions, event.type) ||
+      ['issue_update', 'issue_transition', 'issue_timelog'].includes(
+        event.type,
+      ))
+  );
+}
+
 export function historyRows(
   event: IssueChangeEvent | PulseIssueChangeEvent,
   idField = 'id',
 ): HistoryRow[] {
-  if (!event) return [];
+  if (!isVisibleHistoryEvent(event)) return [];
   if (event.type && Object.hasOwn(actions, event.type))
     return [{ label: 'core.' + actions[event.type] }];
-  if (
-    event.type &&
-    !['issue_update', 'issue_transition', 'issue_timelog'].includes(event.type)
-  )
-    return [];
   const rows: HistoryRow[] = [];
   for (const change of list(event.fields_changes)) {
     const data = object(change);

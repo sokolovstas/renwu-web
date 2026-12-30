@@ -30,7 +30,7 @@ function linkCount(
 
 /**
  * Badge counts for section tabs. Returns 0 when empty (badge hidden).
- * Description / history have no stable numeric source on the form → always 0.
+ * Description is a single text field. History is counted after its first load.
  *
  * `loadedChildsTotal` comes from GET /issue/:id/childs — the issue payload often
  * has childs_total=0 because it is not persisted (bson:"-").
@@ -43,11 +43,13 @@ export function computeTaskSectionCounts(
     loadedChildsTotal,
     documentsTotal = 0,
     externalLinks = 0,
+    historyTotal = 0,
   }: {
     pendingSubtasks?: number;
     loadedChildsTotal?: number | null;
     documentsTotal?: number;
     externalLinks?: number;
+    historyTotal?: number;
   } = {},
 ): TaskSectionCounts {
   const links = formValue?.links ?? issue?.links;
@@ -74,6 +76,6 @@ export function computeTaskSectionCounts(
     'renwu-task-attachments': attachments?.length ?? 0,
     'renwu-task-documents': documentsTotal,
     'renwu-task-time-log': timeLogs?.length ?? 0,
-    'renwu-task-history': 0,
+    'renwu-task-history': historyTotal,
   };
 }

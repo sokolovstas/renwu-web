@@ -339,7 +339,14 @@
               [hidden]="activeSection() !== section.element"
             >
               @defer (when activeSection() === section.element) {
-                <renwu-task-section-wrapper [section]="section" />
+                <!-- Keep editors mounted for drafts. History is cached by the tab strip
+                     and must not fetch a different issue while hidden. -->
+                @if (
+                  section.element !== 'renwu-task-history' ||
+                  activeSection() === section.element
+                ) {
+                  <renwu-task-section-wrapper [section]="section" />
+                }
               }
             </div>
           }

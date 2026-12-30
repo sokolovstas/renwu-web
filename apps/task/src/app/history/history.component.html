@@ -1,5 +1,6 @@
 <h2>{{ 'task.history' | transloco }}</h2>
-@if (history | async; as result) {
+@let issueId = sections.issueId$ | async;
+@if (sections.history$ | async; as result) {
   @switch (result.state) {
     @case ('new') {
       <p>{{ 'task.history-save-first' | transloco }}</p>
@@ -13,14 +14,14 @@
         <rw-button
           typeButton="quiet"
           [timeout]="0"
-          (clicked)="reload.next()"
+          (clicked)="sections.reloadHistory.next(issueId)"
           [text]="'task.retry' | transloco"
         />
       </div>
     }
     @case ('ready') {
       <div class="events">
-        @for (ev of result.events; track ev.id || $index) {
+        @for (ev of result.data; track ev.id || $index) {
           <renwu-issue-history-item
             [value]="ev"
             [showSource]="false"

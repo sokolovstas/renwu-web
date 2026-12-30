@@ -13,7 +13,7 @@ import {
   ViewChild,
   inject,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
@@ -45,6 +45,7 @@ import {
   combineLatest,
   defaultIfEmpty,
   distinctUntilChanged,
+  filter,
   firstValueFrom,
   from,
   map,
@@ -53,6 +54,7 @@ import {
   shareReplay,
   startWith,
   switchMap,
+  take,
   tap,
 } from 'rxjs';
 import { fromFetch } from 'rxjs/fetch';
@@ -202,6 +204,21 @@ export class DetailComponent implements OnDestroy {
 
   private readonly sectionData = inject(TaskSectionDataService);
 
+  private readonly activeSection$ = toObservable(this.activeSection);
+
+  /** No count endpoint: subscribe to the full history only after the first visit per issue. */
+  private readonly historyTotal$ = this.sectionData.issueId$.pipe(
+    switchMap(() =>
+      this.activeSection$.pipe(
+        filter((element) => element === 'renwu-task-history'),
+        take(1),
+        switchMap(() => this.sectionData.history$),
+        map((result) => result.data?.length ?? 0),
+        startWith(0),
+      ),
+    ),
+  );
+
   sectionCounts = combineLatest([
     this.issueService.issueForm.valueChanges.pipe(startWith(null)),
     this.issueService.issue,
@@ -209,8 +226,9 @@ export class DetailComponent implements OnDestroy {
     this.sectionData.children$,
     this.sectionData.documents$,
     this.sectionData.customFields$,
+    this.historyTotal$,
   ]).pipe(
-    map(([, issue, pending, children, documents, custom]) =>
+    map(([, issue, pending, children, documents, custom, historyTotal]) =>
       // The form is populated before the tab strip subscribes, sometimes silently.
       computeTaskSectionCounts(
         this.issueService.issueForm.getRawValue(),
@@ -223,6 +241,7 @@ export class DetailComponent implements OnDestroy {
               : undefined,
           documentsTotal: documents.data?.length,
           externalLinks: custom.linkCount,
+          historyTotal,
         },
       ),
     ),

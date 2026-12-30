@@ -50,6 +50,13 @@ describe('DetailComponent', () => {
           provide: RwDataService,
           useValue: {
             getChildIssues: () => of({ childs: [] }),
+            getIssueEvents: jest.fn().mockReturnValue(
+              of([
+                { id: 'a', type: 'issue_create' },
+                { id: 'b', type: 'view' },
+                { id: 'c', type: 'issue_update' },
+              ]),
+            ),
             docsListDocuments: () => of([]),
             jiraGetIssueLink: () => of(null),
           },
@@ -105,6 +112,25 @@ describe('DetailComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('loads only visible history on first visit and keeps the count on other tabs', () => {
+    const api = jest.mocked(TestBed.inject(RwDataService).getIssueEvents);
+    const observer = jest.fn();
+    const sub = component.sectionCounts.subscribe(observer);
+    TestBed.tick();
+    expect(api).not.toHaveBeenCalled();
+    component.selectSection('renwu-task-history');
+    TestBed.tick();
+    expect(observer).toHaveBeenLastCalledWith(
+      expect.objectContaining({ 'renwu-task-history': 2 }),
+    );
+    component.selectSection('renwu-task-description');
+    TestBed.tick();
+    component.selectSection('renwu-task-history');
+    TestBed.tick();
+    expect(api).toHaveBeenCalledTimes(1);
+    sub.unsubscribe();
   });
 
   it('reads the loaded form on first subscription and reflects removals immediately', () => {

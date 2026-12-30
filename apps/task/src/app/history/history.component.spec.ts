@@ -31,7 +31,7 @@ describe('HistoryComponent', () => {
     const api = jest.mocked(TestBed.inject(RwDataService).getIssueEvents);
     expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
     api.mockReturnValueOnce(EMPTY);
-    component.reload.next();
+    component.sections.reloadHistory.next('1');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role=alert]')).toBeTruthy();
     api.mockReturnValueOnce(throwError(() => new Error('offline')));

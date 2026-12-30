@@ -34,6 +34,7 @@ export * from './lib/issue/fields/priority/priority.component';
 export * from './lib/issue/fields/status/status.component';
 export * from './lib/issue/fields/type/type.component';
 export * from './lib/issue/history-item/history-item.component';
+export { isVisibleHistoryEvent } from './lib/issue/history-item/history-changes';
 export * from './lib/issue/href/issue-href.component';
 export * from './lib/issue/href/issue-href.directive';
 export * from './lib/issue/issue.datetime';
