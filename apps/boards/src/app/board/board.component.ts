@@ -115,7 +115,7 @@ export class BoardComponent {
   private readonly searchService = inject(RwSearchService);
   private readonly containerService = inject(RwContainerService);
   private readonly websocketService = inject(RwWebsocketService);
-  private readonly sidebarService = inject(RwSidebarService);
+  readonly sidebarService = inject(RwSidebarService);
   private readonly userService = inject(RwUserService);
 
   private readonly refreshTasks$ = new Subject<void>();

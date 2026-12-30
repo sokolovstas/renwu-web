@@ -8,9 +8,19 @@
 >
   <header #toolbar>
     <div class="board-toolbar">
-      <h1>{{ boardConfig?.title }}</h1>
+      <rw-button
+        typeButton="quiet"
+        iconClass="menu"
+        iconSize="large"
+        class="menu"
+        [attr.aria-label]="'boards.listTitle' | transloco"
+        [timeout]="0"
+        (clicked)="sidebarService.scrollToSidebar()"
+      />
+      <h1 [attr.title]="boardConfig?.title">{{ boardConfig?.title }}</h1>
       <span class="renwu-boards-board__status-text">
-        {{ taskCount$ | async }} {{ 'boards.statusTaskCount' | transloco }}
+        <span class="sr-only">{{ 'renwu.tasks' | transloco }}</span
+        >{{ taskCount$ | async }}
       </span>
       @if (selectedIssues().length) {
         <rw-button
@@ -28,6 +38,7 @@
       <rw-button
         typeButton="quiet"
         class="edit"
+        [attr.aria-label]="'boards.editBoard' | transloco"
         iconClass="tune"
         iconSize="normal"
         [selected]="showSettings()"
@@ -36,7 +47,7 @@
         [timeout]="0"
         (clicked)="toggleSettings()"
       >
-        {{ 'boards.editBoard' | transloco }}
+        <span class="edit-label">{{ 'boards.editBoard' | transloco }}</span>
       </rw-button>
     </div>
     <div class="search-row">

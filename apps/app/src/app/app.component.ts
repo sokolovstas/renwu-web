@@ -90,9 +90,9 @@ export class AppComponent implements AfterViewInit {
             if (!sidebar?.offsetWidth) {
               host.scrollTo({ left: 0, behavior: 'instant' });
             } else if (
-              content.querySelector(
-                '.rw-page:not(.has-custom-title), renwu-boards-board',
-              )
+              // Some pages render their header only after an HTTP request.
+              /^\/(settings|project|profile|task|board)(?:\/|$)/.test(path) ||
+              content.querySelector('.rw-page:not(.has-custom-title)')
             ) {
               this.sidebarService.scrollToMain();
             }

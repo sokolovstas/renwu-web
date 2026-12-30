@@ -213,6 +213,11 @@ renwu-avatar,
     font-size: 14px;
   }
 }
+@container (max-width: 335px) {
+  .controls rw-button:not(:first-child) .order-label {
+    display: none;
+  }
+}
 @container (max-width: 360px) {
   .controls {
     justify-content: space-between;

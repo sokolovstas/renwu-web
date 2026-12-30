@@ -39,7 +39,9 @@
         ) | transloco
       "
       (clicked)="cycleOrder()"
-      >{{ 'renwu.order-name' | transloco }}</rw-button
+      ><span class="order-label">{{
+        'renwu.order-name' | transloco
+      }}</span></rw-button
     >
     <span class="count" role="status">
       <span class="sr-only">{{ 'renwu.found' | transloco }}</span>

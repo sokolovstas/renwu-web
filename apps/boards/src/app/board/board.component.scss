@@ -63,6 +63,20 @@ header {
 }
 .edit {
   margin-left: auto;
+  flex: none;
+}
+.menu {
+  display: none;
+}
+.renwu-boards-board__status-text {
+  background: var(--gray-100);
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 8px;
+}
+.quick-filters > rw-button {
+  flex: none;
 }
 .quick-filters {
   gap: 3px;
@@ -98,14 +112,26 @@ header {
   }
   .board-toolbar h1 {
     font-size: 17px;
+    min-width: 0;
+    flex: 0 1 auto;
+    max-width: calc(100% - 148px);
+  }
+  .edit-label {
+    display: none;
   }
   .board-toolbar,
   .search-row {
     gap: 5px;
   }
   .quick-filters {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    gap: 4px;
+    .leaf-only {
+      margin-inline-start: 7px;
+      padding-block: 3px;
+      white-space: normal;
+      max-width: calc(100% - 7px);
+    }
   }
   .display {
     flex: 1;
@@ -138,6 +164,11 @@ renwu-board-settings {
 }
 
 @media (width < 852px) {
+  .menu {
+    display: inline-flex;
+    margin-left: -6px;
+    flex: none;
+  }
   header {
     flex: none;
     margin-top: var(--toolbar-offset, 0px);
@@ -152,6 +183,8 @@ renwu-board-settings {
     gap: 2px;
   }
   .quick-filters {
-    display: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
 }
