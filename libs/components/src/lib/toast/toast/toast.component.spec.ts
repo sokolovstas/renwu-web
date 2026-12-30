@@ -12,7 +12,7 @@ describe('RwToastComponent', () => {
         {
           provide: RwToastService,
           useClass: class {
-            close = () => undefined;
+            close = (): void => undefined;
           },
         },
       ],
