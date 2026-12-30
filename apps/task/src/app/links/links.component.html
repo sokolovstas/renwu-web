@@ -38,6 +38,10 @@
               />
             }
           </div>
+        } @empty {
+          @if (isNew === false && canEdit === false) {
+            <span class="text-sm opacity-70">{{ 'task.links-empty-block' | transloco }}</span>
+          }
         }
       </div>
       @if (isNew === false && canEdit) {
