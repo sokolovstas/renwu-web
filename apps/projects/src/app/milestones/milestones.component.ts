@@ -46,10 +46,7 @@ import {
 import { AddMilestoneComponent } from '../add-milestone/add-milestone.component';
 import { ProjectService } from '../project.service';
 
-function dateValue(date: string): string | null {
-  // Go serializes a missing time as 0001-01-01T00:00:00Z.
-  return date && Date.parse(date) >= 0 ? date : null;
-}
+import { dateValue } from '../milestone-date';
 
 function milestoneRow(item: Milestone) {
   const target = dateValue(item.date);
@@ -195,18 +192,6 @@ export class MilestonesComponent {
     const modal = this.modalService.add(AddMilestoneComponent, {
       milestone: milestone ?? { container: this.currentProject() },
     });
-    modal.added
-      .pipe(
-        switchMap((data) =>
-          milestone
-            ? this.projectService.saveMilestone(data)
-            : this.projectService.addMilestone(data),
-        ),
-        takeUntilDestroyed(this.destroy),
-      )
-      .subscribe(() => {
-        this.modalService.close();
-        this.reload.next();
-      });
+    modal.changed.subscribe(() => this.reload.next());
   }
 }

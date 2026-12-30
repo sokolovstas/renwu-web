@@ -5,13 +5,12 @@ import { RwAlertService, RwToastService } from '@renwu/components';
 import {
   Container,
   Issue,
-  Milestone,
   RwContainerService,
   RwDataService,
   Team,
   User,
 } from '@renwu/core';
-import { BehaviorSubject, map, of, switchMap, take, tap } from 'rxjs';
+import { BehaviorSubject, of, switchMap, take, tap } from 'rxjs';
 
 @Injectable()
 export class ProjectService {
@@ -201,75 +200,5 @@ export class ProjectService {
         ),
       ),
     );
-  }
-
-  // milestones
-  addMilestone(milestone: Milestone) {
-    return this.dataService
-      .addMilestone(milestone.container.id, milestone)
-      .pipe(
-        tap(() =>
-          this.toastService.success(
-            this.transloco.translate('projects.milestone-created'),
-          ),
-        ),
-      );
-  }
-  saveMilestone(milestone: Milestone) {
-    return this.dataService
-      .saveMilestone(milestone.id, milestone)
-      .pipe(
-        tap(() =>
-          this.toastService.success(
-            this.transloco.translate('projects.milestone-updated'),
-          ),
-        ),
-      );
-  }
-  archiveMilestone(milestone: Milestone) {
-    return this.dataService.getMilestoneActiveList(milestone.id).pipe(
-      switchMap((issues) => {
-        if (issues.length > 0) {
-          return this.alertService
-            .confirm(
-              this.transloco.translate(
-                'projects.are-you-sure-you-want-to-archive-version "%title%"?',
-                { title: milestone.title },
-              ),
-              this.transloco.translate(
-                'projects.all-not-closed-issue-will-be-moved-to-unplanned.',
-              ),
-              true,
-            )
-            .pipe(map((button) => button.affirmative));
-        }
-        return of(true);
-      }),
-      switchMap((confirm) => {
-        if (confirm) {
-          return this.dataService.archiveMilestone(milestone.id);
-        }
-        return of(false);
-      }),
-    );
-  }
-  unarchiveMilestone(milestone: Milestone) {
-    return this.alertService
-      .confirm(
-        this.transloco.translate(
-          'projects.are-you-sure-you-want-to-unarchive-version "%title%"?',
-          { title: milestone.title },
-        ),
-        '',
-        true,
-      )
-      .pipe(
-        switchMap((data) => {
-          if (data && data.affirmative) {
-            return this.dataService.unarchiveMilestone(milestone.id);
-          }
-          return of(false);
-        }),
-      );
   }
 }

@@ -6,13 +6,21 @@
     { title: 'projects.milestones' | transloco, url: '../' },
   ]"
 >
-  @if (milestone()?.date; as date) {
+  @if (target(); as date) {
     <span subtitle
       >{{ 'projects.date-estimated' | transloco }} ·
       {{ date | rwDate: 'PP' }}</span
     >
   }
-  @if (milestone()) {
+  @if (milestone(); as item) {
+    <rw-button
+      action
+      typeButton="quiet"
+      iconClass="pen"
+      [attr.aria-label]="'projects.edit-milestone' | transloco"
+      [text]="'projects.edit-milestone' | transloco"
+      (clicked)="edit(item)"
+    />
     <rw-button
       action
       iconClass="add-bold"
@@ -22,6 +30,9 @@
     />
   }
   @if (milestone(); as item) {
+    @if (item.archived) {
+      <p class="description">{{ 'projects.in-archive' | transloco }}</p>
+    }
     @if (item.description) {
       <p class="description">{{ item.description }}</p>
     }

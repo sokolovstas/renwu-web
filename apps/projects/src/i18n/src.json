@@ -111,5 +111,14 @@
   "later-than-plan": "projects.later-than-plan",
   "tasks-done": "projects.tasks-done",
   "empty-tasks": "projects.empty-tasks",
-  "total": "projects.total"
+  "total": "projects.total",
+  "milestone-name": "projects.milestone-name",
+  "minimum-title": "projects.minimum-title",
+  "milestone-save-failed": "projects.milestone-save-failed",
+  "milestone-archive-failed": "projects.milestone-archive-failed",
+  "archive-question": "projects.archive-question",
+  "unarchive-question": "projects.unarchive-question",
+  "archive-count": "projects.archive-count",
+  "archive-description": "projects.archive-description",
+  "unarchive-description": "projects.unarchive-description"
 }

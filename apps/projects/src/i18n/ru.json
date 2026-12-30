@@ -111,5 +111,14 @@
   "later-than-plan": "Позже плана",
   "tasks-done": "Выполнено задач",
   "empty-tasks": "Нет задач",
-  "total": "Всего"
+  "total": "Всего",
+  "milestone-name": "Название вехи",
+  "minimum-title": "Введите хотя бы два символа.",
+  "milestone-save-failed": "Не удалось сохранить веху. Проверьте данные и повторите попытку.",
+  "milestone-archive-failed": "Не удалось изменить состояние вехи. Попробуйте ещё раз.",
+  "archive-question": "Перенести «{{title}}» в архив?",
+  "unarchive-question": "Вернуть «{{title}}» из архива?",
+  "archive-count": "Незакрытых задач в вехе — {{count}}.",
+  "archive-description": "Веха будет скрыта из списка активных.",
+  "unarchive-description": "Веха снова появится в списке активных."
 }

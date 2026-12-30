@@ -31,7 +31,6 @@ import {
   distinctUntilChanged,
   map,
   switchMap,
-  tap,
   of,
   catchError,
   throwIfEmpty,
@@ -39,6 +38,7 @@ import {
   startWith,
 } from 'rxjs';
 import { AddMilestoneComponent } from '../add-milestone/add-milestone.component';
+import { dateValue } from '../milestone-date';
 import { ProjectService } from '../project.service';
 
 @Component({
@@ -89,6 +89,7 @@ export class MilestoneComponent {
     ),
   );
   readonly currentProject = toSignal(this.projectService.currentProject);
+  readonly target = computed(() => dateValue(this.milestone()?.date));
   readonly baseQuery = computed(() => {
     const milestone = this.milestone();
     const key = milestone?.container?.key || this.currentProject()?.key;
@@ -106,15 +107,8 @@ export class MilestoneComponent {
   listOptions = toSignal(this.searchService.listOptions);
 
   edit(milestone: Milestone) {
-    const addModal = this.modalService.add(AddMilestoneComponent, {
-      milestone,
-    });
-    addModal.added
-      .pipe(
-        switchMap((data) => this.projectService.saveMilestone(data)),
-        tap(() => this.modalService.close()),
-      )
-      .subscribe();
+    const modal = this.modalService.add(AddMilestoneComponent, { milestone });
+    modal.changed.subscribe(() => this.reload.next());
   }
   issueClick(issue: Issue) {
     this.sidebarService.currentTask.next(issue);

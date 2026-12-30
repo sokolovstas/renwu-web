@@ -111,5 +111,14 @@
   "later-than-plan": "晚于计划",
   "tasks-done": "已完成任务",
   "empty-tasks": "暂无任务",
-  "total": "总计"
+  "total": "总计",
+  "milestone-name": "里程碑名称",
+  "minimum-title": "请至少输入两个字符。",
+  "milestone-save-failed": "无法保存里程碑。请检查信息并重试。",
+  "milestone-archive-failed": "无法更改里程碑的归档状态。请重试。",
+  "archive-question": "归档“{{title}}”？",
+  "unarchive-question": "从归档中恢复“{{title}}”？",
+  "archive-count": "此里程碑中有 {{count}} 个未关闭的任务。",
+  "archive-description": "此里程碑将从活跃列表中隐藏。",
+  "unarchive-description": "此里程碑将重新显示在活跃列表中。"
 }
