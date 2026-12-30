@@ -2,6 +2,7 @@ import {
   AfterViewInit,
   Component,
   ElementRef,
+  Injector,
   ViewChild,
   afterNextRender,
   inject,
@@ -17,7 +18,7 @@ import {
   RwTooltipService,
 } from '@renwu/components';
 import { RwLoaderService, RwTitleService, StateService } from '@renwu/core';
-import { filter, map, of, switchMap } from 'rxjs';
+import { distinctUntilChanged, filter, map, of, switchMap } from 'rxjs';
 import { CheckForUpdateService } from './sw-check.service';
 import { SearchSpotlightHostComponent } from './search-spotlight-host/search-spotlight-host.component';
 import { SidebarComponent } from './sidebar/sidebar.component';
@@ -63,6 +64,42 @@ export class AppComponent implements AfterViewInit {
   constructor() {
     // #scrollContainer lives inside @if (ready); afterNextRender runs when it actually exists.
     afterNextRender(() => this.initSidebarScrollHost());
+    const injector = inject(Injector);
+    this.router.events
+      .pipe(
+        filter(
+          (event): event is NavigationEnd => event instanceof NavigationEnd,
+        ),
+        map((event) => event.urlAfterRedirects.split(/[?#]/)[0]),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((path) => {
+        if (window.innerWidth >= 852 || path.includes('section:')) return;
+        // A direct link should show its page. Chat and the document library
+        // control their own initial pane and can start in the list instead.
+        afterNextRender(
+          () => {
+            const host = this.scrollContainer?.nativeElement as HTMLElement;
+            const content =
+              host?.querySelector<HTMLElement>('.app-main-content');
+            const sidebar = host?.querySelector<HTMLElement>(
+              '.app-second-sidebar',
+            );
+            if (!content) return;
+            if (!sidebar?.offsetWidth) {
+              host.scrollTo({ left: 0, behavior: 'instant' });
+            } else if (
+              content.querySelector(
+                '.rw-page:not(.has-custom-title), renwu-boards-board',
+              )
+            ) {
+              this.sidebarService.scrollToMain();
+            }
+          },
+          { injector },
+        );
+      });
     this.windowTitle$.pipe(takeUntilDestroyed()).subscribe((windowTitle) => {
       if (windowTitle) {
         this.documentTitle.setTitle(windowTitle);
@@ -73,17 +110,13 @@ export class AppComponent implements AfterViewInit {
   @ViewChild('scrollContainer', { read: ElementRef })
   scrollContainer: ElementRef;
 
-  dontHaveSidebar = this.router.events.pipe(
+  mainRouteExist = this.router.events.pipe(
     filter((e) => e instanceof NavigationEnd),
     map(
       (e) =>
-        (e as NavigationEnd).url === '/' ||
-        (e as NavigationEnd).url.includes('/(section'),
+        !!this.router.parseUrl((e as NavigationEnd).urlAfterRedirects).root
+          .children['section'],
     ),
-  );
-  mainRouteExist = this.router.events.pipe(
-    filter((e) => e instanceof NavigationEnd),
-    map((e) => (e as NavigationEnd).url.includes('section:')),
   );
   checkUpdate = inject(CheckForUpdateService);
   tour = inject(RwTourService);

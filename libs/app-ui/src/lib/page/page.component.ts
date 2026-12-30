@@ -6,13 +6,14 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { RwIconComponent } from '@renwu/components';
+import { TranslocoPipe } from '@jsverse/transloco';
+import { RwButtonComponent, RwIconComponent } from '@renwu/components';
 import { RwSidebarService } from '../sidebar.service';
 
 @Component({
   selector: 'renwu-page',
   standalone: true,
-  imports: [RouterLink, RwIconComponent],
+  imports: [RouterLink, RwIconComponent, RwButtonComponent, TranslocoPipe],
   templateUrl: './page.component.html',
   styleUrl: './page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

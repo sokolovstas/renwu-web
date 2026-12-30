@@ -545,25 +545,79 @@ html.keyboard .app-task-view {
   width: calc(93vw);
   flex-shrink: 0;
   overflow: hidden;
-  // margin-top: 10px;
-  border-radius: 0px 20px 0px 0px;
-  ul {
-    li > * {
-      @apply px-2;
-      @apply py-1;
-      @apply rounded-full;
-      @apply mx-2;
-      @apply flex;
-      @apply overflow-hidden;
+  border-radius: 0 14px 0 0;
+  > [sidebar]:has(> ul) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    > .text-2xl {
+      flex: none;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      padding: 0 16px 14px;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.4;
+      letter-spacing: -0.015em;
     }
-    li > renwu-messaging-destination {
-      @apply pl-1;
+    > ul {
+      min-height: 0;
+      gap: 3px;
+      padding: 0 8px 12px;
+      overflow: auto;
+      > li > a {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 10px;
+        margin: 0;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        transition: background-color 100ms;
+        &:hover { background-color: var(--gray-200); }
+        &.active, &.router-link-active {
+          color: var(--nav-active);
+          background-color: color-mix(in srgb, var(--accent-color) 13%, transparent);
+          font-weight: 600;
+        }
+      }
     }
-    li > *.active {
-      @apply bg-accent-200;
+  }
+  li > renwu-messaging-destination {
+    display: flex;
+    padding: 4px 8px 4px 4px;
+    margin: 0 8px;
+    border-radius: 9px;
+    overflow: hidden;
+    &.active {
+      background: color-mix(in srgb, var(--accent-color) 13%, transparent);
     }
   }
 }
+.app-second-sidebar a:focus-visible,
+.app-tabbar a:focus-visible,
+.rw-page a:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+@media (width < 852px) {
+  html:not(.keyboard) .app-second-sidebar > [sidebar]:has(> ul) {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .app-scroll-container:has(.app-main-view .app-second-sidebar.hidden) {
+    .app-snap-left { display: none; }
+    .app-main-view { width: 100vw; }
+    .app-task-view { left: 100vw; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-scroll-container { scroll-behavior: auto; }
+}
+
 .app-main-content {
   width: calc(100vw);
   flex-shrink: 0;
@@ -620,8 +674,9 @@ html.keyboard .app-task-view {
     position: initial;
     width: 200px;
     margin-top: 0;
-    border-radius: 0px 20px 20px 0px;
-    // border-radius: 0;
+    border-radius: 0;
+    box-shadow: none;
+    border-right: 1px solid var(--gray-200);
   }
   .app-second-sidebar-large {
     width: 280px;

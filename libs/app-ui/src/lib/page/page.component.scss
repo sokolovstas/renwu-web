@@ -1,7 +1,149 @@
 renwu-page {
+  display: block;
   width: 100%;
   height: 100%;
+  min-width: 0;
+  min-height: 0;
+  container: rw-page / inline-size;
+
+  .rw-page {
+    --page-gutter: 24px;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rw-page-header {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    min-width: 0;
+    gap: 10px;
+    padding: 0 var(--page-gutter) 14px;
+    border-bottom: 1px solid var(--gray-200);
+    z-index: 10;
+  }
+
+  .rw-page-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .rw-page-toolbar:not(:has(.rw-page-heading, .rw-page-actions:not(:empty))),
+  .rw-page-actions:empty,
+  .rw-page-menu {
+    display: none;
+  }
+  .rw-page-heading {
+    min-width: 0;
+    flex: 1 1 9rem;
+  }
+  .rw-page-heading h1 {
+    font-size: 1.375rem;
+    line-height: 1.45;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.022em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rw-page-trail {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--gray-600);
+    a,
+    span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    a:hover {
+      text-decoration: underline;
+      color: var(--nav-active);
+    }
+    rw-icon {
+      flex: none;
+    }
+  }
+  .rw-page-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    max-width: 100%;
+    margin-left: auto;
+    gap: 8px;
+    font-size: 14px;
+    rw-button[action] > .button:is(.button-primary, .button-secondary) {
+      min-height: 34px;
+      padding: 4px 13px;
+      white-space: normal;
+      line-height: 1.3;
+      font-weight: 600;
+    }
+  }
+  .rw-page-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    &.has-padding {
+      padding: 16px var(--page-gutter);
+    }
+  }
 }
-rw-button[action] > .button {
-  padding: 0.1em 1.2em;
+
+@container rw-page (max-width: 600px) {
+  renwu-page .rw-page {
+    --page-gutter: 16px;
+    .rw-page-header {
+      padding-bottom: 11px;
+    }
+    .rw-page-actions {
+      font-size: 13px;
+    }
+    .rw-page-toolbar {
+      gap: 6px;
+    }
+    .rw-page-heading {
+      flex-basis: 7.5rem;
+    }
+    .rw-page-heading h1 {
+      font-size: 1.1875rem;
+    }
+    .rw-page-content.has-padding {
+      padding-top: 12px;
+    }
+  }
+}
+
+@media (width < 852px) {
+  .app-second-sidebar:not(.hidden):not(:empty)
+    + .app-main-content
+    renwu-page
+    .rw-page-menu {
+    display: inline-flex;
+    margin-left: -7px;
+  }
+  renwu-page .rw-page:not(.is-fixed) {
+    overflow: auto;
+    .rw-page-content {
+      flex: 1 0 auto;
+      overflow: visible;
+    }
+  }
+  html:not(.keyboard) renwu-page .rw-page-content.has-padding {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom));
+  }
 }
