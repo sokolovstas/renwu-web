@@ -433,7 +433,15 @@ export class RwDropDownComponent implements OnDestroy {
     this.floatingCleanup = autoUpdate(
       this.bindElement,
       this.el.nativeElement,
-      compute,
+      () => {
+        // A responsive layout can hide the trigger while its menu is open.
+        // Close it so the old menu cannot reappear when the trigger returns.
+        if (bindWidth > 0 && !this.bindElement?.getClientRects().length) {
+          this.closeDropdown();
+          return;
+        }
+        void compute();
+      },
     );
 
     this.displayed.next();
