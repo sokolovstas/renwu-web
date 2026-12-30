@@ -3,7 +3,10 @@
     {{ 'task.description' | transloco }}
   </div>
   <rw-text-area
-    class="pt-0"
+    class="mx-2"
+    [borderless]="true"
+    [markdownToolbar]="true"
+    [prompt]="'task.description-empty' | transloco"
     formControlName="description"
     [editorPlugins]="mentionEditor.plugins"
     [editorNodeViews]="mentionEditor.nodeViews"

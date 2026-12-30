@@ -5,8 +5,8 @@
   "container": "task.container",
   "milestones": "task.milestones",
   "type": "task.type",
-  "todo": "task.todo",
-  "todo-add": "task.todo-add",
+  "todo": "检查清单",
+  "todo-add": "添加项目",
   "priority": "task.priority",
   "status": "task.status",
   "affected-version": "task.affected-version",
@@ -56,5 +56,8 @@
   "documents-save-first": "保存任务后即可关联文档。",
   "subtask-failed": "无法加载子任务。",
   "dependencies": "父任务与依赖关系",
-  "attachment-upload": "添加附件"
+  "attachment-upload": "添加附件",
+  "todo-empty": "检查清单中暂无项目。",
+  "todo-remove": "删除项目",
+  "description-empty": "添加任务描述…"
 }

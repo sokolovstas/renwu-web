@@ -5,8 +5,8 @@
   "container": "Проект",
   "milestones": "Вехи",
   "type": "Тип",
-  "todo": "ToDo",
-  "todo-add": "добавить todo",
+  "todo": "Чек-лист",
+  "todo-add": "Добавить пункт",
   "priority": "Приоритет",
   "status": "Статус",
   "affected-version": "Затронутые версии",
@@ -56,5 +56,8 @@
   "documents-save-first": "Сохраните задачу, чтобы привязать документ.",
   "subtask-failed": "Не удалось загрузить подзадачи.",
   "dependencies": "Родитель и зависимости",
-  "attachment-upload": "Добавить вложение"
+  "attachment-upload": "Добавить вложение",
+  "todo-empty": "В чек-листе пока нет пунктов.",
+  "todo-remove": "Удалить пункт",
+  "description-empty": "Добавьте описание задачи…"
 }

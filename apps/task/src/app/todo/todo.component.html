@@ -1,23 +1,29 @@
-<div class="mt-4 mx-2 font-semibold text-lg mb-2">
-  {{ 'task.todo' | transloco }}
-  <rw-button class="inline-block"
+<div class="mt-4 mx-2 mb-2 flex items-center justify-between gap-2">
+  <h2 class="font-semibold text-lg">{{ 'task.todo' | transloco }}</h2>
+  <rw-button
+    typeButton="quiet"
     iconClass="add-bold"
-    typeButton="icon"
+    iconSize="normal"
+    [timeout]="0"
+    [text]="'task.todo-add' | transloco"
     (clicked)="openAdd()"
-   />
+  />
 </div>
+@if (!todos.length && !addTodo) {
+  <p class="mx-2 text-sm opacity-70">{{ 'task.todo-empty' | transloco }}</p>
+}
 <div
   class="w-full text-sm"
   rwSortTable="dictionary"
   (sortTableCompleted)="sortCompleted($event)"
-  >
+>
   <form [formGroup]="issueService.issueForm">
     @for (dataEntry of todos.controls; track dataEntry; let i = $index) {
       <div
         [formGroup]="dataEntry"
         [rwSortTableRow]="i"
         class="flex flex-row items-center px-2"
-        >
+      >
         <div class="px-1" rwSortTableColumn="order" [rwSortTableRowHandler]="i">
           <rw-icon class="opacity-30 hover:opacity-100" icon="menu" />
         </div>
@@ -25,21 +31,24 @@
           <rw-checkbox formControlName="is_done" />
         </div>
         <div class="px-1 w-full overflow-hidden" rwSortTableColumn="title">
-          <rw-text-area class="w-full flex"
+          <rw-text-area
+            class="w-full flex"
             [class.line-through]="dataEntry.getRawValue().is_done"
             [class.opacity-30]="dataEntry.getRawValue().is_done"
             [borderless]="true"
             [doneOnEnter]="true"
             formControlName="description"
-           />
+          />
         </div>
         <div class="px-1" rwSortTableColumn="checkbox">
-          <rw-button class="opacity-30 hover:opacity-100"
+          <rw-button
+            class="opacity-30 hover:opacity-100"
             iconClass="trash"
+            [attr.aria-label]="'task.todo-remove' | transloco"
             [double]="true"
             typeButton="icon"
             (clicked)="remove(i)"
-           />
+          />
         </div>
       </div>
     }
@@ -47,14 +56,16 @@
   @if (addTodo) {
     <div class="flex flex-row items-center px-1">
       <div class="px-1 w-full" rwSortTableColumn="title">
-        <rw-text-area #newTodoInput
+        <rw-text-area
+          #newTodoInput
           class="w-full flex"
           [live]="true"
+          [borderless]="true"
           [doneOnEnter]="true"
           (enter)="add()"
           [(ngModel)]="newTodo"
           prompt="{{ 'task.todo-add' | transloco }}"
-         />
+        />
       </div>
     </div>
   }

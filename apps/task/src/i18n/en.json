@@ -5,8 +5,8 @@
   "container": "Project",
   "milestones": "Milestones",
   "type": "Type",
-  "todo": "ToDo",
-  "todo-add": "add todo",
+  "todo": "Checklist",
+  "todo-add": "Add item",
   "priority": "Priority",
   "status": "Status",
   "affected-version": "Affected versions",
@@ -56,5 +56,8 @@
   "documents-save-first": "Save the task to link a document.",
   "subtask-failed": "Could not load subtasks.",
   "dependencies": "Parent and dependencies",
-  "attachment-upload": "Add attachment"
+  "attachment-upload": "Add attachment",
+  "todo-empty": "No checklist items yet.",
+  "todo-remove": "Remove item",
+  "description-empty": "Add a task description…"
 }
