@@ -4,7 +4,7 @@ import { RwQueryBuilderService, RwSearchService } from '@renwu/core';
 import { FiltersListComponent } from '../filters-list/filters-list.component';
 import { ListComponent } from '../list/list.component';
 import { MainComponent } from '../main/main.component';
-import { TimelineComponent } from '../timeline/timeline.component';
+import { openTimeline } from './timeline.guard';
 import { TreeComponent } from '../tree/tree.component';
 import { checkEmptyFilter } from './saved-filter.guard';
 
@@ -53,7 +53,9 @@ export const ROUTES: Route[] = [
       },
       {
         path: 'timeline',
-        component: TimelineComponent,
+        pathMatch: 'full',
+        canActivate: [openTimeline],
+        children: [],
       },
       {
         path: 'tree',
