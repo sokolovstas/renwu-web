@@ -1,4 +1,12 @@
-import { Directive, ElementRef, HostListener, Input, OnDestroy, Type, inject } from '@angular/core';
+import {
+  Directive,
+  ElementRef,
+  HostListener,
+  Input,
+  OnDestroy,
+  Type,
+  inject,
+} from '@angular/core';
 import { Placement } from '@floating-ui/dom';
 import { RwTooltipService, Tooltip } from './tooltip.service';
 import { RwTooltipComponent } from './tooltip/tooltip.component';
@@ -34,12 +42,7 @@ export class RwTooltipDirective implements OnDestroy {
   @Input()
   set tooltipDisabled(value: boolean) {
     this._tooltipDisabled = value;
-    if (value) {
-      if (this.tooltip) {
-        clearTimeout(this.showTimeout);
-        this.tooltipService.remove(this.tooltip);
-      }
-    }
+    if (value) this.hide();
   }
   get tooltipDisabled(): boolean {
     return this._tooltipDisabled;
@@ -61,6 +64,10 @@ export class RwTooltipDirective implements OnDestroy {
   @Input()
   tooltipTimeout = 500;
 
+  /** Also show the hint on keyboard focus for compact or truncated controls. */
+  @Input()
+  tooltipOnFocus = false;
+
   @Input()
   tooltipWidth: string;
 
@@ -70,7 +77,7 @@ export class RwTooltipDirective implements OnDestroy {
   @Input()
   textAlign: string;
 
-  tooltip: Tooltip<RwTooltipComponent | unknown>;
+  tooltip?: Tooltip<RwTooltipComponent | unknown>;
 
   @Input()
   tooltipPadding = 7;
@@ -82,10 +89,7 @@ export class RwTooltipDirective implements OnDestroy {
     if (!this.tooltipType && (!this.rwTooltip || !this.rwTooltip.trim())) {
       return;
     }
-    clearTimeout(this.showTimeout);
-    if (this.tooltip) {
-      this.tooltipService.remove(this.tooltip);
-    }
+    this.hide();
     this.showTimeout = globalThis.setTimeout(() => {
       if (this.tooltipDisabled) {
         return;
@@ -105,30 +109,38 @@ export class RwTooltipDirective implements OnDestroy {
       if (!this.tooltip) {
         return;
       }
-      globalThis.setTimeout(() => {
-        this.place();
-      });
+      this.showTimeout = globalThis.setTimeout(() => this.place());
     }, this.tooltipTimeout);
   }
 
-  @HostListener('mouseleave') onMouseLeave(): void {
-    clearTimeout(this.showTimeout);
-    if (this.tooltip) {
-      this.tooltipService.remove(this.tooltip);
+  @HostListener('focusin', ['$event'])
+  onFocus(event: FocusEvent): void {
+    if (
+      this.tooltipOnFocus &&
+      (event.target as HTMLElement)?.matches(':focus-visible')
+    ) {
+      this.onMouseEnter();
     }
   }
-  @HostListener('mousedown') onMouseDown(): void {
+
+  @HostListener('focusout')
+  @HostListener('keydown.escape')
+  onBlur(): void {
+    if (this.tooltipOnFocus) this.hide();
+  }
+
+  @HostListener('mouseleave')
+  @HostListener('mousedown')
+  hide(): void {
     clearTimeout(this.showTimeout);
     if (this.tooltip) {
       this.tooltipService.remove(this.tooltip);
+      this.tooltip = undefined;
     }
   }
 
   ngOnDestroy(): void {
-    clearTimeout(this.showTimeout);
-    if (this.tooltip) {
-      this.tooltipService.remove(this.tooltip);
-    }
+    this.hide();
   }
 
   place(): void {
