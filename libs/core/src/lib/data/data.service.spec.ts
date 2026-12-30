@@ -45,6 +45,24 @@ describe('RwDataService', () => {
     );
   }
 
+  it('encodes quick search and matches ranks by issue ID even when a hit is missing', () => {
+    const query = 'C++ #1 & #2';
+    const result = jest.fn();
+    service.quickSearch(query).subscribe(result);
+    const request = http.expectOne(
+      'http://localhost/api/core/v1/search/quick?q=' + encodeURIComponent(query),
+    );
+    request.flush({
+      issues: [{ id: 'c' }, { id: 'a' }, { id: 'b' }],
+      hits: [{ id: 'b', score: 8 }, { id: 'a', score: 2 }],
+    });
+    expect(result.mock.calls[0][0].issues).toEqual([
+      { id: 'b', __score: 8 },
+      { id: 'a', __score: 2 },
+      { id: 'c', __score: 0 },
+    ]);
+  });
+
   it('should be created', () => {
     expect(service).toBeTruthy();
   });

@@ -1500,16 +1500,17 @@ export class RwDataService {
 
     return this.sendToAPI<SearchResponse>(
       'get',
-      `/search/quick?q=${queryString}`,
+      `/search/quick?q=${encodeURIComponent(queryString)}`,
       '',
       true,
     ).pipe(
       tap((response) => {
         response.issues = response.issues || [];
         response.hits = response.hits || [];
-        response.issues.forEach((issue, index) => {
-          issue.__score = response.hits[index].score;
-        });
+        const scores = new Map(response.hits.map((hit) => [hit.id, hit.score]));
+        for (const issue of response.issues) {
+          issue.__score = scores.get(issue.id) ?? 0;
+        }
         response.issues.sort((a, b) => b.__score - a.__score);
         if (response.issues.length > 10) {
           response.issues = response.issues.slice(0, 10);
