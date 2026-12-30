@@ -118,17 +118,17 @@ describe('DetailComponent', () => {
     const api = jest.mocked(TestBed.inject(RwDataService).getIssueEvents);
     const observer = jest.fn();
     const sub = component.sectionCounts.subscribe(observer);
-    TestBed.tick();
+    fixture.ngZone.run(() => TestBed.tick());
     expect(api).not.toHaveBeenCalled();
     component.selectSection('renwu-task-history');
-    TestBed.tick();
+    fixture.ngZone.run(() => TestBed.tick());
     expect(observer).toHaveBeenLastCalledWith(
       expect.objectContaining({ 'renwu-task-history': 2 }),
     );
     component.selectSection('renwu-task-description');
-    TestBed.tick();
+    fixture.ngZone.run(() => TestBed.tick());
     component.selectSection('renwu-task-history');
-    TestBed.tick();
+    fixture.ngZone.run(() => TestBed.tick());
     expect(api).toHaveBeenCalledTimes(1);
     sub.unsubscribe();
   });
@@ -256,10 +256,10 @@ describe('DetailComponent', () => {
 
   it('disables the reactive Jira field while a save is pending', () => {
     component.jiraBusy.set(true);
-    TestBed.tick();
+    fixture.ngZone.run(() => TestBed.tick());
     expect(component.jiraKeyControl.disabled).toBe(true);
     component.jiraBusy.set(false);
-    TestBed.tick();
+    fixture.ngZone.run(() => TestBed.tick());
     expect(component.jiraKeyControl.enabled).toBe(true);
   });
   it('closes the section outlet', () => {

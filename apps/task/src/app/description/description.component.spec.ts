@@ -1,5 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { RwMentionsProviderService } from '@renwu/core';
 
 import { DescriptionComponent } from './description.component';
 import { provideRwIssueServiceShellMock } from '../../testing/task-rw-issue-service.mock';
@@ -11,7 +12,16 @@ describe('DescriptionComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [DescriptionComponent],
-      providers: [provideRwIssueServiceShellMock()],
+      providers: [
+        provideRwIssueServiceShellMock(),
+        {
+          provide: RwMentionsProviderService,
+          useValue: {
+            getUser: () => ({ trigger: '@' }),
+            getIssue: () => ({ trigger: '#' }),
+          },
+        },
+      ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     });
     fixture = TestBed.createComponent(DescriptionComponent);
@@ -19,7 +29,11 @@ describe('DescriptionComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('initializes both mention views and the autocomplete plugin', () => {
+    expect(component.mentionEditor.plugins).toHaveLength(1);
+    expect(Object.keys(component.mentionEditor.nodeViews)).toEqual([
+      'mention_user',
+      'mention_issue',
+    ]);
   });
 });
