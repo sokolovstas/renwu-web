@@ -41,7 +41,10 @@
     "pick-date": "选择日期",
     "date-start": "开始",
     "date-end": "结束",
-    "date-invalid": "请检查日期和有效范围。"
+    "date-invalid": "请检查日期和有效范围。",
+    "duration": "时长",
+    "hour-abbr": "小时",
+    "choose-duration": "选择时长"
   },
   "boards": {
     "add-task": "boards.add-task"

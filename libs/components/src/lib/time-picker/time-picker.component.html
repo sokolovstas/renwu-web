@@ -1,63 +1,85 @@
-<div
-  class="component-container"
-  [class.component-container-active]="editOpened"
-  #valueElement
-  >
-  <div
-    [tabindex]="-1"
-    class="rw-time-picker-prompt"
-    [class.rw-time-picker-prompt-active]="valueInput || editOpened"
+<div #anchor class="time-field">
+  @if (prompt) {
+    <div
+      class="time-prompt"
+      [class.filled]="!!value || editOpened || !!placeholder"
     >
-    {{ prompt }}
-  </div>
-  <div class="input-container" [class.container-active]="editOpened">
-    <rw-text-input #input
-      [borderless]="true"
-      [ngModel]="editOpened ? valueInput : getLabel()"
-      (keydown)="onKeyDown($event)"
-      (blured)="input.switchPopup(false)"
-      (ngModelChange)="onInputChange($event)"
-      (enter)="onInputEnter()"
-       />
-  </div>
-  @if (!disabled && !editOpened) {
-    <rw-icon [tabindex]="-1"
-      class="popup-icon button"
-      [icon]="icon"
-      size="normal"
-      (mousedown)="enableSelectMode($event)"
-       />
+      {{ prompt }}
+    </div>
   }
-  @if (showClear && value > 0) {
-    <rw-icon [tabindex]="-1"
-      class="clear"
-      icon="close"
-      size="normal"
-      (mousedown)="onClear($event)"
-       />
+  <input
+    #input
+    type="text"
+    class="time-value"
+    autocomplete="off"
+    [disabled]="disabled"
+    [tabindex]="tabindex"
+    [attr.aria-label]="prompt || ('components.duration' | transloco)"
+    [attr.aria-required]="required || null"
+    [placeholder]="placeholder"
+    [value]="editOpened ? valueInput : getLabel()"
+    (focus)="openEdit(true)"
+    (input)="valueInput = input.value"
+    (keydown)="onKeyDown($event)"
+    (blur)="openEdit(false)"
+  />
+  @if (showClear && value && !disabled) {
+    <rw-button
+      typeButton="quiet"
+      iconClass="close"
+      iconSize="normal"
+      padding="3px"
+      [attr.aria-label]="'components.clear-value' | transloco"
+      [timeout]="0"
+      (clicked)="onClear()"
+    />
+  }
+  @if (!disabled && (max ?? 1) > 0) {
+    <rw-button
+      #trigger
+      class="time-trigger"
+      typeButton="quiet"
+      [iconClass]="icon"
+      iconSize="normal"
+      padding="3px"
+      [attr.aria-label]="'components.choose-duration' | transloco"
+      [attr.aria-expanded]="popupOpened"
+      [timeout]="0"
+      (clicked)="openHelpers()"
+    />
   }
 </div>
 <rw-dropdown
   #dropdown
-  class="rw-select-dropdown dropdown rw-timepicker-dropdown"
-  [bindElement]="valueElement"
+  [bindElement]="anchor"
   [displayBackground]="true"
-  [placement]="'bottom'"
-  [useBindWidth]="false"
-  >
+  placement="bottom-end"
+  [compact]="true"
+  [closeByClickElement]="false"
+  (closed)="closeHelpers()"
+>
   <ng-template #dropdownContent>
-    <div class="popup-helpers">
+    <div
+      class="helpers"
+      role="group"
+      [attr.aria-label]="'components.choose-duration' | transloco"
+      (keydown)="handleHelperKey($event)"
+    >
       @for (helper of helpers; track helper) {
-        <div
-          class="popup-helpers-item"
-          (click)="setFromHelper(helper)"
-          >
+        <rw-button
+          typeButton="quiet"
+          [selected]="helper === value"
+          [timeout]="0"
+          (clicked)="setFromHelper(helper)"
+        >
           @if (defaultInputUnit === 'days') {
             {{ helper | rwDurationToString: 'workdays' : hoursInDay }}
+          } @else if (helper % 3600) {
+            {{ helper | rwDurationToString: 'hh:mm:ss' }}
           } @else {
-            {{ helper | rwDurationToString: ['hours'] }}
+            {{ helper / 3600 }} {{ 'components.hour-abbr' | transloco }}
           }
-        </div>
+        </rw-button>
       }
     </div>
   </ng-template>

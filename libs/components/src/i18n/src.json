@@ -40,5 +40,8 @@
   "pick-date": "components.pick-date",
   "date-start": "components.date-start",
   "date-end": "components.date-end",
-  "date-invalid": "components.date-invalid"
+  "date-invalid": "components.date-invalid",
+  "duration": "components.duration",
+  "hour-abbr": "components.hour-abbr",
+  "choose-duration": "components.choose-duration"
 }

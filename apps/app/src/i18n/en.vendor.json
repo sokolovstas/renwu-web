@@ -41,7 +41,10 @@
     "pick-date": "Select a date",
     "date-start": "Start",
     "date-end": "End",
-    "date-invalid": "Check the date and the allowed range."
+    "date-invalid": "Check the date and the allowed range.",
+    "duration": "Duration",
+    "hour-abbr": "h",
+    "choose-duration": "Choose duration"
   },
   "boards": {
     "add-task": "Add task"

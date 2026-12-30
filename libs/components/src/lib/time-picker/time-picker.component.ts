@@ -1,39 +1,41 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, forwardRef, HostBinding, HostListener, Input, OnDestroy, OnInit, Output, ViewChild, inject } from '@angular/core';
 import {
-  ControlValueAccessor,
-  FormsModule,
-  NG_VALUE_ACCESSOR,
-} from '@angular/forms';
-
+  afterNextRender,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  Injector,
+  Output,
+  ViewChild,
+  forwardRef,
+  HostBinding,
+  inject,
+} from '@angular/core';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { Duration, formatDuration } from 'date-fns';
-import durationFns from 'duration-fns';
+import { RwButtonComponent } from '../button/button.component';
 import { RwDropDownComponent } from '../dropdown/dropdown.component';
-import { RwIconComponent } from '../icon/icon.component';
 import { IconName } from '../icon/list';
-import { RwDurationToStringPipe, WORKDAY_HOURS } from '../pipes/duration-to-string.pipe';
+import { RwDatePipe } from '../pipes/date.pipe';
 import {
-  RwShortcutService,
-  ShortcutObservable,
-} from '../shortcut/shortcut.service';
-import { RwTextInputComponent } from '../text-input/text-input.component';
+  RwDurationToStringPipe,
+  WORKDAY_HOURS,
+} from '../pipes/duration-to-string.pipe';
 import { RW_TIME_PICKER_HELPER_ICON } from './time-picker.tokens';
-
-const noop = () => {
-  return;
-};
 
 @Component({
   selector: 'rw-time-picker',
   standalone: true,
   imports: [
-    RwIconComponent,
-    RwTextInputComponent,
+    RwButtonComponent,
     RwDropDownComponent,
     RwDurationToStringPipe,
-    FormsModule,
+    TranslocoPipe,
   ],
-  templateUrl: './time-picker.component.html',
-  styleUrl: './time-picker.component.scss',
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -41,375 +43,260 @@ const noop = () => {
       multi: true,
     },
   ],
+  templateUrl: './time-picker.component.html',
+  styleUrl: './time-picker.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.disabled]': 'disabled',
+    '[class.focus]': 'editOpened || popupOpened',
+    '[class.no-prompt]': '!prompt',
+    '[class.required]': 'required',
+  },
 })
-export class RwTimePickerComponent
-  implements OnInit, OnDestroy, ControlValueAccessor
-{
-  private shortcutService = inject(RwShortcutService);
-  private cd = inject(ChangeDetectorRef);
+export class RwTimePickerComponent implements ControlValueAccessor {
+  private readonly cd = inject(ChangeDetectorRef);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  @ViewChild('dropdown') dropdown: RwDropDownComponent;
+  @ViewChild('input') input: ElementRef<HTMLInputElement>;
+  @ViewChild('trigger', { read: ElementRef }) trigger: ElementRef<HTMLElement>;
+  @Input() required = false;
+  @Input() tabindex = 0;
+  @Input() @HostBinding('style.opacity') opacity?: number;
+  @Input() @HostBinding('class.no-padding') nopadding = false;
+  @Input() prompt = 'Set time';
+  @Input() placeholder = '';
+  @Input() max: number;
+  @Input() disabled = false;
+  @Input() icon: IconName =
+    inject<IconName>(RW_TIME_PICKER_HELPER_ICON, { optional: true }) ??
+    'timelapse';
+  @Input() normalize = false;
+  @Input() hoursInDay = WORKDAY_HOURS;
+  @Input() daysInWeek = 5;
+  @Input() defaultInputUnit: keyof Duration = 'hours';
+  @Input() showClear = false;
+  @Output() enter = new EventEmitter<void>();
+  value = 0;
+  valueInput = '';
+  editOpened = false;
+  popupOpened = false;
+  private onTouched: () => void = () => undefined;
+  private onChange: (value: number) => void = () => undefined;
 
-  @Input()
-  @HostBinding('class.required')
-  required: boolean;
-
-  @Input()
-  @HostBinding()
-  tabindex = 0;
-
-  @ViewChild('dropdown', { static: true })
-  dropdown: RwDropDownComponent;
-
-  @ViewChild('input')
-  input: RwTextInputComponent;
-
-  value: number;
-
-  oldValue: number;
-
-  @Input()
-  prompt = 'Set time';
-
-  @Input()
-  placeholder = '';
-
-  @Input()
-  opacity: number;
-
-  @Input()
-  max: number;
-
-  @Input()
-  disabled = false;
-
-  @Input()
-  icon: IconName;
-
-  @Input()
-  nopadding: boolean;
-
-  @Input()
-  normalize = false;
-
-  @Input()
-  hoursInDay = WORKDAY_HOURS;
-
-  @Input()
-  daysInWeek = 5;
-
-  @Input()
-  defaultInputUnit: keyof Duration = 'hours';
-
-  @Input()
-  showClear = false;
-
-  @Output()
-  enter = new EventEmitter<void>();
-
-  valueDuration: Duration;
-
-  valueDurationOriginal: Duration;
-
-  @HostBinding('class.focus')
-  editOpened: boolean;
-
-  popupOpened: boolean;
-
-  helpers: number[];
-
-  d1: number;
-
-  d2: number;
-
-  d3: number;
-
-  d4: number;
-
-  valueInput: string;
-
-  focusTimeout = -1;
-
-  shortcut: ShortcutObservable;
-
-  private onTouchedCallback: () => void = noop;
-
-  private onChangeCallback: (_: number) => void = noop;
-
-  @HostListener('focusin')
-  onFocus(): void {
-    this.focusTimeout = globalThis.setTimeout(() => {
-      this.openEdit(true);
-    }, 50);
+  get helpers(): number[] {
+    const hour =
+      this.defaultInputUnit === 'days' ? (this.hoursInDay * 3600) / 8 : 3600;
+    if (this.max != null && this.max < hour)
+      return this.max > 0 ? [this.max] : [];
+    return [1, 2, 3, 4, 6, 8, 10, 12, 16, 24, 32, 40]
+      .map((v) => Math.round(v * hour))
+      .filter((v) => this.max == null || v <= this.max);
   }
-
-  constructor() {
-    const timePickerHelperIcon = inject<IconName>(RW_TIME_PICKER_HELPER_ICON, { optional: true });
-
-    this.editOpened = false;
-    this.helpers = [
-      1 * 60 * 60,
-      2 * 60 * 60,
-      3 * 60 * 60,
-      4 * 60 * 60,
-      6 * 60 * 60,
-      8 * 60 * 60,
-      10 * 60 * 60,
-      12 * 60 * 60,
-      16 * 60 * 60,
-      24 * 60 * 60,
-      32 * 60 * 60,
-      40 * 60 * 60,
-    ];
-    this.icon = timePickerHelperIcon ?? this.icon ?? 'timelapse';
+  registerOnChange(fn: (value: number) => void) {
+    this.onChange = fn;
   }
-  writeValue(value: number): void {
-    this.value = value;
-    this.parseValue();
-    this.cd.detectChanges();
-    this.updateValue();
+  registerOnTouched(fn: () => void) {
+    this.onTouched = fn;
   }
-
-  registerOnChange(fn: (_: number) => void): void {
-    this.onChangeCallback = fn;
-  }
-
-  registerOnTouched(fn: () => void): void {
-    this.onTouchedCallback = fn;
-  }
-
-  ngOnInit(): void {
-    this.parseValue();
-  }
-  ngOnDestroy(): void {
-    this.editOpened = false;
-    this.dropdown = null;
-    this.input = null;
-    this.valueDuration = null;
-    this.valueDurationOriginal = null;
-    this.helpers = null;
-    if (this.shortcut) {
-      this.shortcut.unsubscribe();
-    }
-  }
-  parseValue(): void {
-    if (!this.value) {
-      this.valueDuration = { seconds: 0 };
-      this.valueDurationOriginal = { seconds: 0 };
-    } else {
-      this.valueDuration = { seconds: this.value };
-      this.valueDurationOriginal = { seconds: this.value };
-    }
-    this.parseValueDuration();
-  }
-  parseValueDuration(): void {
-    this.valueInput = '';
-    if (this.defaultInputUnit === 'days') {
-      const seconds = durationFns.toSeconds(this.valueDuration);
-      // Five decimals preserve integer seconds across focus/blur.
-      if (seconds) {
-        this.valueInput = Number((seconds / (this.hoursInDay * 3600)).toFixed(5)) + 'd';
-      }
-      return;
-    }
-    const countHours = Math.floor(durationFns.toHours(this.valueDuration));
-    if (countHours > 0) {
-      this.valueInput += `${
-        this.valueInput.length > 0 ? ' ' : ''
-      }${countHours}h`;
-    }
-    const minutes =
-      Math.floor(durationFns.toMinutes(this.valueDuration)) - countHours * 60;
-    if (minutes > 0) {
-      this.valueInput += `${this.valueInput.length > 0 ? ' ' : ''}${minutes}m`;
-    }
-    const seconds =
-      Math.floor(durationFns.toSeconds(this.valueDuration)) -
-      countHours * 60 * 60 -
-      minutes * 60;
-    if (seconds > 0) {
-      this.valueInput += `${this.valueInput.length > 0 ? ' ' : ''}${seconds}s`;
-    }
-  }
-  setFromHelper(value: number): void {
-    this.valueDuration = { seconds: value };
-    this.parseValueDuration();
-    this.disableSelectMode();
-    this.updateValue();
-  }
-  openEdit(value: boolean, omitChanges?: boolean): void {
-    if (this.disabled) {
-      return;
-    }
-    if (!value) {
-      if (!omitChanges) {
-        this.editOpened = false;
-        this.parseInput();
-        this.updateValue();
-      } else {
-        this.value = this.oldValue;
-      }
-    } else {
-      this.editOpened = true;
-      this.oldValue = this.value;
-      globalThis.setTimeout(() => {
-        this.input.switchPopup(true);
-      });
+  setDisabledState(disabled: boolean) {
+    this.disabled = disabled;
+    if (disabled) {
+      this.editOpened = false;
+      this.closeHelpers(false);
     }
     this.cd.markForCheck();
   }
-  switchPopup(): void {
-    return;
+  writeValue(value: number) {
+    this.value = Number.isFinite(value) ? value : 0;
+    this.valueInput = this.editLabel();
+    this.cd.markForCheck();
   }
-  updateValue(): void {
-    this.onChangeCallback(durationFns.toSeconds(this.valueDuration));
+  private duration() {
+    return {
+      hours: Math.floor(this.value / 3600),
+      minutes: Math.floor(this.value / 60) % 60,
+      seconds: this.value % 60,
+    };
+  }
+  private editLabel(): string {
+    if (!this.value) return '';
+    if (this.defaultInputUnit === 'days') {
+      return Number((this.value / (this.hoursInDay * 3600)).toFixed(6)) + 'd';
+    }
+    const { hours, minutes, seconds } = this.duration();
+    return [
+      hours && hours + 'h',
+      minutes && minutes + 'm',
+      seconds && seconds + 's',
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
   getLabel(): string {
-    if (!this.valueDuration) {
-      return '';
-    } else if (durationFns.toSeconds(this.valueDuration) === 0) {
-      return '';
-    } else if (this.defaultInputUnit === 'days') {
-      return RwDurationToStringPipe.t(
-        durationFns.toSeconds(this.valueDuration), 'workdays', this.hoursInDay,
-      );
-    } else {
-      return this.normalize
-        ? formatDuration(durationFns.normalize(this.valueDuration))
-        : formatDuration({ hours: durationFns.toHours(this.valueDuration) });
+    if (!this.value) return '';
+    if (this.defaultInputUnit === 'days')
+      return RwDurationToStringPipe.t(this.value, 'workdays', this.hoursInDay);
+    const d: Duration = this.duration();
+    if (this.normalize && d.hours >= 24) {
+      d.days = Math.floor(d.hours / 24);
+      d.hours %= 24;
     }
+    return formatDuration(d, { locale: RwDatePipe.locale });
   }
-  onKeyDown(event: KeyboardEvent): void {
-    if (this.defaultInputUnit === 'days' &&
-      (event.key === '.' || event.key === ',' || event.ctrlKey || event.metaKey)) {
-      return;
-    }
-    if (
-      (event.key < '0' || event.key > '9') &&
-      event.code !== 'KeyW' &&
-      event.code !== 'KeyD' &&
-      event.code !== 'KeyH' &&
-      event.code !== 'KeyM' &&
-      event.code !== 'KeyS' &&
-      event.code !== 'ArrowRight' &&
-      event.code !== 'ArrowLeft' &&
-      event.code !== 'Backspace' &&
-      event.code !== 'Delete' &&
-      event.code !== 'Space' &&
-      event.code !== 'Tab'
-    ) {
-      event.preventDefault();
-    }
-  }
-  parseInput(): void {
-    if (this.defaultInputUnit === 'days') {
-      const seconds = this.parseWorkdays(this.valueInput);
-      if (seconds !== null) {
-        this.valueDuration = { seconds: this.max ? Math.min(this.max, seconds) : seconds };
-      }
-      this.parseValueDuration();
-      return;
-    }
-    this.valueDuration = {};
-    if (this.valueInput.length === 0) {
-      return;
-    }
-    let valueInput = this.valueInput;
-    let str = '';
-    while (valueInput.length > 0) {
-      if (valueInput[0].toLowerCase() === 'w') {
-        // weeks
-        this.valueDuration = durationFns.sum(this.valueDuration, {
-          hours: parseInt(str, 10) * this.hoursInDay * this.daysInWeek,
-        });
-        str = '';
-      } else if (valueInput[0].toLowerCase() === 'd') {
-        // days
-        this.valueDuration = durationFns.sum(this.valueDuration, {
-          hours: parseInt(str, 10) * this.hoursInDay,
-        });
-        str = '';
-      } else if (valueInput[0].toLowerCase() === 'h') {
-        // hours
-        this.valueDuration = durationFns.sum(this.valueDuration, {
-          hours: parseInt(str, 10),
-        });
-        str = '';
-      } else if (valueInput[0].toLowerCase() === 'm') {
-        // minutes
-        this.valueDuration = durationFns.sum(this.valueDuration, {
-          minutes: parseInt(str, 10),
-        });
-        str = '';
-      } else if (valueInput[0].toLowerCase() === 's') {
-        // minutes
-        this.valueDuration = durationFns.sum(this.valueDuration, {
-          seconds: parseInt(str, 10),
-        });
-        str = '';
-      } else {
-        str += valueInput[0];
-      }
-      valueInput = valueInput.slice(1);
-    }
-    if (str.length > 0) {
-      const def: Duration = {};
-      def[this.defaultInputUnit] = parseInt(str, 10);
-      this.valueDuration = durationFns.sum(this.valueDuration, def);
-      str = '';
-    }
-    if (this.max) {
-      if (durationFns.toSeconds(this.valueDuration) > this.max) {
-        this.valueDuration = { seconds: this.max };
-      }
-    }
-    this.parseValueDuration();
-  }
-  private parseWorkdays(input: string): number | null {
+  private parse(input: string): number | null {
     const day = this.hoursInDay * 3600;
     const units: Record<string, number> = {
-      w: day * this.daysInWeek, d: day, h: 3600, m: 60, s: 1,
+      w: day * this.daysInWeek,
+      d: day,
+      h: 3600,
+      m: 60,
+      s: 1,
     };
-    let rest = input.trim().toLowerCase().replace(/,/g, '.').replace(/д\.?|天/g, 'd');
+    const implicit: Partial<Record<keyof Duration, number>> = {
+      weeks: units['w'],
+      days: day,
+      hours: 3600,
+      minutes: 60,
+      seconds: 1,
+    };
+    let rest = input
+      .trim()
+      .toLowerCase()
+      .replace(/,/g, '.')
+      .replace(/д\.?|天/g, 'd')
+      .replace(/ч\.?/g, 'h')
+      .replace(/мин\.?/g, 'm')
+      .replace(/с\.?/g, 's');
     let seconds = 0;
     while (rest) {
       const part = rest.match(/^(\d+(?:\.\d+)?|\.\d+)\s*([wdhms]|$)\s*/);
       if (!part) return null;
-      seconds += Number(part[1]) * units[part[2] || 'd'];
+      seconds +=
+        Number(part[1]) *
+        (units[part[2]] ?? implicit[this.defaultInputUnit] ?? 3600);
       rest = rest.slice(part[0].length);
     }
-    return Number.isSafeInteger(Math.round(seconds)) ? Math.round(seconds) : null;
+    return Number.isSafeInteger(Math.round(seconds))
+      ? Math.round(seconds)
+      : null;
   }
-
-  enableSelectMode(event: MouseEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    clearTimeout(this.focusTimeout);
-    this.dropdown.show();
-    this.shortcut = this.shortcutService.subscribe('Escape', () => {
-      this.disableSelectMode();
-    });
+  private commit(seconds: number) {
+    if (this.disabled) return;
+    const next = Math.max(0, Math.min(seconds, this.max ?? Infinity));
+    if (next !== this.value) {
+      this.value = next;
+      this.onChange(next);
+    }
+    this.valueInput = this.editLabel();
+    this.cd.markForCheck();
   }
-  disableSelectMode(): void {
-    this.dropdown.hide();
-    if (this.shortcut) {
-      this.shortcut.unsubscribe();
+  openEdit(edit: boolean, cancel = false): void {
+    if (this.disabled || edit === this.editOpened) return;
+    this.editOpened = edit;
+    if (edit) {
+      this.valueInput = this.editLabel();
+    } else {
+      if (!cancel && this.valueInput !== this.editLabel())
+        this.onInputChange(this.valueInput);
+      this.onTouched();
+    }
+    this.cd.markForCheck();
+  }
+  onInputChange(value: string) {
+    const seconds = this.parse(value);
+    if (seconds !== null) this.commit(seconds);
+  }
+  onKeyDown(event: KeyboardEvent) {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
+    if (event.key === 'Enter' || event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.openEdit(false, event.key === 'Escape');
+      this.input.nativeElement.blur();
+      if (event.key === 'Enter') this.enter.emit();
+    } else if (event.key === 'ArrowDown' && event.altKey) {
+      event.preventDefault();
+      this.openHelpers();
     }
   }
-  onInputChange(value: string): void {
-    this.valueInput = value;
-    this.openEdit(false);
+  @HostListener('click', ['$event'])
+  onClick(event: MouseEvent) {
+    if (event.target === this.host.nativeElement) this.setFocus();
   }
-  onInputEnter(): void {
-    this.openEdit(false);
-    this.enter.next();
+  setFocus() {
+    if (!this.disabled) this.input?.nativeElement.focus();
   }
-  setFocus(): void {
-    this.openEdit(true);
+  openHelpers() {
+    if (this.disabled || this.popupOpened || !this.helpers.length) return;
+    this.popupOpened = true;
+    this.dropdown.show();
+    afterNextRender(
+      () => {
+        if (!this.popupOpened) return;
+        const menu: HTMLElement = this.dropdown.el.nativeElement;
+        menu
+          .querySelector<HTMLElement>('rw-button')
+          ?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
-  onClear(event: MouseEvent): void {
-    event.stopImmediatePropagation();
-    event.preventDefault();
-    this.writeValue(0);
-    this.updateValue();
+  closeHelpers(restore = true) {
+    if (!this.popupOpened) return;
+    this.popupOpened = false;
+    this.dropdown?.hide();
+    if (restore && !this.disabled)
+      this.trigger?.nativeElement.focus({ preventScroll: true });
+    this.cd.markForCheck();
+  }
+  handleHelperKey(event: KeyboardEvent) {
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      this.closeHelpers();
+      return;
+    }
+    const choices = Array.from(
+      (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
+        'rw-button',
+      ),
+    );
+    const i = choices.indexOf(event.target as HTMLElement);
+    const steps: Record<string, number> = {
+      ArrowUp: -3,
+      ArrowDown: 3,
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      Home: -i,
+      End: choices.length - i - 1,
+    };
+    if (i >= 0 && Object.hasOwn(steps, event.key)) {
+      event.preventDefault();
+      choices[
+        Math.min(Math.max(0, i + steps[event.key]), choices.length - 1)
+      ]?.focus();
+    }
+  }
+  setFromHelper(value: number) {
+    if (this.disabled) return;
+    this.commit(value);
+    this.onTouched();
+    this.closeHelpers();
+  }
+  onClear() {
+    if (!this.disabled) {
+      this.commit(0);
+      this.onTouched();
+      this.setFocus();
+    }
   }
 }
