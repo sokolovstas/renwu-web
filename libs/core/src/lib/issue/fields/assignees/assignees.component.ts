@@ -1,4 +1,3 @@
-
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { AvatarComponent } from '../../../avatar/avatar.component';
 import { User, UserStatic } from '../../../user/user.model';
@@ -30,11 +29,13 @@ export class IssueAssigneesComponent {
   label = '';
   assignee: User = null;
   updateLabel() {
+    this.assignee = null;
+    this.autoassignee = false;
     if (
       !this.issue ||
       (this.issue && !this.issue.assignes && !this.issue.assignes_calc)
     ) {
-      this.label = '-';
+      this.label = '—';
       return;
     }
     let ret: string[] = [];
