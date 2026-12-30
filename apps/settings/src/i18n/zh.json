@@ -368,5 +368,15 @@
   "user-restored": "用户已恢复",
   "cancel": "取消",
   "retry": "重试",
-  "invite-error": "无法复制邀请链接，请重试。"
+  "invite-error": "无法复制邀请链接，请重试。",
+  "loading": "加载中…",
+  "load-error": "加载数据失败。",
+  "empty-dictionary": "列表暂无内容",
+  "label-required": "请输入名称",
+  "delete-entry": "删除此条目？",
+  "remove-entry": "保存后将从列表中移除“{{name}}”。",
+  "move-up": "上移",
+  "move-down": "下移",
+  "status-flags": "状态选项说明",
+  "new-entry": "新条目"
 }

@@ -1,0 +1,218 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.dictionary {
+  container: dictionary / inline-size;
+  margin-inline: auto;
+  width: min(100%, 1150px);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.list {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 2px;
+}
+article.rw-sorttablerow {
+  display: grid;
+  grid-template-columns:
+    102px minmax(155px, 1fr) 104px 64px minmax(120px, auto)
+    32px;
+  grid-template-areas: 'order name symbol color flags remove';
+  align-items: center;
+  gap: 10px 12px;
+  padding: 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: 14px;
+  background: var(--white);
+  &:nth-child(even),
+  &:hover {
+    background: var(--white);
+  }
+  &:not(.hidden):last-of-type {
+    border-bottom: 1px solid var(--gray-200);
+  }
+  &:focus-within {
+    border-color: var(--gray-400);
+  }
+  &.rw-sorttablerow-drag {
+    box-shadow: 0 6px 20px rgb(0 0 0 / 14%);
+    border-color: var(--accent-primary-color);
+  }
+  &.status {
+    grid-template-columns: 102px minmax(155px, 1fr) 104px 64px 32px;
+    grid-template-areas: 'order name symbol color remove' 'flags flags flags flags flags';
+    .flags {
+      border-top: 1px solid var(--gray-200);
+      padding-top: 8px;
+    }
+  }
+}
+.order {
+  grid-area: order;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--gray-600);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.drag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  min-width: 34px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.order rw-button,
+.remove {
+  min-width: 30px;
+  min-height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+  &:hover {
+    background: var(--gray-100);
+  }
+  &[aria-disabled='true'] {
+    opacity: 0.32;
+    cursor: default;
+  }
+}
+.name {
+  grid-area: name;
+  min-width: 0;
+}
+.name rw-text-input {
+  width: 100%;
+}
+.symbol {
+  grid-area: symbol;
+  min-width: 0;
+}
+.color {
+  grid-area: color;
+}
+.remove {
+  grid-area: remove;
+  color: var(--gray-600);
+  justify-self: end;
+}
+.flags {
+  grid-area: flags;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  font-size: 13px;
+}
+.flags rw-checkbox {
+  min-height: 32px;
+  padding: 4px;
+}
+.note {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--gray-700);
+  padding: 26px 10px;
+}
+.err {
+  color: var(--error-color);
+  font-size: 13px;
+}
+aside {
+  margin: 20px 2px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--gray-100);
+  color: var(--gray-700);
+  font-size: 13px;
+}
+h2 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 10px;
+  color: var(--black);
+}
+dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 18px;
+  margin: 0;
+}
+dt {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+dd {
+  margin: 0;
+}
+@container dictionary (max-width: 770px) {
+  article.rw-sorttablerow,
+  article.rw-sorttablerow.status {
+    grid-template-columns: 102px minmax(0, 1fr) 92px 60px 32px;
+    grid-template-areas: 'order name symbol color remove' 'flags flags flags flags flags';
+  }
+  .flags {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container dictionary (max-width: 590px) {
+  article.rw-sorttablerow,
+  article.rw-sorttablerow.status {
+    grid-template-columns: minmax(0, 1fr) 86px 58px;
+    grid-template-areas: 'order order remove' 'name symbol color' 'flags flags flags';
+    gap: 8px;
+    padding: 10px;
+  }
+  .flags {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+  .flags rw-checkbox {
+    padding-inline: 0;
+  }
+  article:not(.status) .flags {
+    grid-template-columns: 1fr;
+  }
+  .order {
+    gap: 8px;
+  }
+  .drag {
+    gap: 8px;
+    min-width: 48px;
+  }
+  .order rw-button,
+  .remove {
+    min-width: 36px;
+  }
+}
+@container dictionary (max-width: 346px) {
+  article.rw-sorttablerow,
+  article.rw-sorttablerow.status {
+    grid-template-columns: minmax(0, 1fr) 60px;
+    grid-template-areas: 'order remove' 'name name' 'symbol color' 'flags flags';
+  }
+  dl {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  dd + dt {
+    margin-top: 6px;
+  }
+}
+@container dictionary (max-width: 300px) {
+  .flags {
+    grid-template-columns: 1fr;
+  }
+}

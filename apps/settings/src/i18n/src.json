@@ -275,5 +275,15 @@
   "user-restored": "settings.user-restored",
   "cancel": "settings.cancel",
   "retry": "settings.retry",
-  "invite-error": "settings.invite-error"
+  "invite-error": "settings.invite-error",
+  "loading": "settings.loading",
+  "load-error": "settings.load-error",
+  "empty-dictionary": "settings.empty-dictionary",
+  "label-required": "settings.label-required",
+  "delete-entry": "settings.delete-entry",
+  "remove-entry": "settings.remove-entry",
+  "move-up": "settings.move-up",
+  "move-down": "settings.move-down",
+  "status-flags": "settings.status-flags",
+  "new-entry": "settings.new-entry"
 }

@@ -371,5 +371,15 @@
   "user-restored": "User restored",
   "cancel": "Cancel",
   "retry": "Retry",
-  "invite-error": "Unable to copy the invitation link. Try again."
+  "invite-error": "Unable to copy the invitation link. Try again.",
+  "loading": "Loading…",
+  "load-error": "Could not load data.",
+  "empty-dictionary": "No entries yet",
+  "label-required": "Enter a name",
+  "delete-entry": "Delete entry?",
+  "remove-entry": "“{{name}}” will be removed from this list when you save.",
+  "move-up": "Move up",
+  "move-down": "Move down",
+  "status-flags": "How status options work",
+  "new-entry": "New entry"
 }

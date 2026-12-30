@@ -1,149 +1,159 @@
-@let dictName = dictionaryName | async;
-<renwu-page [title]="getDictionaryTitle(dictName)">
-  <div
-    class="w-full text-sm"
-    rwSortTable="dictionary"
-    (sortTableCompleted)="sortCompleted($event)"
-    >
-    <div class="flex flex-row" [rwSortTableRow]="-1">
-      <div rwSortTableColumnHead="order">
-        {{ 'settings.order' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="label">
-        {{ 'settings.label' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="color">
-        {{ 'settings.color' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="symbol">
-        {{ 'settings.symbol' | transloco }}
-      </div>
-      @switch (dictName) {
-        @case ('status') {
-          <div rwSortTableColumnHead="checkbox">
-            {{ 'settings.closed' | transloco }}
-          </div>
-          <div rwSortTableColumnHead="checkbox">
-            {{ 'settings.log-time' | transloco }}
-          </div>
-          <!-- <div rwSortTableColumnHead="checkbox">{{'settings.account-time' | transloco}}</div> -->
-          <div rwSortTableColumnHead="checkbox">
-            {{ 'settings.completed' | transloco }}
-          </div>
-          <div rwSortTableColumnHead="checkbox">
-            {{ 'settings.in-progress' | transloco }}
-          </div>
-          <div rwSortTableColumnHead="checkbox">
-            {{ 'settings.rebot' | transloco }}
-          </div>
-        }
+@let status = name() === 'status';
+@let ready = state() === 'ready';
+@let saving = state() === 'saving';
+<renwu-page
+  [title]="'settings.dictionary-' + name() | transloco"
+  [fixedHeader]="true"
+>
+  <rw-button
+    action
+    typeButton="quiet"
+    iconClass="add-bold"
+    [disabled]="!ready"
+    [attr.aria-label]="'settings.add' | transloco"
+    (clicked)="addItem()"
+  />
+  <rw-button
+    action
+    [inProgress]="saving"
+    [disabled]="!ready || rows.pristine"
+    [text]="'settings.save' | transloco"
+    (clicked)="save()"
+  />
+  <div class="dictionary" [attr.aria-busy]="state() === 'loading' || saving">
+    @if (state() === 'loading') {
+      <p role="status" class="note">{{ 'settings.loading' | transloco }}</p>
+    } @else if (state() === 'failed') {
+      <p role="alert" class="note">
+        {{ 'settings.load-error' | transloco }}
+        <rw-button
+          typeButton="secondary"
+          [text]="'settings.retry' | transloco"
+          (clicked)="retry.next()"
+        />
+      </p>
+    } @else {
+      @if (saveFailed()) {
+        <p role="alert" class="err">{{ 'settings.save-error' | transloco }}</p>
       }
-      <div rwSortTableColumnHead="checkbox">
-        {{ 'settings.default' | transloco }}
-      </div>
-      <div rwSortTableColumnHead="checkbox"></div>
-    </div>
-
-    @if (dictionary | async) {
-      <form [formGroup]="dictionaryForm">
-        <ng-container formArrayName="data">
-          @for (
-            dataEntry of dictionaryForm.controls.data.controls; track
-            dataEntry; let i = $index) {
-            <div
-              [formGroup]="dataEntry"
-              [rwSortTableRow]="i"
-              class="flex flex-row items-center"
-              >
-              <div
-                class="px-6 py-4"
-                rwSortTableColumn="order"
+      <section
+        class="list"
+        rwSortTable="dictionary"
+        (sortTableCompleted)="move($event.oldIndex, $event.newIndex)"
+        [attr.inert]="saving ? '' : null"
+      >
+        @for (
+          row of rows.controls;
+          track row;
+          let i = $index;
+          let last = $last
+        ) {
+          @let title =
+            row.controls.label.value || ('settings.new-entry' | transloco);
+          <article
+            [formGroup]="row"
+            [rwSortTableRow]="i"
+            [class.status]="status"
+            role="group"
+            [attr.aria-label]="title"
+          >
+            <div class="order">
+              <span
+                class="drag"
                 [rwSortTableRowHandler]="i"
-                >
+                [canSort]="ready"
+                [attr.title]="'settings.order' | transloco"
+                aria-hidden="true"
+              >
                 <rw-icon icon="menu" />
-              </div>
-              <div rwSortTableColumn="label">
-                <rw-text-input formControlName="label"
-                  [borderless]="true"
-                 />
-              </div>
-              <div rwSortTableColumn="color">
-                <rw-color-picker formControlName="color" />
-              </div>
-              <div rwSortTableColumn="symbol">
-                <rw-text-input formControlName="symbol"
-                  [borderless]="true"
-                 />
-              </div>
-              @switch (dictName) {
-                @case ('status') {
-                  <div rwSortTableColumn="checkbox">
-                    <rw-checkbox formControlName="closed" />
-                  </div>
-                  <div rwSortTableColumn="checkbox">
-                    <rw-checkbox formControlName="log_time" />
-                  </div>
-                  <!-- <div rwSortTableColumn="checkbox">
-                <rw-checkbox formControlName="account_time"></rw-checkbox>
-              </div> -->
-                  <div rwSortTableColumn="checkbox">
-                    <rw-checkbox formControlName="completed" />
-                  </div>
-                  <div rwSortTableColumn="checkbox">
-                    <rw-checkbox formControlName="in_progress" />
-                  </div>
-                  <div rwSortTableColumn="checkbox">
-                    <rw-checkbox formControlName="rebot" />
-                  </div>
+                {{ i + 1 }}
+              </span>
+              <rw-button
+                typeButton="icon"
+                iconClass="keyboard_arrow_up"
+                [timeout]="0"
+                [disabled]="i === 0"
+                [attr.aria-label]="
+                  ('settings.move-up' | transloco) + ' ' + title
+                "
+                (clicked)="move(i, i - 1)"
+              />
+              <rw-button
+                typeButton="icon"
+                iconClass="keyboard_arrow_down"
+                [timeout]="0"
+                [disabled]="last"
+                [attr.aria-label]="
+                  ('settings.move-down' | transloco) + ' ' + title
+                "
+                (clicked)="move(i, i + 1)"
+              />
+            </div>
+            <div class="name">
+              <rw-text-input
+                #labelInput
+                formControlName="label"
+                [live]="true"
+                [prompt]="'settings.label' | transloco"
+              />
+              @if (row.controls.label.invalid && row.controls.label.touched) {
+                <span class="err" role="alert">{{
+                  'settings.label-required' | transloco
+                }}</span>
+              }
+            </div>
+            <rw-text-input
+              class="symbol"
+              formControlName="symbol"
+              [prompt]="'settings.symbol' | transloco"
+            />
+            <rw-color-picker
+              class="color"
+              formControlName="color"
+              [ariaLabel]="('settings.color' | transloco) + ' ' + title"
+            />
+            <div class="flags">
+              @for (flag of flags; track flag.field) {
+                @if (status || flag.field === 'default') {
+                  <rw-checkbox
+                    [formControlName]="flag.field"
+                    [label]="'settings.' + flag.label | transloco"
+                  />
                 }
               }
-            <div rwSortTableColumn="checkbox">
-              <rw-checkbox formControlName="default" />
             </div>
-            <div rwSortTableColumn="checkbox">
-              <rw-button iconClass="trash"
-                [double]="true"
-                typeButton="icon"
-                (clicked)="removeItem(i)"
-               />
-            </div>
+            <rw-button
+              class="remove"
+              typeButton="icon"
+              iconClass="trash"
+              [isAttention]="true"
+              [attr.aria-label]="('settings.delete' | transloco) + ' ' + title"
+              (clicked)="remove(row)"
+            />
+          </article>
+        } @empty {
+          <div role="status" class="note">
+            {{ 'settings.empty-dictionary' | transloco }}
+            <rw-button
+              typeButton="secondary"
+              iconClass="add-bold"
+              [text]="'settings.add' | transloco"
+              (clicked)="addItem()"
+            />
           </div>
         }
-      </ng-container>
-    </form>
-  }
-  @switch (dictName) {
-    @case ('status') {
-      <div>
-        <b>{{ 'settings.closed' | transloco }}</b> -
-        {{ 'settings.closed-text' | transloco }}
-      </div>
-      <div>
-        <b>{{ 'settings.log-time' | transloco }}</b> -
-        {{ 'settings.log-time-text' | transloco }}
-      </div>
-      <!-- <div><b>Account time</b> - ???</div> -->
-      <div>
-        <b>{{ 'settings.completed' | transloco }}</b> -
-        {{ 'settings.completed-text' | transloco }}
-      </div>
-      <div>
-        <b>{{ 'settings.in-progress' | transloco }}</b> -
-        {{ 'settings.in-progress-text' | transloco }}
-      </div>
-      <div>
-        <b>{{ 'settings.rebot' | transloco }}</b> -
-        {{ 'settings.rebot-text' | transloco }}
-      </div>
+      </section>
+      @if (status) {
+        <aside>
+          <h2>{{ 'settings.status-flags' | transloco }}</h2>
+          <dl>
+            @for (hint of hints; track hint.field) {
+              <dt>{{ 'settings.' + hint.label | transloco }}</dt>
+              <dd>{{ 'settings.' + hint.label + '-text' | transloco }}</dd>
+            }
+          </dl>
+        </aside>
+      }
     }
-  }
-</div>
-<rw-button action (clicked)="save()">{{
-  'settings.save-changes' | transloco
-}}</rw-button>
-<rw-button action
-  iconClass="add-bold"
-  typeButton="primary"
-  (clicked)="addItem()"
- />
+  </div>
 </renwu-page>

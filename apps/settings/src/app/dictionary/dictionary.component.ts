@@ -1,50 +1,90 @@
-import { AsyncPipe } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
-  ChangeDetectorRef,
   Component,
+  DestroyRef,
   inject,
+  Injector,
+  signal,
+  viewChildren,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FormArray,
   FormControl,
   FormGroup,
   ReactiveFormsModule,
+  Validators,
 } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RwPageComponent } from '@renwu/app-ui';
 import {
+  RwAlertService,
   RwButtonComponent,
   RwCheckboxComponent,
   RwColorPickerComponent,
   RwIconComponent,
-  RwSortTableColumnDirective,
-  RwSortTableColumnHeadDirective,
   RwSortTableDirective,
   RwSortTableRowDirective,
   RwSortTableRowHandlerDirective,
   RwTextInputComponent,
   RwToastService,
-  SortCompletedEvent,
 } from '@renwu/components';
-import { Priority, Resolution, RwDataService, Status, Type } from '@renwu/core';
-import { firstValueFrom, map, shareReplay, switchMap, tap } from 'rxjs';
+import { RwDataService, Status } from '@renwu/core';
+import {
+  catchError,
+  distinctUntilChanged,
+  firstValueFrom,
+  map,
+  of,
+  startWith,
+  Subject,
+  switchMap,
+  throwIfEmpty,
+} from 'rxjs';
+
+type Entry = Partial<Status> & { description?: string; type?: string };
+const statusFlags = [
+  { field: 'closed', label: 'closed' },
+  { field: 'log_time', label: 'log-time' },
+  { field: 'completed', label: 'completed' },
+  { field: 'in_progress', label: 'in-progress' },
+  { field: 'rebot', label: 'rebot' },
+] as const;
+const defaultFlag = { field: 'default', label: 'default' } as const;
+
+function entryForm(item: Entry) {
+  return new FormGroup({
+    id: new FormControl(item.id || '', { nonNullable: true }),
+    label: new FormControl(item.label || '', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/\S/)],
+    }),
+    color: new FormControl(item.color || '', { nonNullable: true }),
+    symbol: new FormControl(item.symbol || '', { nonNullable: true }),
+    default: new FormControl(!!item.default, { nonNullable: true }),
+    closed: new FormControl(!!item.closed, { nonNullable: true }),
+    completed: new FormControl(!!item.completed, { nonNullable: true }),
+    log_time: new FormControl(!!item.log_time, { nonNullable: true }),
+    in_progress: new FormControl(!!item.in_progress, { nonNullable: true }),
+    rebot: new FormControl(!!item.rebot, { nonNullable: true }),
+  });
+}
+
+type Row = ReturnType<typeof entryForm>;
 
 @Component({
   selector: 'renwu-settings-dictionary',
   standalone: true,
   imports: [
-    AsyncPipe,
     ReactiveFormsModule,
     RwTextInputComponent,
     RwPageComponent,
     RwIconComponent,
     RwCheckboxComponent,
     RwColorPickerComponent,
-    RwSortTableColumnDirective,
     RwSortTableRowHandlerDirective,
-    RwSortTableColumnHeadDirective,
     RwSortTableRowDirective,
     RwSortTableDirective,
     RwButtonComponent,
@@ -55,113 +95,178 @@ import { firstValueFrom, map, shareReplay, switchMap, tap } from 'rxjs';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DictionaryComponent {
-  cd = inject(ChangeDetectorRef);
-  route = inject(ActivatedRoute);
-  toastService = inject(RwToastService);
-  dataService = inject(RwDataService);
-  transloco = inject(TranslocoService);
+  private readonly injector = inject(Injector);
+  private readonly destroyed = inject(DestroyRef);
+  private readonly toast = inject(RwToastService);
+  private readonly alert = inject(RwAlertService);
+  private readonly data = inject(RwDataService);
+  private readonly i18n = inject(TranslocoService);
+  private readonly labels = viewChildren<RwTextInputComponent>('labelInput');
+  private readonly original = new WeakMap<Row, Entry>();
+  private generation = 0;
 
-  dictionaryName = this.route.paramMap.pipe(
-    map((p) => p.get('name')),
-    shareReplay({ refCount: true, bufferSize: 1 }),
-  );
-  dictionary = this.dictionaryName.pipe(
-    switchMap((n) =>
-      this.dataService.getDictionary<Priority | Type | Status | Resolution>(
-        `dictionary/${n}`,
-      ),
-    ),
-    tap((d) => {
-      this.dictionaryForm.controls.data.clear();
-      d.forEach((d) => {
-        this.dictionaryForm.controls.data.push(
-          new FormGroup({
-            id: new FormControl(d.id),
-            sort: new FormControl(d.sort),
-            label: new FormControl(d.label),
-            color: new FormControl(d.color),
-            symbol: new FormControl(d.symbol),
-            default: new FormControl(d.default),
-            closed: new FormControl((d as Status).closed),
-            completed: new FormControl((d as Status).completed),
-            log_time: new FormControl((d as Status).log_time),
-            in_progress: new FormControl((d as Status).in_progress),
-            account_time: new FormControl((d as Status).account_time),
-            rebot: new FormControl((d as Status).rebot),
-          }),
-        );
+  readonly name = signal('');
+  readonly rows = new FormArray<Row>([]);
+  readonly state = signal<'loading' | 'failed' | 'ready' | 'saving'>('loading');
+  readonly retry = new Subject<void>();
+  readonly saveFailed = signal(false);
+  readonly hints = statusFlags;
+  readonly flags = [...statusFlags, defaultFlag];
+
+  constructor() {
+    inject(ActivatedRoute)
+      .paramMap.pipe(
+        map((params) => params.get('name') || ''),
+        distinctUntilChanged(),
+        switchMap((name) =>
+          this.retry.pipe(
+            startWith(undefined),
+            map(() => name),
+          ),
+        ),
+        switchMap((name) => {
+          this.generation++;
+          this.name.set(name);
+          this.state.set('loading');
+          this.saveFailed.set(false);
+          if (!['type', 'priority', 'resolution', 'status'].includes(name))
+            return of(null);
+          return this.data.getDictionary<Entry>('dictionary/' + name).pipe(
+            throwIfEmpty(),
+            catchError(() => of(null)),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((items) => {
+        if (!Array.isArray(items)) {
+          this.state.set('failed');
+          return;
+        }
+        this.loadRows(items);
       });
-    }),
-    shareReplay({ refCount: true, bufferSize: 1 }),
-  );
-  dictionaryForm = new FormGroup({
-    data: new FormArray([
-      new FormGroup({
-        id: new FormControl(''),
-        sort: new FormControl(0),
-        label: new FormControl(''),
-        color: new FormControl(''),
-        symbol: new FormControl(''),
-        default: new FormControl(false),
-        closed: new FormControl(false),
-        completed: new FormControl(false),
-        log_time: new FormControl(false),
-        in_progress: new FormControl(false),
-        account_time: new FormControl(false),
-        rebot: new FormControl(false),
-      }),
-    ]),
-  });
-  sortCompleted(event: SortCompletedEvent) {
-    const old = this.dictionaryForm.controls.data.at(event.oldIndex);
-    this.dictionaryForm.controls.data.removeAt(event.oldIndex);
-    this.dictionaryForm.controls.data.insert(event.newIndex, old);
   }
-  async save() {
-    const name = await firstValueFrom(this.dictionaryName);
 
-    // set sort from index
-    const dict = this.dictionaryForm.value.data;
-    dict.forEach((v, i) => (v.sort = i));
+  private loadRows(items: Entry[]): void {
+    this.rows.clear();
+    for (const item of items) {
+      const row = entryForm(item);
+      this.original.set(row, item);
+      this.rows.push(row);
+    }
+    this.rows.markAsPristine();
+    this.rows.markAsUntouched();
+    this.state.set('ready');
+  }
 
-    await firstValueFrom(
-      this.dataService.saveDictionary(`dictionary/${name}`, dict),
-    );
+  addItem(): void {
+    if (this.state() !== 'ready') return;
+    this.rows.push(entryForm({ color: '#3177b9' }));
+    this.rows.markAsDirty();
+    afterNextRender(() => this.labels().at(-1)?.setFocus(), {
+      injector: this.injector,
+    });
+  }
 
-    this.toastService.success(
-      this.transloco.translate('settings.saved-%name%', { name }),
+  move(from: number, to: number): void {
+    if (
+      this.state() !== 'ready' ||
+      from === to ||
+      from < 0 ||
+      to < 0 ||
+      from >= this.rows.length ||
+      to >= this.rows.length
+    )
+      return;
+    const row = this.rows.at(from);
+    this.rows.removeAt(from);
+    this.rows.insert(to, row);
+    this.rows.markAsDirty();
+  }
+
+  async remove(row: Row): Promise<void> {
+    if (this.state() !== 'ready') return;
+    const name = row.controls.label.value;
+    if (row.controls.id.value) {
+      const t = (key: string) => this.i18n.translate('settings.' + key);
+      const reply = await firstValueFrom(
+        this.alert.confirm(
+          t('delete-entry'),
+          this.i18n.translate('settings.remove-entry', { name }),
+          true,
+          t('delete'),
+          t('cancel'),
+          true,
+          true,
+        ),
+        { defaultValue: null },
+      );
+      if (!reply?.affirmative) return;
+    }
+    const index = this.rows.controls.indexOf(row);
+    if (index === -1 || this.destroyed.destroyed || this.state() !== 'ready')
+      return;
+    this.rows.removeAt(index);
+    this.rows.markAsDirty();
+  }
+
+  private serialize(row: Row, sort: number): Entry {
+    const {
+      id,
+      label,
+      color,
+      symbol,
+      default: isDefault,
+      ...flags
+    } = row.getRawValue();
+    // The API replaces the dictionary. Preserve metadata not edited by this form.
+    return {
+      ...this.original.get(row),
+      id,
+      sort,
+      label: label.trim(),
+      color,
+      symbol,
+      default: isDefault,
+      ...(this.name() === 'status' ? flags : {}),
+    };
+  }
+
+  async save(): Promise<void> {
+    if (this.state() !== 'ready' || this.rows.pristine) return;
+    if (this.rows.invalid) {
+      this.rows.markAllAsTouched();
+      this.labels()[this.rows.controls.findIndex((r) => r.invalid)]?.setFocus();
+      return;
+    }
+    const generation = this.generation;
+    const name = this.name();
+    const items = this.rows.controls.map((row, index) =>
+      this.serialize(row, index),
     );
-  }
-  getDictionaryTitle(name: string) {
-    /**
-     * t(settings.dictionary-status)
-     * t(settings.dictionary-priority)
-     * t(settings.dictionary-resolution)
-     * t(settings.dictionary-type)
-     */
-    const locale = this.transloco.translate(`settings.dictionary-${name}`);
-    return locale;
-  }
-  removeItem(index: number) {
-    this.dictionaryForm.controls.data.removeAt(index);
-  }
-  addItem() {
-    this.dictionaryForm.controls.data.insert(
-      Number.MAX_VALUE,
-      new FormGroup({
-        id: new FormControl(''),
-        sort: new FormControl(Number.MAX_SAFE_INTEGER),
-        label: new FormControl('---'),
-        color: new FormControl('#fff'),
-        symbol: new FormControl(''),
-        default: new FormControl(false),
-        closed: new FormControl(false),
-        completed: new FormControl(false),
-        log_time: new FormControl(false),
-        in_progress: new FormControl(false),
-        account_time: new FormControl(false),
-        rebot: new FormControl(false),
-      }),
-    );
+    this.state.set('saving');
+    this.saveFailed.set(false);
+    try {
+      const saved = await firstValueFrom(
+        this.data.saveDictionary('dictionary/' + name, items),
+      );
+      if (generation !== this.generation || this.destroyed.destroyed) return;
+      if (
+        !Array.isArray(saved) ||
+        saved.length !== items.length ||
+        saved.some((item) => !item.id)
+      )
+        throw new Error('Invalid dictionary response');
+      this.loadRows(saved);
+      this.toast.success(
+        this.i18n.translate('settings.saved-%name%', {
+          name: this.i18n.translate('settings.dictionary-' + name),
+        }),
+      );
+    } catch {
+      if (generation !== this.generation || this.destroyed.destroyed) return;
+      this.state.set('ready');
+      this.saveFailed.set(true);
+    }
   }
 }
