@@ -128,7 +128,7 @@ h2 {
     color: inherit;
     font-weight: 500;
     rw-icon {
-      color: #16946b;
+      color: color-mix(in srgb, #16946b 74%, currentColor);
     }
   }
 }
@@ -239,16 +239,20 @@ h2 {
 @container instances (max-width: 405px) {
   .row,
   .readonly-list .row {
-    grid-template-columns: 1fr auto;
+    gap: 4px 10px;
   }
-  .identity,
-  .readonly-list .identity {
+  .identity {
+    display: contents;
+  }
+  .name {
+    grid-column: 1;
+  }
+  .id,
+  .readonly-list .name {
     grid-column: 1 / -1;
   }
-  .edit {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    justify-self: start;
+  .id {
+    margin: 0 0 6px;
   }
   .choice span {
     flex-basis: 100%;
