@@ -32,6 +32,13 @@ describe('collectTimelineIssueKeys', () => {
 });
 
 describe('measureTimelineKeyColumnWidthPx', () => {
+  beforeAll(() => {
+    // jsdom has no canvas renderer. Exercise the explicit no-context fallback.
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  });
+
+  afterAll(() => jest.restoreAllMocks());
+
   it('grows with longer keys', () => {
     const short = measureTimelineKeyColumnWidthPx(['A-1'], 12);
     const long = measureTimelineKeyColumnWidthPx(['VERYLONGPROJECT-12345'], 12);
