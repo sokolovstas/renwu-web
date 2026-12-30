@@ -21,15 +21,15 @@
   "save": "Сохранить",
   "notification-settings": "Настройки нотификаций",
   "full-name": "Полное имя",
-  "initials-text": "Текст аватарки (можно использовать эмоджи ⭐️)",
-  "initials-color": "Цвет аватарки",
+  "initials-text": "Инициалы или эмодзи",
+  "initials-color": "Цвет аватара",
   "phone": "Телефон",
   "time-zone": "Часовой пояс",
   "language": "Язык",
   "date-format": "Формат даты",
   "theme": "Оформление",
-  "relative-dates": "Показывать относительную дату событий",
-  "send-chat-messages-with-modifier": "Отправлять сообщения с Cmd/Ctrl",
+  "relative-dates": "Показывать относительные даты событий",
+  "send-chat-messages-with-modifier": "Отправлять сообщения по Ctrl или ⌘ + Enter",
   "save-changes": "Сохранить изменения",
   "notification-settings-saved": "Настройки уведомлений сохранены",
   "notification-channel-assigned_to_me": "Назначение на меня",
@@ -69,5 +69,7 @@
   "push-hint": "Получайте уведомления в этом браузере, когда Renwu свёрнут.",
   "enable-push": "Включить уведомления",
   "push-error": "Не удалось включить уведомления. Проверьте разрешения браузера.",
-  "save-error": "Изменения не сохранены. Попробуйте ещё раз."
+  "save-error": "Изменения не сохранены. Попробуйте ещё раз.",
+  "preferences": "Интерфейс и сообщения",
+  "name-short": "Введите хотя бы два символа."
 }

@@ -4,15 +4,15 @@ import {
   Component,
   ViewChild,
   inject,
+  signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
-  FormControl,
-  FormGroup,
+  NonNullableFormBuilder,
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { RwPageComponent } from '@renwu/app-ui';
 import {
   AppDateFormat,
@@ -26,19 +26,9 @@ import {
   AppLangs,
   AppThemes,
   AvatarEditorComponent,
-  NotificationSettingsChannels,
   ProfileSettingsModel,
-  User,
 } from '@renwu/core';
-import {
-  firstValueFrom,
-  map,
-  merge,
-  of,
-  shareReplay,
-  startWith,
-  switchMap,
-} from 'rxjs';
+import { firstValueFrom, startWith, tap } from 'rxjs';
 import { ProfileUserService } from '../profile-user.service';
 
 @Component({
@@ -62,37 +52,33 @@ import { ProfileUserService } from '../profile-user.service';
 })
 export class SettingsComponent {
   userService = inject(ProfileUserService);
-  transloco = inject(TranslocoService);
+  readonly saving = signal(false);
+  readonly error = signal(false);
 
   @ViewChild(AvatarEditorComponent)
   avatarEditor?: AvatarEditorComponent;
 
-  private formInitialized = false;
-
-  userForm = new FormGroup({
-    id: new FormControl(''),
-    full_name: new FormControl('', {
+  private fb = inject(NonNullableFormBuilder);
+  userForm = this.fb.group({
+    id: this.fb.control(''),
+    full_name: this.fb.control('', {
       validators: [Validators.minLength(2)],
     }),
-    phone: new FormControl(''),
-    initials_text: new FormControl(''),
-    initials_color: new FormControl(''),
-    settings: new FormGroup({
-      time_zone_name: new FormControl(''),
-      profile: new FormGroup({
-        language: new FormControl<ProfileSettingsModel['language']>(AppLangs.EN),
-        formats: new FormControl<ProfileSettingsModel['formats']>(
+    phone: this.fb.control(''),
+    initials_text: this.fb.control(''),
+    initials_color: this.fb.control(''),
+    settings: this.fb.group({
+      time_zone_name: this.fb.control(''),
+      profile: this.fb.group({
+        language: this.fb.control<ProfileSettingsModel['language']>(
+          AppLangs.EN,
+        ),
+        formats: this.fb.control<ProfileSettingsModel['formats']>(
           AppDateFormat.EN_US,
         ),
-        relative_dates: new FormControl(true),
-        theme: new FormControl<ProfileSettingsModel['theme']>(AppThemes.AUTO),
-        send_with_modifier_key: new FormControl(false),
-        labs: new FormGroup({
-          global_milestones: new FormControl(false),
-        }),
-      }),
-      notifications: new FormGroup({
-        channels: new FormControl<NotificationSettingsChannels>({}),
+        relative_dates: this.fb.control(true),
+        theme: this.fb.control<ProfileSettingsModel['theme']>(AppThemes.AUTO),
+        send_with_modifier_key: this.fb.control(false),
       }),
     }),
   });
@@ -111,41 +97,33 @@ export class SettingsComponent {
     { initialValue: '' },
   );
 
-  private sourceUser = this.userService.currentUser.pipe(
-    map((user) => {
-      if (user && (!this.formInitialized || !this.userForm.dirty)) {
-        this.userForm.patchValue(user);
-        this.userForm.markAsPristine();
-        this.formInitialized = true;
+  readonly currentUser = this.userService.currentUser.pipe(
+    tap((user) => {
+      if (!user) return;
+      if (user.id !== this.userForm.controls.id.value) {
+        this.userForm.reset();
+        this.error.set(false);
       }
-      return user;
+      if (!this.userForm.dirty) this.userForm.patchValue(user);
     }),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
-  previewUser = this.sourceUser.pipe(
-    switchMap((user) =>
-      user
-        ? merge(of(null), this.userForm.valueChanges).pipe(
-            map(
-              () =>
-                ({
-                  ...user,
-                  ...this.userForm.getRawValue(),
-                }) as User,
-            ),
-          )
-        : of(null),
-    ),
-    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   async saveUser() {
-    await this.avatarEditor?.applyDraft();
-    await firstValueFrom(
-      this.userService.saveUser(this.userForm.getRawValue() as any),
-    );
-    this.userForm.markAsPristine();
-    this.transloco.setActiveLang(this.userForm.value.settings.profile.language);
+    const edit = this.userForm.getRawValue();
+    if (this.saving() || !edit.id || this.userForm.invalid) return;
+    this.saving.set(true);
+    this.error.set(false);
+    try {
+      await this.avatarEditor?.applyDraft();
+      const updated = await firstValueFrom(this.userService.saveUser(edit));
+      if (this.userForm.controls.id.value === updated.id) {
+        this.userForm.patchValue(updated);
+        this.userForm.markAsPristine();
+      }
+    } catch {
+      this.error.set(true);
+    } finally {
+      this.saving.set(false);
+    }
   }
 }

@@ -1,28 +1,38 @@
-<renwu-page-with-sidebar sidebarClass="app-second-sidebar-large">
-  <div sidebar>
-    <div class="text-2xl p-4 pt-0 flex flex-row font-extralight">
-      {{ 'profile.profile' | transloco }}
-    </div>
-    <ul class="flex flex-col overflow-auto w-full">
+<renwu-page-with-sidebar>
+  <nav sidebar [attr.aria-label]="'profile.profile' | transloco">
+    <div class="text-2xl">{{ 'profile.profile' | transloco }}</div>
+    <ul>
       <li>
-        <a class="p-4 flex" routerLinkActive="active" routerLink="settings">{{
-          'profile.settings' | transloco
-        }}</a>
-      </li>
-      <li>
-        <a class="p-4 flex" routerLinkActive="active" routerLink="jira">{{
-          'profile.jira' | transloco
-        }}</a>
+        <a
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          routerLink="settings"
+        >
+          <rw-icon icon="user" aria-hidden="true" />
+          {{ 'profile.settings' | transloco }}
+        </a>
       </li>
       <li>
         <a
-          class="p-4 flex"
           routerLinkActive="active"
+          ariaCurrentWhenActive="page"
           routerLink="notifications"
-          >{{ 'profile.notifications' | transloco }}</a
         >
+          <rw-icon icon="mail" aria-hidden="true" />
+          {{ 'profile.notifications' | transloco }}
+        </a>
+      </li>
+      <li>
+        <a
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          routerLink="jira"
+        >
+          <rw-icon icon="jira" aria-hidden="true" />
+          {{ 'profile.jira' | transloco }}
+        </a>
       </li>
     </ul>
-  </div>
+  </nav>
   <router-outlet />
 </renwu-page-with-sidebar>

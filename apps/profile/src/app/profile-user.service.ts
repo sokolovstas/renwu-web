@@ -2,15 +2,41 @@ import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
 import { RwToastService } from '@renwu/components';
-import { RwDataService, RwUserService, StateService, User } from '@renwu/core';
+import {
+  ProfileSettingsModel,
+  RwDataService,
+  RwSettingsService,
+  RwUserService,
+  StateService,
+  User,
+} from '@renwu/core';
 import { filterFalsy } from '@renwu/utils';
-import { BehaviorSubject, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, filter, map, switchMap, tap } from 'rxjs';
+
+type ProfileEdit = Pick<
+  User,
+  'full_name' | 'phone' | 'initials_color' | 'initials_text'
+> & {
+  id: string;
+  settings: {
+    time_zone_name: string;
+    profile: Pick<
+      ProfileSettingsModel,
+      | 'language'
+      | 'theme'
+      | 'formats'
+      | 'relative_dates'
+      | 'send_with_modifier_key'
+    >;
+  };
+};
 
 @Injectable()
 export class ProfileUserService {
   private dataService = inject(RwDataService);
   private userService = inject(RwUserService);
   private toastService = inject(RwToastService);
+  private settings = inject(RwSettingsService);
   private stateService = inject(StateService);
 
   destroy = inject(DestroyRef);
@@ -31,121 +57,41 @@ export class ProfileUserService {
       .subscribe(this.currentUser);
   }
 
-  saveUser(user: Partial<User>) {
-    return this.userService
-      .saveUser(user.id, {
-        ...this.userService.currentUser.getValue(),
-        ...user,
-        ...{
+  saveUser(edit: ProfileEdit) {
+    const own = edit.id === this.userService.currentUser.value?.id;
+    // PUT replaces the whole user. Read the latest record after any avatar upload.
+    const latest = own
+      ? this.dataService.getCurrentUser().pipe(map((result) => result.user))
+      : this.dataService.getUser(edit.id);
+    return latest.pipe(
+      filter((user) => !!user?.id && user.id === edit.id),
+      switchMap((user) =>
+        this.userService.saveUser(user.id, {
+          ...user,
+          ...edit,
           settings: {
-            time_zone_name: user.settings.time_zone_name,
-            profile: {
-              ...this.userService.currentUser.getValue().settings.profile,
-              ...user.settings.profile,
-            },
-            notifications: {
-              ...this.userService.currentUser.getValue().settings.notifications,
-              ...user.settings.notifications,
-            },
+            ...user.settings,
+            time_zone_name: edit.settings.time_zone_name,
+            profile: { ...user.settings.profile, ...edit.settings.profile },
           },
-        },
-      } as User)
-      .pipe(
-        tap(() => {
-          this.stateService.setFromProfile(
-            this.userService.getUser().settings.profile,
-          );
         }),
-        tap(() => {
-          this.toastService.success(
-            this.transloco.translate('profile.profile-saved'),
-          );
-        }),
-      );
+      ),
+      tap((updated) => {
+        if (own && updated.id === this.userService.currentUser.value?.id) {
+          this.settings.applySettings(updated.settings);
+          this.stateService.setFromProfile(updated.settings.profile);
+          this.transloco.setActiveLang(updated.settings.profile.language);
+        }
+        if (
+          this.currentUser.value?.id === updated.id &&
+          this.currentUser.value !== updated
+        ) {
+          this.currentUser.next(updated);
+        }
+        this.toastService.success(
+          this.transloco.translate('profile.profile-saved'),
+        );
+      }),
+    );
   }
-  // saveTemplate(issue: Issue) {
-  //   return this.currentProject.pipe(
-  //     take(1),
-  //     switchMap((p) =>
-  //       this.dataService.saveContainer(p.id, {
-  //         ...p,
-  //         settings: {
-  //           ...p.settings,
-  //           issue: issue,
-  //         },
-  //       })
-  //     ),
-  //     tap((c) => this.containerService.updateContainers([c]))
-  //   );
-  // }
-  // saveTeam(team: Team[]) {
-  //   return this.currentProject.pipe(
-  //     take(1),
-  //     switchMap((p) =>
-  //       this.dataService.saveContainer(p.id, {
-  //         ...p,
-  //         team,
-  //       })
-  //     ),
-  //     tap((c) => this.containerService.updateContainers([c]))
-  //   );
-  // }
-  // addUserTo(
-  //   user: User,
-  //   collection: 'external' | 'internal' | 'managers' | 'admins'
-  // ) {
-  //   return this.currentProject.pipe(
-  //     take(1),
-  //     switchMap((p) => {
-  //       switch (collection) {
-  //         case 'external':
-  //         case 'internal':
-  //           if (p.team.findIndex((t) => t.user.id === user.id) === -1) {
-  //             p.team.push({ user });
-  //           }
-  //           break;
-  //         case 'managers':
-  //           if (p.managers.findIndex((t) => t.id === user.id) === -1) {
-  //             p.managers.push(user);
-  //           }
-  //           break;
-  //         case 'admins':
-  //           if (p.admins.findIndex((t) => t.id === user.id) === -1) {
-  //             p.admins.push(user);
-  //           }
-  //           break;
-  //       }
-  //       return this.dataService.saveContainer(p.id, {
-  //         ...p,
-  //       });
-  //     }),
-  //     tap((c) => this.containerService.updateContainers([c]))
-  //   );
-  // }
-  // removeUserFrom(
-  //   user: User,
-  //   collection: 'external' | 'internal' | 'managers' | 'admins'
-  // ) {
-  //   return this.currentProject.pipe(
-  //     take(1),
-  //     switchMap((p) => {
-  //       switch (collection) {
-  //         case 'external':
-  //         case 'internal':
-  //           p.team = p.team.filter((u) => u.user.id !== user.id);
-  //           break;
-  //         case 'managers':
-  //           p.managers = p.managers.filter((u) => u.id !== user.id);
-  //           break;
-  //         case 'admins':
-  //           p.admins = p.admins.filter((u) => u.id !== user.id);
-  //           break;
-  //       }
-  //       return this.dataService.saveContainer(p.id, {
-  //         ...p,
-  //       });
-  //     }),
-  //     tap((c) => this.containerService.updateContainers([c]))
-  //   );
-  // }
 }

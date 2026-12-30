@@ -60,5 +60,7 @@
   "push-hint": "profile.push-hint",
   "enable-push": "profile.enable-push",
   "push-error": "profile.push-error",
-  "save-error": "profile.save-error"
+  "save-error": "profile.save-error",
+  "preferences": "profile.preferences",
+  "name-short": "profile.name-short"
 }
