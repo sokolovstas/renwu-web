@@ -1,13 +1,17 @@
-import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  BehaviorSubject,
+  Observable,
+  Subscription,
+  catchError,
+  map,
+  of,
+} from 'rxjs';
 import { defaultIfEmpty, switchMap, shareReplay } from 'rxjs/operators';
 import { Md5 } from 'ts-md5';
 import { RwDataService } from '../data/data.service';
-import {
-  SavedSearchQuery,
-  SearchQuery,
-  SearchResponse,
-} from '../search/search.model';
+import { SearchQuery, SearchResponse } from '../search/search.model';
 import { OQLParseListener } from './oql/OQLParseListener';
 import { ListOptions, SortFields } from './sort.model';
 
@@ -52,111 +56,98 @@ export class RwSearchService {
     return searchQuery;
   }
 
-  listOptions = new BehaviorSubject<ListOptions>(new ListOptions());
+  readonly listOptions = new BehaviorSubject<ListOptions>(new ListOptions());
+  private readonly destroyRef = inject(DestroyRef);
+  private pending?: Subscription;
 
-  private get _listOptions() {
-    return this.listOptions.getValue();
-  }
-
-  setListOptions(value: ListOptions) {
-    if (value) {
-      const nextQuery = value.queryString || '';
-      const nextHash = value.hash || '';
-      const changed = nextQuery !== (this._listOptions.queryString || '');
-      const changedHash = nextHash !== (this._listOptions.hash || '');
-      if (changed && nextQuery !== '') {
-        this._listOptions.queryString = nextQuery;
-        this._listOptions.hash = '';
-        this.onChange();
-        return;
-      }
-
-      if (changedHash && nextHash !== '') {
-        this._listOptions.hash = nextHash;
-        this.dataService
-          .getSearchQuery(this._listOptions.hash)
-          .pipe(defaultIfEmpty({ query_string: '' } as SavedSearchQuery))
-          .subscribe((query) => {
-            this._listOptions.queryString = query?.query_string || '';
-            this.onChange();
-          });
-        return;
-      }
-    }
-    this.onChange();
-  }
-
-  updateQuery(value: string) {
-    this._listOptions.queryString = value || '';
-    this.onChange();
-  }
-
-  updateListOptions(value: ListOptions) {
-    if (value) {
-      value = { ...this._listOptions, ...value };
-
-      const query = new OQLParseListener(value.queryString);
-      if (value.textFilter?.['key']) {
-        query.switchValueInAtom('key', 2, `"${value.textFilter['key']}"`);
-      } else {
-        query.switchValueInAtom('key', 2, undefined);
-      }
-      if (value.textFilter?.['title']) {
-        query.switchValueInAtom('title', 2, `"${value.textFilter['title']}"`);
-      } else {
-        query.switchValueInAtom('title', 2, undefined);
-      }
-      if (value.sort && value.sort.field) {
-        const direction = value.sort.direction === 'down' ? '-' : '';
-        query.switchValueInAtom('sort', 2, `${direction}${value.sort.field}`);
-      } else {
-        query.switchValueInAtom('sort', 2, undefined);
-      }
-
-      this._listOptions.queryString = query.query || '';
+  setListOptions(value: ListOptions): void {
+    this.pending?.unsubscribe();
+    const hash = value?.hash;
+    if (!hash || value.queryString) {
+      this.updateQuery(value?.queryString);
+      return;
     }
 
-    this.onChange();
+    const current = this.listOptions.value;
+    if (hash === current.hash && current.queryString) return;
+
+    // A hash may be usable by the search endpoint even without its saved text.
+    this.pending = this.dataService
+      .getSearchQuery(hash)
+      .pipe(
+        map((saved) => saved?.query_string || ''),
+        defaultIfEmpty(''),
+        catchError(() => of('')),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((query) => this.publish(query, hash));
   }
 
-  convertQueryToListOptions(): void {
-    const query = new OQLParseListener(this._listOptions.queryString);
-    const sort = query.getValueInAtom('sort', 2);
-    if (sort) {
-      this._listOptions.sort = {
-        direction: sort[0] === '-' ? 'down' : 'up',
-        field: (sort[0] === '-' ? sort.slice(1) : sort) as SortFields,
-      };
-    } else {
-      this._listOptions.sort = {
-        direction: undefined,
-        field: undefined,
-      };
+  updateQuery(value: string): void {
+    this.pending?.unsubscribe();
+    this.publish(value);
+  }
+
+  updateListOptions(value: ListOptions): void {
+    if (!value) return;
+    this.pending?.unsubscribe();
+    const options = { ...this.listOptions.value, ...value };
+    const query = new OQLParseListener(options.queryString || '');
+    if (!query.errors.length) {
+      // switchValueInAtom toggles an existing value. Changing grouping must
+      // not inadvertently toggle the sort or a text filter off.
+      for (const key of ['key', 'title']) {
+        const next = options.textFilter?.[key] || '';
+        if (next !== query.getValueInAtom(key, 2)) {
+          query.switchValueInAtom(key, 2, next || undefined);
+        }
+      }
+      const sort = options.sort;
+      const nextSort = sort?.field
+        ? (sort.direction === 'down' ? '-' : '') + sort.field
+        : '';
+      if (nextSort !== query.getValueInAtom('sort', 2)) {
+        query.switchValueInAtom('sort', 2, nextSort || undefined);
+      }
     }
-
-    this._listOptions.textFilter['title'] = query.getValueInAtom('title', 2);
-    this._listOptions.textFilter['key'] = query.getValueInAtom('key', 2);
+    this.publish(query.query, options.queryString ? '' : options.hash, options);
   }
 
-  onChange(): void {
-    if (this._listOptions.queryString) {
-      this._listOptions.hash = Md5.hashStr(
-        this._listOptions.queryString.trim() || '',
-      );
-      this.convertQueryToListOptions();
-      this.listOptions.next({ ...this._listOptions });
-    }
+  private publish(
+    value: string,
+    fallbackHash = '',
+    options = this.listOptions.value,
+  ): void {
+    const queryString = value?.trim() || '';
+    const query = new OQLParseListener(queryString);
+    const read = (field: string) =>
+      query.errors.length ? '' : query.getValueInAtom(field, 2);
+    const sort = read('sort');
+    this.listOptions.next({
+      ...options,
+      queryString,
+      hash: queryString ? Md5.hashStr(queryString) : fallbackHash,
+      sort: sort
+        ? {
+            direction: sort.startsWith('-') ? 'down' : 'up',
+            field: sort.replace(/^-/, '') as SortFields,
+          }
+        : {},
+      textFilter: { title: read('title'), key: read('key') },
+      group: { ...options.group },
+    });
   }
+
   filterByBar(
     name: string,
     value: { id: string; title?: string; label?: string },
-  ) {
-    const stringValue = value.label || value.title;
-
-    this._listOptions.queryString = new OQLParseListener(
-      this._listOptions.queryString,
-    ).switchValueInAtom(name, 2, stringValue).query;
-
-    this.onChange();
+  ): void {
+    const query = new OQLParseListener(
+      this.listOptions.value.queryString || '',
+    );
+    if (!name || query.errors.length) return;
+    this.updateQuery(
+      query.switchValueInAtom(name, 2, value.label || value.title).query,
+    );
   }
 }

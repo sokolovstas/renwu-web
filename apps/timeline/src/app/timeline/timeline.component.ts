@@ -780,6 +780,7 @@ export class TimelineComponent {
       this.queryHash.set(routeHash);
       if (!routeHash) {
         this.queryString.set('');
+        this.searchService.updateQuery('');
         return;
       }
       const options = new ListOptions();
@@ -1281,21 +1282,7 @@ export class TimelineComponent {
   }
 
   protected onQueryChanged(query: string): void {
-    const next = (query || '').trim();
-    if (!next) {
-      // RwSearchService.onChange() ignores empty query — clear filter locally.
-      this.queryString.set('');
-      this.queryHash.set('');
-      this.pushedQueryHash = '';
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { query_hash: null },
-        queryParamsHandling: 'merge',
-      });
-      this.requestReload();
-      return;
-    }
-    this.searchService.updateQuery(next);
+    this.searchService.updateQuery(query);
   }
 
   protected onTimelineDragStart(): void {
