@@ -20,7 +20,6 @@ export class RwTooltipDirective implements OnDestroy {
   private el = inject(ElementRef);
 
   showTimeout: ReturnType<typeof globalThis.setTimeout> | -1 = -1;
-  floatingCleanup: () => void;
 
   @Input()
   set rwTooltip(value: string) {
@@ -109,7 +108,7 @@ export class RwTooltipDirective implements OnDestroy {
       if (!this.tooltip) {
         return;
       }
-      this.showTimeout = globalThis.setTimeout(() => this.place());
+      this.place();
     }, this.tooltipTimeout);
   }
 

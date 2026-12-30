@@ -1,4 +1,4 @@
-import { ComponentRef, ElementRef, Injectable, Type } from '@angular/core';
+import { ComponentRef, Injectable, Type } from '@angular/core';
 import {
   Placement,
   autoUpdate,
@@ -16,6 +16,8 @@ export class Tooltip<T> {
 
   constructor(componentRef: ComponentRef<T>) {
     this.componentRef = componentRef;
+    // Both plain and custom hints start unpositioned in the shared overlay.
+    componentRef.location.nativeElement.style.visibility = 'hidden';
   }
 }
 
@@ -69,36 +71,40 @@ export class RwTooltipService {
     element: HTMLElement,
     options?: { placements?: Placement },
   ) {
+    if (!tooltip || tooltip.componentRef.hostView.destroyed) return;
+    tooltip.floatingCleanup?.();
+    const ref = tooltip.componentRef;
+    const host: HTMLElement = ref.location.nativeElement;
+    // Render projected content before measuring. Hidden elements still participate in layout.
+    ref.changeDetectorRef.detectChanges();
+    let revision = 0;
     const compute = async () => {
-      const { x, y } = await computePosition(
-        element,
-        tooltip.componentRef.location.nativeElement,
-        {
-          placement: options?.placements,
-          middleware: [offset({ mainAxis: 10 }), flip(), shift()],
-        },
-      );
-
-      (
-        tooltip.componentRef.injector.get(ElementRef)
-          .nativeElement as HTMLElement
-      ).style.left = `${x}px`;
-      (
-        tooltip.componentRef.injector.get(ElementRef)
-          .nativeElement as HTMLElement
-      ).style.top = `${y}px`;
+      const current = ++revision;
+      const { x, y } = await computePosition(element, host, {
+        placement: options?.placements,
+        middleware: [offset({ mainAxis: 10 }), flip(), shift({ padding: 6 })],
+      });
+      if (current !== revision || ref.hostView.destroyed) return;
+      if (!element.isConnected || !element.getClientRects().length) {
+        host.style.visibility = 'hidden';
+        return;
+      }
+      host.style.left = `${x}px`;
+      host.style.top = `${y}px`;
+      host.style.removeProperty('visibility');
     };
 
-    tooltip.floatingCleanup = autoUpdate(
-      element,
-      tooltip.componentRef.location.nativeElement,
-      compute,
-    );
+    const stop = autoUpdate(element, host, compute);
+    tooltip.floatingCleanup = () => {
+      ++revision;
+      stop();
+    };
   }
   addWithType<T>(
     contentType: Type<T>,
     data: { [P in keyof T]?: T[P] },
   ): Tooltip<T> {
+    if (!this.container) return null;
     const componentRef = this.container.target.createComponent(contentType);
 
     const tooltip = new Tooltip(componentRef);
@@ -112,15 +118,12 @@ export class RwTooltipService {
   }
   remove(tooltip: Tooltip<unknown>): void {
     const index = this.tooltips.indexOf(tooltip);
-    if (index > -1) {
-      this.tooltips.splice(index, 1);
-    }
-    if (tooltip.floatingCleanup) {
-      tooltip.floatingCleanup();
-    }
+    if (index < 0) return;
+    this.tooltips.splice(index, 1);
+    tooltip.floatingCleanup?.();
     tooltip.componentRef.destroy();
   }
   removeAll(): void {
-    this.tooltips.forEach((t) => this.remove(t));
+    for (const tooltip of [...this.tooltips]) this.remove(tooltip);
   }
 }
