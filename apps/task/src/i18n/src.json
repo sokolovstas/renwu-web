@@ -47,5 +47,9 @@
   "close-task": "task.close-task",
   "status-actions": "task.status-actions",
   "jira-placeholder": "task.jira-placeholder",
-  "sections": "task.sections"
+  "sections": "task.sections",
+  "custom-fields-empty": "task.custom-fields-empty",
+  "history-loading": "task.history-loading",
+  "history-failed": "task.history-failed",
+  "retry": "task.retry"
 }

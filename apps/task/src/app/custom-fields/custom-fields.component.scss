@@ -1,19 +1,45 @@
-.custom-field-block {
-  padding-top: 0.15rem;
+:host {
+  display: block;
+  padding: 16px 8px 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
-
-.custom-field-link {
-  color: var(--accent-color, #2563eb);
-  text-align: left;
+h2 {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 18px;
+}
+p {
+  margin: 0;
+  color: var(--gray-700);
+}
+section + section {
+  margin-top: 12px;
+}
+h3 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-700);
+  margin: 0 0 4px;
+}
+a {
+  color: var(--nav-active);
   text-decoration: underline;
-  text-underline-offset: 0.12em;
-  background: none;
-  border: 0;
+  text-underline-offset: 3px;
+}
+a:focus-visible {
+  outline: 2px solid var(--accent-color);
+}
+small {
+  color: var(--gray-600);
+  margin-left: 0.5rem;
+}
+li + li {
+  margin-top: 6px;
+}
+ul {
   padding: 0;
-  cursor: pointer;
-  font: inherit;
-
-  &:hover {
-    opacity: 0.85;
-  }
+  margin: 0;
+  list-style: none;
 }

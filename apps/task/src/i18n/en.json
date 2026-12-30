@@ -47,5 +47,9 @@
   "close-task": "Close task",
   "status-actions": "Change status",
   "jira-placeholder": "Key or URL",
-  "sections": "Task sections"
+  "sections": "Task sections",
+  "custom-fields-empty": "No external links yet.",
+  "history-loading": "Loading history…",
+  "history-failed": "Could not load task history.",
+  "retry": "Retry"
 }

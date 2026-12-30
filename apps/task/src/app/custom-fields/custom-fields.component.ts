@@ -1,9 +1,5 @@
 import { AsyncPipe } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwIssueService } from '@renwu/core';
 import { map, shareReplay } from 'rxjs';
@@ -38,13 +34,6 @@ export class CustomFieldsComponent {
     map((issue) => normalizeCustomFields(issue?.custom_fields)),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
-
-  openLink(url: string): void {
-    if (!url) {
-      return;
-    }
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
 }
 
 function normalizeCustomFields(
@@ -70,7 +59,11 @@ function normalizeCustomFields(
       });
       continue;
     }
-    if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    if (
+      typeof value === 'string' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean'
+    ) {
       out.push({
         key,
         labelKey: labelKeyFor(key),

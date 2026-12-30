@@ -1,0 +1,37 @@
+:host {
+  display: block;
+  padding: 16px 8px 8px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+h2 {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 18px;
+}
+p {
+  margin: 0;
+  color: var(--gray-700);
+}
+
+.events {
+  max-height: min(28rem, 60dvh);
+  overflow-y: auto;
+}
+renwu-issue-history-item {
+  padding: 10px 0;
+}
+renwu-issue-history-item:not(:empty) + renwu-issue-history-item:not(:empty) {
+  border-top: 1px solid var(--gray-200);
+}
+[role='alert'] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--error-color);
+}
+rw-button {
+  color: var(--nav-active);
+}

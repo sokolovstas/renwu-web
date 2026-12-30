@@ -47,5 +47,9 @@
   "close-task": "关闭任务",
   "status-actions": "更改状态",
   "jira-placeholder": "键或链接",
-  "sections": "任务分区"
+  "sections": "任务分区",
+  "custom-fields-empty": "暂无外部链接。",
+  "history-loading": "正在加载历史记录…",
+  "history-failed": "无法加载历史记录。",
+  "retry": "重试"
 }

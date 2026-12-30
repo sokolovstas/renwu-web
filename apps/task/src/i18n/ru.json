@@ -47,5 +47,9 @@
   "close-task": "Закрыть карточку",
   "status-actions": "Сменить статус",
   "jira-placeholder": "Ключ или URL",
-  "sections": "Разделы задачи"
+  "sections": "Разделы задачи",
+  "custom-fields-empty": "Внешних ссылок пока нет.",
+  "history-loading": "Загружаем историю…",
+  "history-failed": "Не удалось загрузить историю.",
+  "retry": "Повторить"
 }
