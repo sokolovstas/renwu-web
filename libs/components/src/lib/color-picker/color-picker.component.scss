@@ -26,6 +26,11 @@
     cursor: default;
   }
 }
+.trigger-content {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
 .sample {
   display: inline-block;
   width: 22px;

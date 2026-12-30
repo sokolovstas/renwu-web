@@ -11,12 +11,14 @@
     [timeout]="0"
     (clicked)="openPopup()"
   >
-    <span
-      class="sample"
-      [class.automatic]="!displayHex"
-      [style.background-color]="displayHex"
-    ></span>
-    <rw-icon icon="keyboard_arrow_down" size="small" aria-hidden="true" />
+    <span class="trigger-content" aria-hidden="true">
+      <span
+        class="sample"
+        [class.automatic]="!displayHex"
+        [style.background-color]="displayHex"
+      ></span>
+      <rw-icon icon="keyboard_arrow_down" size="small" />
+    </span>
   </rw-button>
 </div>
 <rw-dropdown
