@@ -3,7 +3,7 @@
     {
       "element": "renwu-task-description",
       "order": 10,
-      "icon": "document",
+      "icon": "pen",
       "titleKey": "task.description",
       "wrapperClass": "col-span-2"
     },
@@ -18,7 +18,7 @@
       "element": "renwu-task-links",
       "order": 25,
       "icon": "link",
-      "titleKey": "task.links",
+      "titleKey": "task.dependencies",
       "wrapperClass": "col-span-2"
     },
     {

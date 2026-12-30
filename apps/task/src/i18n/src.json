@@ -54,5 +54,6 @@
   "retry": "task.retry",
   "section-loading": "task.section-loading",
   "documents-save-first": "task.documents-save-first",
-  "subtask-failed": "task.subtask-failed"
+  "subtask-failed": "task.subtask-failed",
+  "dependencies": "task.dependencies"
 }

@@ -119,41 +119,36 @@
 }
 .task-section-tabs {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
-  padding: 8px 5px;
+  gap: 3px;
+  padding: 6px 5px;
   border-block: 1px solid var(--gray-200);
   color: var(--gray-700);
 }
 .task-section-tab {
-  position: relative;
-  display: inline-flex;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 76px;
 }
 .task-section-tab rw-button {
-  min-width: 34px;
+  width: 100%;
   min-height: 34px;
 }
 .task-section-tab rw-button[aria-selected='true'] {
-  background: color-mix(in srgb, var(--accent-color) 10%, transparent);
   color: var(--nav-active);
 }
 .task-section-tab-badge {
-  position: absolute;
-  top: -4px;
-  right: -5px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--nav-active);
-  color: var(--white);
-  font-size: 10px;
+  display: block;
+  margin-inline-start: -2px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   font-weight: 600;
-  pointer-events: none;
+}
+.task-section-tab-badge.large {
+  font-size: 10px;
+  letter-spacing: -0.25px;
 }
 .task-section-panel {
   width: 100%;
@@ -229,18 +224,11 @@ footer {
   .task-section-tabs {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 7px 4px;
+    gap: 3px;
     justify-items: center;
   }
   .task-section-tab {
     width: 100%;
-    justify-content: center;
-  }
-  .task-section-tab rw-button {
-    width: 100%;
-  }
-  .task-section-tab-badge {
-    right: 4px;
   }
 }
 @container (max-width:325px) {

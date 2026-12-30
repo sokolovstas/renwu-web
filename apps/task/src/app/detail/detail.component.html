@@ -299,6 +299,8 @@
               @let meta = resolveSectionMeta(section);
               @let count = sectionCount(counts, section.element);
               @let selected = activeSection() === section.element;
+              @let label =
+                (meta.titleKey | transloco) + (count ? ' (' + count + ')' : '');
               <div class="task-section-tab">
                 <rw-button
                   typeButton="quiet"
@@ -306,26 +308,30 @@
                   [id]="'tab-' + section.element"
                   [attr.aria-controls]="'panel-' + section.element"
                   [attr.aria-selected]="selected"
-                  [attr.aria-label]="
-                    (meta.titleKey | transloco) +
-                    (count ? ' (' + count + ')' : '')
-                  "
+                  [attr.aria-label]="label"
                   [tabindex]="
                     selected || (!activeSection() && i === 0) ? 0 : -1
                   "
                   [iconClass]="meta.icon"
                   iconSize="normal"
-                  padding="8px"
+                  padding="6px 0"
+                  [timeout]="0"
                   [selected]="selected"
-                  [rwTooltip]="meta.titleKey | transloco"
+                  [rwTooltip]="label"
+                  [tooltipOnFocus]="true"
+                  [tooltipTimeout]="300"
                   tooltipPlacement="top"
                   (clicked)="selectSection(section.element)"
-                />
-                @if (count > 0) {
-                  <span class="task-section-tab-badge" aria-hidden="true">{{
-                    count > 99 ? '99+' : count
-                  }}</span>
-                }
+                >
+                  @if (count > 0) {
+                    <span
+                      class="task-section-tab-badge"
+                      [class.large]="count > 99"
+                      aria-hidden="true"
+                      >{{ count > 99 ? '99+' : count }}</span
+                    >
+                  }
+                </rw-button>
               </div>
             }
           </div>

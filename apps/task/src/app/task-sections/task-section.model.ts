@@ -22,9 +22,9 @@ export const TASK_SECTION_META: Record<
   string,
   { icon: IconName; titleKey: string }
 > = {
-  'renwu-task-description': { icon: 'document', titleKey: 'task.description' },
+  'renwu-task-description': { icon: 'pen', titleKey: 'task.description' },
   'renwu-task-todo': { icon: 'todo', titleKey: 'task.todo' },
-  'renwu-task-links': { icon: 'link', titleKey: 'task.links' },
+  'renwu-task-links': { icon: 'link', titleKey: 'task.dependencies' },
   'renwu-task-custom-fields': {
     icon: 'external',
     titleKey: 'task.custom-fields',
