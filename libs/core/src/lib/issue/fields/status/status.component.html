@@ -1,13 +1,10 @@
 <div
   class="status"
   [class.placeholder]="!value"
+  [attr.title]="label || null"
   [style.background-color]="color"
-  [style.border-color]="color"
+  [style.color]="foreground"
+  [style.font-size.px]="fontSizePx && fontSizePx > 0 ? fontSizePx : null"
 >
-  <span
-    class="status-label"
-    [style.font-size]="labelFontStyle()"
-    [style.padding]="paddingStatus"
-    >{{ label }}</span
-  >
+  <span class="status-label">{{ label }}</span>
 </div>
