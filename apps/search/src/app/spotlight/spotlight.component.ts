@@ -25,11 +25,11 @@ import {
   RwButtonComponent,
   RwIconComponent,
   RwTextInputComponent,
+  RwTooltipDirective,
 } from '@renwu/components';
 import {
   AvatarComponent,
   Issue,
-  IssueAssigneesComponent,
   IssuePriorityComponent,
   IssueStatusComponent,
   IssueTypeComponent,
@@ -83,13 +83,13 @@ const createInlineLoader = (languages: Array<string>): InlineLoader => {
     FormsModule,
     RwButtonComponent,
     RwTextInputComponent,
+    RwTooltipDirective,
     TranslocoPipe,
     RwIconComponent,
     AvatarComponent,
     IssueTypeComponent,
     IssuePriorityComponent,
     IssueStatusComponent,
-    IssueAssigneesComponent,
   ],
   providers: [
     {

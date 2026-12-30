@@ -29,13 +29,12 @@ describe('spotlight search', () => {
         },
       ],
     });
-    const component = TestBed.createComponent(
-      SearchSpotlightComponent,
-    ).componentInstance;
+    const fixture = TestBed.createComponent(SearchSpotlightComponent);
+    const component = fixture.componentInstance;
     const result = jest.fn();
     const sub = component.view$.subscribe(result);
     const latest = () => result.mock.calls.at(-1)[0];
-    return { sidebar, data, component, sub, latest };
+    return { sidebar, data, fixture, component, sub, latest };
   }
   beforeEach(() => {
     jest.useFakeTimers();
@@ -51,6 +50,28 @@ describe('spotlight search', () => {
     expect(latest().items[0].subtitle).toBe('APP-1');
     component.onPanelKeydown(event('Enter'));
     expect(sidebar.setCurrentTask).toHaveBeenCalledWith(task);
+    sub.unsubscribe();
+  });
+
+  it('keeps the indicator and row content mounted when selection moves', () => {
+    const { fixture, component, data, sub } = setup();
+    fixture.componentRef.setInput('variant', 'page');
+    data.getUserTasks.mockReturnValue(
+      of([task, { ...task, id: '2', key: 'APP-2' }]),
+    );
+    component.retry();
+    fixture.detectChanges();
+    const rows = fixture.nativeElement.querySelectorAll('[role="option"]');
+    expect(rows.length).toBe(2);
+    const arrows = Array.from(
+      fixture.nativeElement.querySelectorAll('.open-indicator'),
+    );
+    expect(arrows).toHaveLength(2);
+    rows[1].dispatchEvent(new MouseEvent('mousemove'));
+    fixture.detectChanges();
+    expect(rows[1].getAttribute('aria-selected')).toBe('true');
+    expect(rows[0].querySelector('.open-indicator')).toBe(arrows[0]);
+    expect(rows[1].querySelector('.open-indicator')).toBe(arrows[1]);
     sub.unsubscribe();
   });
 

@@ -67,7 +67,7 @@
   color: var(--gray-600);
   border-bottom: 1px solid var(--gray-200);
   &:focus-within {
-    color: var(--accent-secondary-color);
+    color: var(--nav-active);
   }
 }
 .search-spotlight--page .search-spotlight__input-row {
@@ -127,75 +127,89 @@
 .search-spotlight__group-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 14px 12px 6px;
+  gap: 7px;
+  padding: 16px 10px 6px;
   margin: 0;
+  color: var(--gray-700);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
-  color: var(--gray-600);
   span {
-    border-radius: 20px;
-    padding: 1px 7px;
-    font-size: 12px;
-    background: var(--gray-100);
+    color: var(--gray-600);
+    font-size: 13px;
     font-variant-numeric: tabular-nums;
+    font-weight: 500;
   }
 }
 
 .search-spotlight__item {
   display: flex;
+  position: relative;
   align-items: center;
   min-width: 0;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 11px;
+  gap: 10px;
+  padding: 10px 32px 10px 10px;
+  border-radius: 9px;
   cursor: pointer;
   &--active {
-    background: color-mix(in srgb, var(--accent-color) 11%, var(--white));
+    background: color-mix(in srgb, var(--nav-active) 10%, var(--white));
     box-shadow: inset 3px 0 var(--accent-primary-color);
+    .open-indicator {
+      visibility: visible;
+    }
   }
 }
 .search-spotlight__item-icon {
-  display: flex;
+  display: grid;
   flex: none;
+  place-items: center;
   width: 32px;
   height: 32px;
-  justify-content: center;
-  align-items: center;
-  border-radius: 10px;
-  background: var(--gray-100);
-  color: var(--accent-secondary-color);
+  color: var(--nav-active);
+  &.issue-icon {
+    width: 25px;
+    height: 25px;
+    align-self: flex-start;
+    border-radius: 7px;
+    background: var(--gray-100);
+    font-size: 14px;
+  }
 }
 .search-spotlight__item-body {
   flex: 1;
   min-width: 0;
 }
-.search-spotlight__item-meta,
-.search-spotlight__item-assignee {
+.search-spotlight__item-meta {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   min-width: 0;
-  column-gap: 9px;
-  row-gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 4px;
   font-size: 12px;
-  color: var(--gray-600);
+  color: var(--gray-700);
+  renwu-issue-status {
+    max-width: min(100%, 20ch);
+  }
 }
 .search-spotlight__item-key {
-  color: var(--accent-secondary-color);
-  font-weight: 600;
+  color: var(--nav-active);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .search-spotlight__item-assignee {
-  margin-left: auto;
-  gap: 5px;
-}
-.search-spotlight__item-assignee span {
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-  max-width: 18ch;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  margin-inline-start: auto;
+  gap: 6px;
+  span {
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    max-width: 24ch;
+  }
 }
 .search-spotlight__item-name,
 .search-spotlight__item-snippet {
@@ -208,19 +222,20 @@
 }
 .search-spotlight__item-name {
   font-size: 15px;
-  font-weight: 550;
-}
-.search-spotlight__item-meta + .search-spotlight__item-name {
-  margin-top: 4px;
+  font-weight: 500;
 }
 .search-spotlight__item-snippet {
   font-size: 13px;
-  color: var(--gray-600);
-  margin-top: 3px;
+  color: var(--gray-700);
+  margin-top: 4px;
 }
+// Keep the title and assignee columns fixed during pointer and keyboard navigation.
 .open-indicator {
-  flex: none;
-  color: var(--accent-secondary-color);
+  position: absolute;
+  inset-inline-end: 10px;
+  visibility: hidden;
+  pointer-events: none;
+  color: var(--nav-active);
 }
 
 .search-spotlight__hint {
@@ -259,7 +274,7 @@
   }
   .search-spotlight__item {
     gap: 8px;
-    padding: 11px 9px;
+    padding: 10px 8px;
     align-items: flex-start;
   }
   .search-spotlight__item-name {
