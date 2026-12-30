@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { Mentions, MentionsConfig, RW_MENTIONS_MODULE_CONFIG } from './mentions-config';
+import { MentionsConfig, RW_MENTIONS_MODULE_CONFIG } from './mentions-config';
 import { MentionsDirective } from './mentions.directive';
 
 interface TestItem {
@@ -49,7 +49,11 @@ class HostComponent {
   @ViewChild(MentionsDirective, { static: true }) directive: MentionsDirective;
 
   getItems = jest.fn((filter: string) => of([{ label: filter || 'all' }]));
-  mentionSelect = jest.fn((item: TestItem) => `@${item.label}`);
+  mentionSelect = jest.fn((item: unknown) => {
+    if (!item || typeof item !== 'object' || !('label' in item))
+      throw new Error('Missing mention label');
+    return `@${item.label}`;
+  });
 
   config: MentionsConfig = {
     mentions: [
@@ -58,7 +62,7 @@ class HostComponent {
         itemComponent: TestItemComponent,
         getItems: this.getItems,
         mentionSelect: this.mentionSelect,
-      } as Mentions<TestItem>,
+      },
     ],
   };
 

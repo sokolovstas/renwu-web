@@ -26,7 +26,7 @@ describe('BaseMentionsListComponent', () => {
       imports: [BaseMentionsListComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(BaseMentionsListComponent);
+    fixture = TestBed.createComponent(BaseMentionsListComponent<TestItem>);
     component = fixture.componentInstance;
     component.itemComponent = TestItemComponent;
   });
@@ -112,6 +112,7 @@ describe('BaseMentionsListComponent', () => {
     it('positions the list below an <input> element using caret coordinates', () => {
       const input = document.createElement('input');
       input.value = 'hello @j';
+      input.style.border = '1px solid';
       input.style.lineHeight = '20px';
       input.style.fontSize = '14px';
       document.body.appendChild(input);
@@ -120,13 +121,10 @@ describe('BaseMentionsListComponent', () => {
       setItems([{ label: 'a' }]);
       component.position(input);
 
-      expect(component.coords).toEqual(
-        expect.objectContaining({
-          top: expect.any(Number),
-          left: expect.any(Number),
-        }),
-      );
-      expect(fixture.nativeElement.style.position).toBe('absolute');
+      const style = (fixture.nativeElement as HTMLElement).style;
+      expect(style.position).toBe('absolute');
+      expect(style.left).toMatch(/^-?\d+(\.\d+)?px$/);
+      expect(style.top).toMatch(/^-?\d+(\.\d+)?px$/);
 
       document.body.removeChild(input);
     });

@@ -26,7 +26,7 @@ describe('BaseMentionsListItemComponent', () => {
       imports: [BaseMentionsListItemComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(BaseMentionsListItemComponent);
+    fixture = TestBed.createComponent(BaseMentionsListItemComponent<TestItem>);
     component = fixture.componentInstance;
   });
 
