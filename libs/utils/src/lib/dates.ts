@@ -7,6 +7,7 @@ import {
   endOfQuarter,
   endOfSecond,
   endOfWeek,
+  endOfISOWeek,
   endOfYear,
   startOfDay,
   startOfHour,
@@ -15,6 +16,7 @@ import {
   startOfQuarter,
   startOfSecond,
   startOfWeek,
+  startOfISOWeek,
   startOfYear,
 } from 'date-fns';
 
@@ -22,52 +24,29 @@ export function parseRelativeDate(
   value: string,
   type: 'from' | 'to' | '' = '',
 ): Date {
-  // -2d - now minus 2 days
-  // now-2d - now minus 2 days
-  // - d - one day before
-  // -y/y - start of prev year
-  const relativeTimeRe = /(([-+]\d*)\s*(m|M|y|h|d|w)|now)\/?(m|M|y|h|d|w|q)?/;
-  const parsed = relativeTimeRe.exec(value);
-  if (!parsed) {
-    return new Date('!');
-  }
-  let date: Date;
-  if (parsed[1] === 'now') {
-    date = new Date();
-  }
-  if (parsed[1] && parsed[3]) {
-    date = new Date();
-    switch (parsed[3]) {
-      case 'm':
-        date = add(date, { minutes: Number(parsed[2]) });
-        break;
-      case 'M':
-        date = add(date, { months: Number(parsed[2]) });
-        break;
-      case 'y':
-        date = add(date, { years: Number(parsed[2]) });
-        break;
-      case 'h':
-        date = add(date, { hours: Number(parsed[2]) });
-        break;
-      case 'd':
-        date = add(date, { days: Number(parsed[2]) });
-        break;
-      case 'w':
-        date = add(date, { weeks: Number(parsed[2]) });
-        break;
-    }
-  }
-  if (parsed[4] && type === 'from') {
-    date = startOf(date, parsed[3] as TimeUnit);
-  }
-  if (parsed[4] && type === 'to') {
-    date = endOf(date, parsed[3] as TimeUnit);
-  }
-  if (!date) {
-    return new Date('!');
-  }
-  return date;
+  const match = /^(now)?(?:([-+])(\d*)\s*([mMyhdw]))?(?:\/([mMyhdwq]))?$/.exec(
+    value.trim(),
+  );
+  if (!match || (!match[1] && !match[2])) return new Date(NaN);
+  const [, , sign, digits, unit, rounding] = match;
+  const offset = (sign === '-' ? -1 : 1) * Number(digits || 1);
+  const units = {
+    m: 'minutes',
+    M: 'months',
+    y: 'years',
+    h: 'hours',
+    d: 'days',
+    w: 'weeks',
+  } as const;
+  const date = unit
+    ? add(new Date(), { [units[unit as keyof typeof units]]: offset })
+    : new Date();
+  if (!rounding || !type) return date;
+  if (rounding === 'w')
+    return type === 'from' ? startOfISOWeek(date) : endOfISOWeek(date);
+  return type === 'from'
+    ? startOf(date, rounding as TimeUnit)
+    : endOf(date, rounding as TimeUnit);
 }
 
 export type TimeUnit =
