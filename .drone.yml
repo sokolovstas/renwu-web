@@ -139,9 +139,10 @@ steps:
         from_secret: prod_ssh_key
       port: 22
       script:
+        - set -e
         - cd /opt/renwu/
-        - docker compose pull
-        - docker compose up -d --force-recreate --no-deps client-web
+        - docker compose pull client-web
+        - docker compose up --force-recreate --no-deps --exit-code-from client-web client-web
     when:
       event:
         - promote
@@ -180,9 +181,10 @@ steps:
         from_secret: prod_ssh_key
       port: 22
       script:
+        - set -e
         - cd /opt/renwu-dev/
-        - docker compose pull
-        - docker compose up -d --force-recreate --no-deps client-web
+        - docker compose pull client-web
+        - docker compose up --force-recreate --no-deps --exit-code-from client-web client-web
     when:
       event:
         - promote
@@ -223,9 +225,10 @@ steps:
         from_secret: prod_ssh_key
       port: 22
       script:
+        - set -e
         - cd /opt/renwu-dev/
-        - docker compose pull
-        - docker compose up -d --force-recreate --no-deps client-web
+        - docker compose pull client-web
+        - docker compose up --force-recreate --no-deps --exit-code-from client-web client-web
     when:
       branch:
         - 1.4
