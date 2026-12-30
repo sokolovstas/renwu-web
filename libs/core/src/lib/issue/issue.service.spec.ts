@@ -5,6 +5,7 @@ import { provideLocationMocks } from '@angular/common/testing';
 import { provideRouter } from '@angular/router';
 import { EMPTY, firstValueFrom, of, Subject, throwError } from 'rxjs';
 import { RwAlertService, RwToastService } from '@renwu/components';
+import { RwUserService } from '../user/user.service';
 import { Status } from '../settings/dictionary.model';
 import { RwContainerService } from '../container/container.service';
 import { RwDataService } from '../data/data.service';
@@ -79,6 +80,9 @@ describe('RwIssueService', () => {
               of({ id: '1', key: 'LAST-1', container: settingsService.user.last_used_container }),
             ),
             getIssue,
+            addFavoriteIssue: jest.fn().mockReturnValue(of({ result: 'OK' })),
+            deleteFavoriteIssue: jest.fn().mockReturnValue(of({ result: 'OK' })),
+            addInIssueWatchers: jest.fn().mockReturnValue(of({ result: 'OK' })),
             changeStatusIssue: jest.fn().mockReturnValue(of({ result: 'OK' })),
             getIssueTransitions: jest.fn().mockReturnValue(of([])),
             saveIssue: jest.fn().mockReturnValue(of({})),
@@ -160,6 +164,62 @@ describe('RwIssueService', () => {
       });
     },
   ));
+
+  describe('personal task controls', () => {
+    let service: RwIssueService;
+    let api: RwDataService;
+    beforeEach(() => {
+      service = TestBed.inject(RwIssueService);
+      api = TestBed.inject(RwDataService);
+      jest.spyOn(TestBed.inject(RwUserService), 'getId').mockReturnValue('me');
+      service.patchIssue({ id: '1', key: 'P-1', fav_users: null });
+      service.setPrevState();
+    });
+    it('handles omitted favorites and does not autosave unrelated edits', async () => {
+      const seen: boolean[] = [];
+      const sub = service.favorite.subscribe((v) => seen.push(v));
+      service.patchIssue({ title: 'unsaved' });
+      await firstValueFrom(service.setFavorite(true));
+      await firstValueFrom(service.setFavorite(true));
+      await firstValueFrom(service.setFavorite(false));
+      expect(seen).toEqual([true, false]);
+      expect(api.addFavoriteIssue).toHaveBeenCalledTimes(1);
+      expect(api.deleteFavoriteIssue).toHaveBeenCalledTimes(1);
+      expect(api.saveIssue).not.toHaveBeenCalled();
+      expect(service.prevValue.value.title).not.toBe('unsaved');
+      sub.unsubscribe();
+    });
+    it('does not remove other users or update the current issue on a failed or stale request', async () => {
+      const before = ['other', 'me'];
+      service.patchIssue({ fav_users: before });
+      jest.mocked(api.deleteFavoriteIssue).mockReturnValueOnce(EMPTY);
+      await firstValueFrom(service.setFavorite(false));
+      expect(service.issueForm.controls.fav_users.value).toEqual([
+        'other',
+        'me',
+      ]);
+      const reply = new Subject<{ result: 'OK' }>();
+      jest.mocked(api.deleteFavoriteIssue).mockReturnValueOnce(reply);
+      const pending = firstValueFrom(service.setFavorite(false));
+      service.patchIssue({ id: '2', fav_users: ['new', 'me'] });
+      reply.next({ result: 'OK' });
+      await pending;
+      expect(before).toEqual(['other', 'me']);
+      expect(service.issueForm.controls.fav_users.value).toEqual(['new', 'me']);
+      expect(api.saveIssue).not.toHaveBeenCalled();
+    });
+    it('reflects watcher changes once and skips a redundant task update', async () => {
+      getIssue.mockReturnValueOnce(of({ id: '1', watchers: [{ id: 'me' }] }));
+      const seen: boolean[] = [];
+      const sub = service.watchingSelf.subscribe((v) => seen.push(v));
+      await firstValueFrom(service.toggleWatchingSelf());
+      expect(seen).toEqual([true]);
+      expect(api.addInIssueWatchers).toHaveBeenCalledWith('1');
+      expect(api.saveIssue).not.toHaveBeenCalled();
+      expect(service.prevValue.value.watchers).toEqual([{ id: 'me' }]);
+      sub.unsubscribe();
+    });
+  });
 
   describe('status changes', () => {
     const from = { id: 'from', label: 'Open' } as Status;

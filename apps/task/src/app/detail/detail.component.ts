@@ -113,6 +113,8 @@ export class DetailComponent implements OnDestroy {
 
   fieldSettingsOpen = signal(false);
   jiraBusy = signal(false);
+  favoriteBusy = signal(false);
+  watchBusy = signal(false);
   creating = signal(false);
   /** Active section tab element tag; null = panel collapsed. */
   activeSection = signal<string | null>(null);
@@ -575,16 +577,24 @@ export class DetailComponent implements OnDestroy {
     }
     return;
   }
-  async addToFav() {
-    await firstValueFrom(this.issueService.setFavorite(true));
-  }
-  async removeFromFav() {
-    await firstValueFrom(this.issueService.setFavorite(false));
+  async setFavorite(value: boolean): Promise<void> {
+    if (this.favoriteBusy()) return;
+    this.favoriteBusy.set(true);
+    try {
+      await firstValueFrom(this.issueService.setFavorite(value));
+    } finally {
+      this.favoriteBusy.set(false);
+    }
   }
 
   async toggleWatch(): Promise<void> {
-    await firstValueFrom(this.issueService.toggleWatchingSelf());
-    this.cd.markForCheck();
+    if (this.watchBusy()) return;
+    this.watchBusy.set(true);
+    try {
+      await firstValueFrom(this.issueService.toggleWatchingSelf());
+    } finally {
+      this.watchBusy.set(false);
+    }
   }
 
   toggleFieldSettingsPanel(): void {

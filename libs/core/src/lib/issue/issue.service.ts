@@ -179,16 +179,22 @@ export class RwIssueService implements OnDestroy {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  favorite = merge(
+  private readonly personalChange = new Subject<void>();
+  private readonly personalState = merge(
     this.issue,
-    this.issueForm.valueChanges.pipe(map(() => this.issueForm.getRawValue())),
-  ).pipe(map((t) => t.fav_users?.includes(this.userService.getId())));
-
-  /** Current user is listed in `watchers` (also updated after watch/unwatch API). */
-  watchingSelf = merge(
-    this.issue,
-    this.issueForm.valueChanges.pipe(map(() => this.issueForm.getRawValue())),
-  ).pipe(
+    this.issueForm.valueChanges,
+    this.personalChange,
+  );
+  favorite = this.personalState.pipe(
+    map(
+      () =>
+        this.issueForm.controls.fav_users.value?.includes(
+          this.userService.getId(),
+        ) ?? false,
+    ),
+    distinctUntilChanged(),
+  );
+  watchingSelf = this.personalState.pipe(
     map(() => this.isCurrentUserWatching()),
     distinctUntilChanged(),
     shareReplay({ bufferSize: 1, refCount: true }),
@@ -596,25 +602,42 @@ export class RwIssueService implements OnDestroy {
   diffNotEmpty(diff: Partial<Issue>) {
     return Object.keys(diff).length > 0;
   }
+  private applyPersonalChange(
+    id: string,
+    patch: Pick<Issue, 'fav_users' | 'watchers'>,
+  ) {
+    if (this.issueForm.controls.id.value !== id) return;
+    // These fields have dedicated endpoints. Updating them must not save the rest of the form.
+    this.patchIssue(patch, { emitEvent: false });
+    this.prevValue.next({ ...this.prevValue.value, ...patch });
+    this.personalChange.next();
+  }
+
   setFavorite(value: boolean) {
-    const favUsers = this.issueForm.getRawValue().fav_users;
-    if (value) {
-      favUsers.push(this.userService.getId());
-      return this.dataService
-        .addFavoriteIssue(this.issueForm.getRawValue().id)
-        .pipe(
-          tap(() =>
-            this.issueForm.patchValue({
-              fav_users: favUsers,
-            }),
-          ),
+    const id = this.issueForm.controls.id.value;
+    const uid = this.userService.getId();
+    const users = this.issueForm.controls.fav_users.value ?? [];
+    if (!id || id === 'new' || !uid || users.includes(uid) === value)
+      return of(null);
+    const request = value
+      ? this.dataService.addFavoriteIssue(id)
+      : this.dataService.deleteFavoriteIssue(id);
+    return request.pipe(
+      tap(() => {
+        const current = this.issueForm.controls.fav_users.value ?? [];
+        const others = current.filter((user) => user !== uid);
+        this.applyPersonalChange(id, {
+          fav_users: value ? [...others, uid] : others,
+        });
+      }),
+      defaultIfEmpty(null),
+      catchError(() => {
+        this.toastService.error(
+          this.transloco.translate('core.failed-to-save-issue'),
         );
-    } else {
-      favUsers.splice(favUsers.indexOf(this.userService.getId()), 1);
-      return this.dataService
-        .deleteFavoriteIssue(this.issueForm.getRawValue().id)
-        .pipe(tap(() => this.issueForm.patchValue({ fav_users: favUsers })));
-    }
+        return of(null);
+      }),
+    );
   }
 
   private isCurrentUserWatching(): boolean {
@@ -627,9 +650,7 @@ export class RwIssueService implements OnDestroy {
   setWatchingSelf(watch: boolean): Observable<Issue | null> {
     const raw = this.issueForm.getRawValue();
     if (raw.id === 'new' || !raw.id) {
-      this.toastService.info(
-        this.transloco.translate('task.watch-save-first'),
-      );
+      this.toastService.info(this.transloco.translate('task.watch-save-first'));
       return of(null);
     }
     const id = String(raw.id);
@@ -638,12 +659,10 @@ export class RwIssueService implements OnDestroy {
       call.pipe(
         switchMap(() => this.dataService.getIssue(key)),
         tap((issue) => {
-          this.patchIssue(
-            { watchers: issue.watchers ?? [] },
-            { emitEvent: true },
-          );
-          this.setPrevState();
+          if (issue?.id === id)
+            this.applyPersonalChange(id, { watchers: issue.watchers ?? [] });
         }),
+        defaultIfEmpty(null),
         catchError(() => {
           this.toastService.error(
             this.transloco.translate('core.failed-to-save-issue'),

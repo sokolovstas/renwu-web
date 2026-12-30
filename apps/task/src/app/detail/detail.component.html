@@ -31,54 +31,38 @@
         }
         <div class="task-actions">
           @if (isNew === false) {
-            @if (isFavorite) {
-              <rw-button
-                typeButton="quiet"
-                iconClass="favorite-1"
-                iconSize="normal"
-                padding="7px"
-                [attr.aria-label]="'task.favorite-off' | transloco"
-                [rwTooltip]="'task.favorite-off' | transloco"
-                tooltipPlacement="bottom"
-                (clicked)="removeFromFav()"
-                [selected]="true"
-              />
-            } @else {
-              <rw-button
-                typeButton="quiet"
-                iconClass="favorite-0"
-                iconSize="normal"
-                padding="7px"
-                [attr.aria-label]="'task.favorite-on' | transloco"
-                [rwTooltip]="'task.favorite-on' | transloco"
-                tooltipPlacement="bottom"
-                (clicked)="addToFav()"
-              />
-            }
-            @if (watching) {
-              <rw-button
-                typeButton="quiet"
-                iconClass="pulse"
-                iconSize="normal"
-                padding="7px"
-                [attr.aria-label]="'task.watch-tooltip-off' | transloco"
-                [rwTooltip]="'task.watch-tooltip-off' | transloco"
-                tooltipPlacement="bottom"
-                (clicked)="toggleWatch()"
-                [selected]="true"
-              />
-            } @else {
-              <rw-button
-                typeButton="quiet"
-                iconClass="pulse-low"
-                iconSize="normal"
-                padding="7px"
-                [attr.aria-label]="'task.watch-tooltip-on' | transloco"
-                [rwTooltip]="'task.watch-tooltip-on' | transloco"
-                tooltipPlacement="bottom"
-                (clicked)="toggleWatch()"
-              />
-            }
+            @let favoriteLabel =
+              (isFavorite ? 'task.favorite-off' : 'task.favorite-on')
+                | transloco;
+            <rw-button
+              typeButton="quiet"
+              [iconClass]="isFavorite ? 'favorite-1' : 'favorite-0'"
+              iconSize="normal"
+              padding="7px"
+              [attr.aria-label]="favoriteLabel"
+              [attr.aria-pressed]="!!isFavorite"
+              [rwTooltip]="favoriteLabel"
+              tooltipPlacement="bottom"
+              (clicked)="setFavorite(!isFavorite)"
+              [disabled]="favoriteBusy()"
+              [selected]="!!isFavorite"
+            />
+            @let watchLabel =
+              (watching ? 'task.watch-tooltip-off' : 'task.watch-tooltip-on')
+                | transloco;
+            <rw-button
+              typeButton="quiet"
+              [iconClass]="watching ? 'pulse' : 'pulse-low'"
+              iconSize="normal"
+              padding="7px"
+              [attr.aria-label]="watchLabel"
+              [attr.aria-pressed]="!!watching"
+              [rwTooltip]="watchLabel"
+              tooltipPlacement="bottom"
+              (clicked)="toggleWatch()"
+              [disabled]="watchBusy()"
+              [selected]="!!watching"
+            />
           }
           <rw-button
             typeButton="quiet"
