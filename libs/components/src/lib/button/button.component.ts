@@ -116,6 +116,11 @@ export class RwButtonComponent {
   }
 
   @HostListener('click', ['$event'])
+  onHostClick(event: MouseEvent): void {
+    // Inner controls handle their own clicks, including non-bubbling events.
+    if (event.target === this.element.nativeElement) this.onClickButton(event);
+  }
+
   onClickButton(event?: MouseEvent): void {
     if (this.disabled || this.inProgress) {
       event?.preventDefault();

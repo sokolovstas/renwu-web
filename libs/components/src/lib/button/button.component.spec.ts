@@ -60,6 +60,26 @@ describe('RwButtonComponent', () => {
     expect(host.getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('emits once per inner, projected or host click, even if it does not bubble', () => {
+    const clicked = jest.fn();
+    component.clicked.subscribe(clicked);
+    fixture.componentRef.setInput('timeout', 0);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const body = host.querySelector<HTMLElement>('.button');
+    body.dispatchEvent(new Event('click'));
+    expect(clicked).toHaveBeenCalledTimes(1);
+    body.querySelector('span').click();
+    expect(clicked).toHaveBeenCalledTimes(2);
+    host.click();
+    expect(clicked).toHaveBeenCalledTimes(3);
+    fixture.componentRef.setInput('disabled', true);
+    fixture.detectChanges();
+    body.click();
+    host.click();
+    expect(clicked).toHaveBeenCalledTimes(3);
+  });
+
   it('resets double confirmation on blur', () => {
     const clicked = jest.fn();
     component.clicked.subscribe(clicked);
