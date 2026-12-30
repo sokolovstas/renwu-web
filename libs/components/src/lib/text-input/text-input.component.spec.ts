@@ -31,6 +31,23 @@ describe('RwTextInputComponent', () => {
     expect(change).toHaveBeenCalledTimes(1);
   });
 
+  it('delegates result navigation to the attached listbox without blurring', () => {
+    fixture.componentRef.setInput('listboxId', 'results');
+    fixture.componentRef.setInput('activeOptionId', 'result-2');
+    fixture.componentRef.setInput('listboxExpanded', true);
+    fixture.detectChanges();
+    const input: HTMLInputElement =
+      fixture.nativeElement.querySelector('input');
+    expect(input.getAttribute('role')).toBe('combobox');
+    expect(input.getAttribute('aria-controls')).toBe('results');
+    expect(input.getAttribute('aria-activedescendant')).toBe('result-2');
+    input.focus();
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(document.activeElement).toBe(input);
+  });
+
   it('keeps non-live input local until commit', () => {
     const change = jest.fn();
     component.registerOnChange(change);

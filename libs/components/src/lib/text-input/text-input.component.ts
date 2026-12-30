@@ -57,6 +57,12 @@ export class RwTextInputComponent implements OnDestroy, ControlValueAccessor {
   @Input()
   ariaLabel: string;
 
+  @Input() placeholder?: string;
+  /** An external listbox owns selection, Enter and Escape when configured. */
+  @Input() listboxId?: string;
+  @Input() activeOptionId?: string;
+  @Input() listboxExpanded = false;
+
   private pending: ReturnType<typeof setTimeout> | undefined;
   private liveChanged = false;
 
@@ -183,7 +189,11 @@ export class RwTextInputComponent implements OnDestroy, ControlValueAccessor {
 
   @HostListener('keydown', ['$event'])
   onKeyDownListener(event: KeyboardEvent): void {
-    if (event.isComposing || event.target !== this.container?.nativeElement)
+    if (
+      this.listboxId ||
+      event.isComposing ||
+      event.target !== this.container?.nativeElement
+    )
       return;
     if (event.key === 'Enter') {
       if (this.multiline && event.shiftKey) return;
