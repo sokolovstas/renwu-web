@@ -113,6 +113,11 @@ export class RwDropDownComponent implements OnDestroy {
   @Input()
   closeByClickActiveElement: boolean;
 
+  /** Keep small action menus anchored instead of opening a full-screen picker. */
+  @Input()
+  @HostBinding('class.compact')
+  compact = false;
+
   @Input()
   displayBackground: boolean;
 
@@ -206,7 +211,7 @@ export class RwDropDownComponent implements OnDestroy {
   }
 
   openDropdown(): void {
-    if (!this.dropDownNgIf) {
+    if (!this.dropDownNgIf || this.state === 'void') {
       this.dropDownNgIf = true;
       this.calculateBounds();
       this.cd.markForCheck();

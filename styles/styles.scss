@@ -20,7 +20,7 @@ renwu-root {
 @layer base {
   html {
     font-family: 'Open Sans', system-ui, sans-serif;
-    font-weight: 500;
+    font-weight: 400;
   }
 }
 
@@ -126,8 +126,8 @@ $message-edit-color: #fdcf37;
   --dark-900: #{color.scale($white, $lightness: -27%)};
 
   --accent-color: #{$accent-color};
-  --accent-primary-color: #{$accent-primary-color};
-  --accent-secondary-color: #{$accent-primary-color};
+  --accent-primary-color: #1377a7;
+  --accent-secondary-color: #0f6995;
   --accent-darker-color: #{color.mix($black, $accent-color, 20%)};
   --accent-lighter-color: #{color.mix($white, $accent-color, 75%)};
   --info-color: #{$info-color};
@@ -176,8 +176,8 @@ $message-edit-color: #fdcf37;
   --messages-online-color: #44d889;
   --messages-pulse-color: #339fce;
 
-  --button-primary-radius: 30px;
-  --button-secondary-radius: 30px;
+  --button-primary-radius: 10px;
+  --button-secondary-radius: 10px;
 
   --rw-control-bg-color: var(--gray-100);
 
@@ -191,6 +191,7 @@ $message-edit-color: #fdcf37;
 }
 
 html.light {
+  --nav-active: #086b99;
   $black: #1f1f1f;
   $white: #ffffff;
 
@@ -224,6 +225,7 @@ html.light {
 }
 
 html.dark {
+  --nav-active: #77d0fa;
   $black: #e3e3e3;
   $white: #1f1f1f;
 
@@ -353,7 +355,8 @@ img.logo {
   display: flex;
   overflow-x: auto;
   overflow-y: hidden;
-  outline: 1px dashed lightgray;
+  min-width: 0;
+  width: 100%;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   position: relative;
@@ -362,7 +365,7 @@ img.logo {
   user-select: none;
   position: fixed;
   // Tall enough for a fade above the icons; clicks pass through the fade.
-  height: calc(148px + env(safe-area-inset-bottom));
+  height: calc(86px + env(safe-area-inset-bottom));
   width: 100%;
   bottom: 0;
   left: 0;
@@ -405,20 +408,11 @@ img.logo {
   }
 
   .app-tabbar a,
-  .app-tabbar button,
+  .app-tabbar rw-button,
   .app-tabbar .sidebar-overflow-menu {
     pointer-events: auto;
   }
 
-  .main-sidebar__section-button {
-    opacity: 0.7;
-  }
-  .main-sidebar__section-button.active {
-    rw-icon {
-      background-color: var(--accent-200);
-    }
-    opacity: 1;
-  }
 }
 html.keyboard .app-sidebar {
   height: 0;
@@ -430,11 +424,11 @@ html.keyboard .app-sidebar {
   height: 100%;
 }
 
-// The tab bar is position:fixed and about 148px tall. Padding on a flex
+// Clear the fixed tab row at the end of long lists. Padding on a flex
 // scrollport is not added to the scroll height, so the clearance is an
 // in-flow spacer after the list content. Nested full-height scrollers do
 // not get a second spacer.
-$tabbar-clearance: calc(148px + env(safe-area-inset-bottom));
+$tabbar-clearance: calc(68px + env(safe-area-inset-bottom));
 
 @mixin tabbar-end-spacer {
   content: '';

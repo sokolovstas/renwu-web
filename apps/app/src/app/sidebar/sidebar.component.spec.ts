@@ -13,6 +13,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { SidebarComponent } from './sidebar.component';
 import {
   loadSidebarRecents,
+  mobileSlotCount,
   partitionSidebarSections,
   rememberSidebarSection,
   saveSidebarRecents,
@@ -67,6 +68,18 @@ describe('SidebarComponent', () => {
     fixture = TestBed.createComponent(SidebarComponent);
   });
 
+  it('handles Escape in the menu before the task panel sees it', () => {
+    const sidebar = fixture.componentInstance;
+    sidebar.overflowOpen = true;
+    const event = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    sidebar.onEscape(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(sidebar.overflowOpen).toBe(false);
+  });
+
   it('should create', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
@@ -97,6 +110,24 @@ describe('partitionSidebarSections', () => {
       sections.map((section) => section.path),
     );
     expect(split.overflow).toEqual([]);
+  });
+
+  it.each([
+    [320, 4],
+    [390, 5],
+    [430, 6],
+    [820, 6],
+  ])('fits recents and the menu at %ipx', (width, slots) => {
+    expect(mobileSlotCount(width)).toBe(slots);
+    const { visible, overflow } = partitionSidebarSections(
+      sections,
+      slots,
+      'task',
+      ['board', 'search', 'project'],
+    );
+    expect(visible).toHaveLength(slots - 1);
+    expect(visible.at(-1)?.path).toBe('task');
+    expect(new Set([...visible, ...overflow]).size).toBe(sections.length);
   });
 
   it('pins dashboard and chat on the left and puts the newest recent on the right', () => {

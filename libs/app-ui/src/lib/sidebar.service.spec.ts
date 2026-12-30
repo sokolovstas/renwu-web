@@ -40,6 +40,25 @@ describe('RwSidebarService', () => {
     service = TestBed.inject(RwSidebarService);
   });
 
+  it('navigates even before the first current section has arrived', async () => {
+    const section = service.sections.value.find(
+      (item) => item.path === 'project',
+    );
+    await service.setSection(section);
+    expect(router.navigate).toHaveBeenCalledWith([
+      { outlets: { primary: 'project' } },
+    ]);
+  });
+
+  it('keeps the active page and filters when switching between its panes', async () => {
+    const section = service.sections.value.find((item) => item.path === 'task');
+    service.currentSection.next(section);
+    const toggle = jest.spyOn(service, 'scrollToggle');
+    await service.setSection(section);
+    expect(toggle).toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
   it('exposes documents in the main sidebar', (done) => {
     service.sidebarSections.subscribe((sections) => {
       const docs = sections.find((section) => section.path === 'document');

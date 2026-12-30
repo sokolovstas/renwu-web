@@ -3,7 +3,11 @@ import { TranslocoLoader } from '@jsverse/transloco';
 
 @Injectable({ providedIn: 'root' })
 export class TranslocoHttpLoader implements TranslocoLoader {
-  getTranslation(lang: string) {
-    return import(`../i18n/${lang}.vendor.json`);
+  async getTranslation(lang: string) {
+    const [vendor, shell] = await Promise.all([
+      import(`../i18n/${lang}.vendor.json`),
+      import(`../i18n/${lang}.json`),
+    ]);
+    return { ...(vendor.default ?? vendor), ...(shell.default ?? shell) };
   }
 }

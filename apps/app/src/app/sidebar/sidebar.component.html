@@ -1,151 +1,142 @@
-<div
-  class="app-tabbar flex text-sidebar-text flex-row md:flex-col h-full w-full min-w-0 items-end md:items-stretch md:bg-gray-100 md:border-r-2 border-gray-200 justify-center pb-[env(safe-area-inset-bottom)] md:pb-0"
->
-  <ul
-    #navRow
-    class="flex flex-row md:flex-col w-full min-w-0 md:w-auto md:min-w-0"
-  >
-    <a
-      routerLink="/"
-      class="items-center flex-col p-4 pt-6 md:pt-4 cursor-pointer hidden md:flex"
-    >
-      <img class="logo" src="assets/icons/icon-transparent.png" />
-    </a>
+@let current = sidebarService.currentSection | async;
+@let user = userService.currentUser | async;
+<nav class="app-tabbar" [attr.aria-label]="'navigation' | transloco">
+  <a class="home" routerLink="/" aria-label="Renwu">
+    <img class="logo" src="assets/icons/icon-transparent.png" alt="" />
+  </a>
+  <div class="section-list">
     @for (section of visibleSections; track sectionTrack(section)) {
-      <a
+      @let active = current?.path === section.path && section.path !== undefined;
+      @let hint = section.hint | async;
+      <rw-button
+        typeButton="quiet"
+        class="main-sidebar__section-button"
         [renwuTourAnchor]="'sidebar-' + (section.tour || section.path)"
-        class="main-sidebar__section-button items-center flex flex-col px-0.5 md:px-5 py-1 cursor-pointer group relative w-full md:w-auto"
-        (click)="selectSection(section)"
-        [class.active]="
-          (sidebarService.currentSection | async)?.path === section.path
-        "
+        [class.add-task]="section.tour === 'add-task'"
+        [class.active]="active"
+        [attr.aria-current]="active ? 'page' : null"
+        [attr.aria-label]="hint"
+        [attr.title]="hint"
+        padding="0"
+        [timeout]="0"
+        (clicked)="selectSection(section)"
       >
-        <rw-icon class="text-lg px-2 md:px-5 py-1 mb-0.5 md:mb-1 rounded-full"
-          [icon]="section.icon"
-          size="inherit"
-         />
-        @if (section.path === 'messenger') {
-          <renwu-message-counter class="absolute left-2/3 md:left-2/3 top-1"
-            [destination]="{
-              unreadCount: messageService.unreadCount,
-              pulseCount: messageService.pulseCount
-            }"
-           />
-        }
-        <div class="text-[11px] md:text-xs leading-tight text-center whitespace-nowrap">{{ section.hint | async }}</div>
-      </a>
-    }
-    @if (overflowSections.length) {
-      <div #overflowRoot class="sidebar-overflow relative w-full md:hidden">
-        <button
-          type="button"
-          class="main-sidebar__section-button items-center flex flex-col px-0.5 py-1 cursor-pointer group relative w-full"
-          (click)="toggleOverflow()"
-          [attr.aria-expanded]="overflowOpen"
-          aria-haspopup="menu"
-        >
-          <rw-icon class="text-lg px-2 py-1 mb-0.5 rounded-full"
-            icon="more_horiz"
-            size="inherit"
-           />
-          @if (overflowHasMessenger) {
-            <renwu-message-counter class="absolute left-2/3 top-1"
-              [destination]="{
-                unreadCount: messageService.unreadCount,
-                pulseCount: messageService.pulseCount
-              }"
-             />
+        <span class="section-item">
+          <rw-icon [icon]="section.icon" size="large" />
+          @if (section.path === 'messenger') {
+            <renwu-message-counter
+              class="counter"
+              [destination]="messageService"
+            />
           }
-          <div class="text-[11px] leading-tight text-center whitespace-nowrap">{{ 'renwu.more' | transloco }}</div>
-        </button>
-        @if (overflowOpen) {
-          <div class="sidebar-overflow-menu" role="menu">
-            @for (section of overflowSections; track sectionTrack(section)) {
-              <button
-                type="button"
-                role="menuitem"
-                [class.active]="
-                  (sidebarService.currentSection | async)?.path === section.path
-                "
-                (click)="selectSection(section)"
-              >
-                <rw-icon [icon]="section.icon" size="inherit" />
-                <span class="min-w-0">{{ section.hint | async }}</span>
-                @if (section.path === 'messenger') {
-                  <renwu-message-counter class="ml-auto"
-                    [destination]="{
-                      unreadCount: messageService.unreadCount,
-                      pulseCount: messageService.pulseCount
-                    }"
-                   />
-                }
-              </button>
-            }
-          </div>
-        }
-      </div>
+          <span class="label">{{ hint }}</span>
+        </span>
+      </rw-button>
     }
-  </ul>
-  <ul class="h-full hidden md:flex"></ul>
-  <ul class="hidden md:flex flex-row md:flex-col">
-    <a #currentUser [renwuTourAnchor]="'sidebar-avatar'">
-      <li class="items-center flex flex-col py-4 cursor-pointer text-xl">
-        <renwu-avatar class="cursor-pointer"
-          [user]="userService.currentUser | async"
+  </div>
+  <div #menuAnchor class="menu-anchor">
+    <rw-button
+      #menuButton
+      class="main-sidebar__section-button"
+      typeButton="quiet"
+      [timeout]="0"
+      padding="0"
+      [class.active]="overflowOpen || current?.place === 'profile'"
+      [attr.aria-label]="
+        (mobileNav ? 'renwu.more' : 'renwu.profile') | transloco
+      "
+      [attr.aria-expanded]="overflowOpen"
+      aria-controls="account-sections"
+      [renwuTourAnchor]="'sidebar-avatar'"
+      (clicked)="toggleOverflow()"
+    >
+      @if (mobileNav) {
+        <span class="section-item">
+          <rw-icon icon="more_horiz" size="large" />
+          <span class="label">{{ 'renwu.more' | transloco }}</span>
+        </span>
+      } @else {
+        <renwu-avatar
+          [user]="user"
           [showOnline]="false"
           [showTooltip]="false"
-          size="3em"
-         />
-      </li>
-    </a>
+          size="2.35em"
+        />
+      }
+    </rw-button>
     <rw-dropdown
-      [bindElement]="currentUser"
-      [placement]="'right-end'"
-      [activeElement]="currentUser"
+      #menu
+      [bindElement]="menuAnchor"
+      [placement]="mobileNav ? 'top-end' : 'right-end'"
+      [compact]="true"
+      [closeByClickElement]="false"
     >
       <ng-template #dropdownContent>
-        <div class="flex flex-col">
+        <div id="account-sections" class="sidebar-overflow-menu">
+          @for (section of overflowSections; track sectionTrack(section)) {
+            <rw-button
+              typeButton="quiet"
+              align="start"
+              [iconClass]="section.icon"
+              iconSize="normal"
+              [timeout]="0"
+              [selected]="
+                current?.path === section.path && section.path !== undefined
+              "
+              (clicked)="selectSection(section)"
+              >{{ section.hint | async }}</rw-button
+            >
+          }
+          <div class="account">
+            <renwu-avatar
+              [user]="user"
+              [showOnline]="false"
+              [showTooltip]="false"
+              size="2.2em"
+            />
+            <div>
+              <strong>{{ user?.full_name || user?.username }}</strong>
+              @if (user?.username && user?.full_name) {
+                <small>{{ user.username }}</small>
+              }
+            </div>
+          </div>
           @if ((instances | async)?.length > 1) {
-            @for (instance of instances | async; track instance) {
-              <a
-                class="px-4 py-2 сursor-pointer"
-                (click)="changeInstance(instance)"
-                >{{ instance.company }}</a
+            @for (instance of instances | async; track instance.id) {
+              <rw-button
+                typeButton="quiet"
+                align="start"
+                iconClass="external"
+                iconSize="normal"
+                (clicked)="changeInstance(instance)"
+                ><span class="instance">{{ instance.company }}</span></rw-button
               >
             }
-            <hr class="border-gray-200 border-b-2" />
           }
-          <!-- <a class="px-4 py-2" (click)="logout()">{{ 'logout' | transloco }}</a> -->
-          <!--
-          @if (policyService.canEditTenantSettings() | async) {
-            <a
-              class="px-4 py-2"
-              (click)="sidebarService.setSection({})"
-              [routerLink]="[{ outlets: { section: ['settings'] } }]"
-              >{{ 'admin-settings' | transloco }}</a
-            >
-          }
-          -->
           @for (
             section of sidebarService.profileSections | async;
-            track section
+            track section.path
           ) {
-            <a
-              class="px-4 py-2"
-              [routerLink]="[{ outlets: { section: ['profile'] } }]"
-              (click)="sidebarService.setSection(section)"
-              >{{ section.hint | async }}</a
+            <rw-button
+              typeButton="quiet"
+              align="start"
+              [iconClass]="section.icon"
+              iconSize="normal"
+              [timeout]="0"
+              [selected]="current?.path === section.path"
+              (clicked)="selectSection(section)"
+              >{{ section.hint | async }}</rw-button
             >
           }
-          <hr class="border-gray-200 border-b-2" />
-          <a
-            class="px-4 py-2"
-            [routerLink]="[{ outlets: { section: ['profile'] } }]"
-            (click)="logout()"
-            >{{ 'logout' | transloco }}</a
+          <rw-button
+            typeButton="quiet"
+            align="start"
+            class="sign-out"
+            (clicked)="logout()"
+            >{{ 'logout' | transloco }}</rw-button
           >
         </div>
       </ng-template>
     </rw-dropdown>
-  </ul>
-</div>
+  </div>
+</nav>

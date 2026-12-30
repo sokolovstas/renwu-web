@@ -12,9 +12,7 @@ export interface SidebarNavSplit<T> {
 export const SIDEBAR_RECENTS_STORAGE_KEY = 'renwu-sidebar-recents';
 export const SIDEBAR_RECENT_LIMIT = 12;
 
-export function isPinnedSidebarSection(section: {
-  path?: string;
-}): boolean {
+export function isPinnedSidebarSection(section: { path?: string }): boolean {
   return (
     section.path === '' ||
     section.path === 'dashboard' ||
@@ -108,12 +106,12 @@ function pinRank(section: { path?: string }): number {
 /** Phone row, including the more button when something is in «Ещё». */
 export const MOBILE_NAV_SLOT_COUNT = 6;
 
-/**
- * `slotCount` >= section count keeps the desktop order and hides More.
- * On a phone the row is at most 6: Dashboard, Chat, then recents with the
- * newest at the right. Overflow drops the oldest recent into More.
- * With overflow the recent slots are 3; without it, up to 4.
- */
+export function mobileSlotCount(width: number): number {
+  // Two pinned destinations, a recent destination, and the account menu.
+  return Math.min(MOBILE_NAV_SLOT_COUNT, Math.max(4, Math.floor(width / 68)));
+}
+
+/** Keep pinned destinations and the most recent pages in the available space. */
 export function partitionSidebarSections<T extends SidebarNavItem>(
   sections: readonly T[],
   slotCount: number,
@@ -123,7 +121,7 @@ export function partitionSidebarSections<T extends SidebarNavItem>(
   if (
     sections.length === 0 ||
     !Number.isFinite(slotCount) ||
-    slotCount >= sections.length
+    slotCount > sections.length
   ) {
     return { visible: [...sections], overflow: [] };
   }
@@ -164,19 +162,7 @@ export function partitionSidebarSections<T extends SidebarNavItem>(
     pushKey(key);
   }
 
-  const others = sections.filter((section) => {
-    const key = sidebarSectionStorageKey(section);
-    return key == null || !pinnedKeys.has(key);
-  });
-  const allOthersFitWithoutMore =
-    others.length <= 4 &&
-    others.every((section) => {
-      const key = sidebarSectionStorageKey(section);
-      return key != null && seen.has(key);
-    });
-  const recentTake = allOthersFitWithoutMore
-    ? recentOrdered.length
-    : Math.min(3, recentOrdered.length);
+  const recentTake = Math.max(0, slotCount - pinned.length - 1);
   // Stored newest-first; the row shows the newest on the right.
   const recentVisible = recentOrdered.slice(0, recentTake).reverse();
   const visible = [...pinned, ...recentVisible];

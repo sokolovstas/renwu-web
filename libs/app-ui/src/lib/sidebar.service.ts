@@ -141,11 +141,13 @@ export class RwSidebarService {
         filter((url) => !!url),
       )
       .subscribe((url) => {
-        this.sections.getValue().forEach((s) => {
-          if (url.indexOf(`/${s.path}`) === 0) {
-            this.currentSection.next(s);
-          }
-        });
+        const path = url.split(/[/?#;(]/)[1] ?? '';
+        const section = this.sections.getValue().find(
+          (item) => item.path === (path === 'dashboard' ? '' : path),
+        );
+        if (section && section !== this.currentSection.value) {
+          this.currentSection.next(section);
+        }
       });
 
     this.currentTask
@@ -221,12 +223,12 @@ export class RwSidebarService {
   }
   setSection(section: SidebarSection) {
     // Find and change current section lastURL
-    const currentSection = this.sections
-      .getValue()
-      .find((s) => s.path === this.currentSection.getValue()?.path);
+    const currentSection = this.currentSection.getValue();
 
-    if (currentSection.path === section.path) {
+    if (currentSection && currentSection.path === section.path && section.path != null) {
       this.scrollToggle();
+      // Keep filters and query parameters while switching mobile panes.
+      return Promise.resolve(true);
     }
 
     if (currentSection) {
