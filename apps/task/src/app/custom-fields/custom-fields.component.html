@@ -1,5 +1,5 @@
 <h2>{{ 'task.custom-fields' | transloco }}</h2>
-@for (field of fields$ | async; track field.key) {
+@for (field of (customFields$ | async)?.fields; track field.key) {
   <section>
     <h3>{{ field.labelKey ? (field.labelKey | transloco) : field.key }}</h3>
     @if (field.links?.length) {

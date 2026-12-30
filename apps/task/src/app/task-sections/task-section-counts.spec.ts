@@ -3,6 +3,8 @@ import { computeTaskSectionCounts } from './task-section-counts';
 describe('computeTaskSectionCounts', () => {
   it('returns zeros for empty issue', () => {
     const counts = computeTaskSectionCounts({}, null);
+    expect(Object.keys(counts)).toHaveLength(10);
+    expect(counts['renwu-task-custom-fields']).toBe(0);
     expect(counts['renwu-task-todo']).toBe(0);
     expect(counts['renwu-task-links']).toBe(0);
     expect(counts['renwu-task-related']).toBe(0);
@@ -15,8 +17,8 @@ describe('computeTaskSectionCounts', () => {
     const counts = computeTaskSectionCounts(
       {
         todos: [{ description: 'a' }, { description: 'b' }],
-        attachments: [{ id: '1' } as never, { id: '2' } as never],
-        time_logs: [{ duration: 60 } as never],
+        attachments: [{ id: '1' }, { id: '2' }],
+        time_logs: [{ duration: 60 }],
         links: {
           parent: [{ key: 'P-1' }],
           prev_issue: [{ key: 'P-2' }],
@@ -25,29 +27,37 @@ describe('computeTaskSectionCounts', () => {
         },
       },
       { childs_total: 4 },
+      { externalLinks: 5 },
     );
     expect(counts['renwu-task-todo']).toBe(2);
     expect(counts['renwu-task-attachments']).toBe(2);
     expect(counts['renwu-task-time-log']).toBe(1);
     expect(counts['renwu-task-links']).toBe(2);
+    expect(counts['renwu-task-custom-fields']).toBe(5);
     expect(counts['renwu-task-related']).toBe(2);
     expect(counts['renwu-task-sub-task']).toBe(4);
   });
 
   it('uses pending subtasks when childs_total is missing', () => {
-    const counts = computeTaskSectionCounts({}, null, 3);
+    const counts = computeTaskSectionCounts({}, null, { pendingSubtasks: 3 });
     expect(counts['renwu-task-sub-task']).toBe(3);
   });
 
   it('prefers loaded childs total over zero on issue payload', () => {
-    const counts = computeTaskSectionCounts({}, { childs_total: 0 }, 0, 10);
+    const counts = computeTaskSectionCounts(
+      {},
+      { childs_total: 0 },
+      { loadedChildsTotal: 10 },
+    );
     expect(counts['renwu-task-sub-task']).toBe(10);
   });
 
   it('passes through the documents total, defaulting to 0', () => {
     expect(computeTaskSectionCounts({}, null)['renwu-task-documents']).toBe(0);
     expect(
-      computeTaskSectionCounts({}, null, 0, 0, 3)['renwu-task-documents'],
+      computeTaskSectionCounts({}, null, { documentsTotal: 3 })[
+        'renwu-task-documents'
+      ],
     ).toBe(3);
   });
 });

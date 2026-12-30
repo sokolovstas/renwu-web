@@ -59,6 +59,7 @@ import {
 import { fromFetch } from 'rxjs/fetch';
 import { TaskDetailFieldSettingsComponent } from '../task-detail-layout/task-detail-field-settings.component';
 import { TaskDetailVisibilityService } from '../task-detail-layout/task-detail-visibility.service';
+import { TaskSectionDataService } from '../task-sections/task-section-data.service';
 import { registerTaskSectionElements } from '../task-sections/register-task-section-elements';
 import {
   computeTaskSectionCounts,
@@ -199,6 +200,8 @@ export class DetailComponent implements OnDestroy {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
+  private readonly sectionData = inject(TaskSectionDataService);
+
   private loadedChildsTotal = merge(
     this.issueService.issue.pipe(
       map((issue) => issue?.id),
@@ -244,15 +247,15 @@ export class DetailComponent implements OnDestroy {
     this.issueService.pendingSubtasks.pipe(startWith([])),
     this.loadedChildsTotal,
     this.documentsTotal,
+    this.sectionData.customFields$,
   ]).pipe(
-    map(([form, issue, pending, childsTotal, documentsTotal]) =>
-      computeTaskSectionCounts(
-        form,
-        issue,
-        pending?.length ?? 0,
-        childsTotal,
+    map(([form, issue, pending, loadedChildsTotal, documentsTotal, custom]) =>
+      computeTaskSectionCounts(form, issue, {
+        pendingSubtasks: pending?.length ?? 0,
+        loadedChildsTotal,
         documentsTotal,
-      ),
+        externalLinks: custom.linkCount,
+      }),
     ),
     shareReplay({ bufferSize: 1, refCount: true }),
   );

@@ -7,13 +7,13 @@ export type TaskSectionCountSource = {
   todos?: readonly unknown[] | null;
   attachments?: readonly unknown[] | null;
   time_logs?: readonly unknown[] | null;
-  links?: IssueLinks | null;
+  links?: Partial<Record<keyof IssueLinks, readonly unknown[]>> | null;
   childs?: readonly unknown[] | null;
   childs_total?: number | null;
 };
 
 function linkCount(
-  links: IssueLinks | null | undefined,
+  links: TaskSectionCountSource['links'],
   keys: (keyof IssueLinks)[],
 ): number {
   if (!links) {
@@ -32,9 +32,17 @@ function linkCount(
 export function computeTaskSectionCounts(
   formValue: TaskSectionCountSource | null | undefined,
   issue: Issue | null | undefined,
-  pendingSubtasks = 0,
-  loadedChildsTotal?: number | null,
-  documentsTotal = 0,
+  {
+    pendingSubtasks = 0,
+    loadedChildsTotal,
+    documentsTotal = 0,
+    externalLinks = 0,
+  }: {
+    pendingSubtasks?: number;
+    loadedChildsTotal?: number | null;
+    documentsTotal?: number;
+    externalLinks?: number;
+  } = {},
 ): TaskSectionCounts {
   const links = formValue?.links ?? issue?.links;
   const todos = formValue?.todos ?? issue?.todos;
@@ -61,6 +69,7 @@ export function computeTaskSectionCounts(
       'prev_issue',
       'next_issue',
     ]),
+    'renwu-task-custom-fields': externalLinks,
     'renwu-task-related': linkCount(links, ['related']),
     'renwu-task-sub-task': childsTotal,
     'renwu-task-attachments': attachments?.length ?? 0,
