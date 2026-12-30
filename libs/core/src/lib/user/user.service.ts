@@ -234,11 +234,18 @@ export class RwUserService {
     return this.onlineMap.getValue().get(id) || false;
   }
   getTimeZone(user?: User): string {
-    return user?.settings.time_zone_name ||
-      this.getUser(user?.id)?.settings.time_zone_name ||
-      globalThis.Intl
-      ? Intl.DateTimeFormat().resolvedOptions().timeZone
-      : '';
+    const zone =
+      user?.settings?.time_zone_name ||
+      this.getUser(user?.id)?.settings?.time_zone_name;
+    if (zone && globalThis.Intl) {
+      try {
+        new Intl.DateTimeFormat(undefined, { timeZone: zone });
+        return zone;
+      } catch {
+        // Older profiles can contain an unsupported timezone identifier.
+      }
+    }
+    return globalThis.Intl?.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   }
   updatePersonalTodos(): void {
     this.dataService.getPersonalTodos().subscribe((todos) => {
