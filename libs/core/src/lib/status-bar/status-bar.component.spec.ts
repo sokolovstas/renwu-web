@@ -42,6 +42,34 @@ describe('IssuesStatusBarComponent', () => {
     expect(fixture.nativeElement.querySelector('.progress-childs')).toBeNull();
   });
 
+  it('keeps the filter action and the full accessible label on each inline segment', () => {
+    fixture.componentRef.setInput('issues', [
+      {
+        status: { id: 'a', label: 'Open', color: '#123456' },
+        estimated_time: 28800,
+      },
+      {
+        status: { id: 'b', label: 'In review', color: '#bbbbbb' },
+        estimated_time: 0,
+      },
+    ]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.legend')).toBeNull();
+    const segments = fixture.nativeElement.querySelectorAll('.segment');
+    expect(segments.length).toBe(2);
+    expect(segments[0].querySelector('.label').textContent).toBe('Open');
+    expect(segments[0].querySelector('.count').textContent).toBe('1');
+    expect(
+      segments[0].querySelector('rw-button').getAttribute('aria-label'),
+    ).toBe('Open · 1 · 1d · 100%');
+    const selected = jest.fn();
+    fixture.componentInstance.itemClick.subscribe(selected);
+    segments[1]
+      .querySelector('rw-button')
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(selected).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }));
+  });
+
   it('preserves server totals and keeps the subtask view compact', () => {
     fixture.componentRef.setInput('childs', {
       childs_total: 10,
@@ -56,6 +84,10 @@ describe('IssuesStatusBarComponent', () => {
       percents: 50,
     });
     expect(fixture.nativeElement.querySelector('.compact')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('rw-button')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('.caption').textContent,
+    ).toContain('Open');
     expect(fixture.nativeElement.querySelector('.legend')).toBeNull();
   });
 });

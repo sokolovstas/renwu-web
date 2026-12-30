@@ -5,59 +5,90 @@
 .progress-childs {
   display: flex;
   width: 100%;
-  height: 6px;
-  border-radius: 6px;
+  gap: min(2px, 8% / var(--groups));
+  border-radius: 7px;
   overflow: hidden;
-  gap: 2px;
-  &.compact {
-    height: 22px;
-    margin-bottom: 6px;
-    .segment {
-      min-width: 4px;
-      font-size: 12px;
-      line-height: 22px;
-      font-weight: 600;
-      text-align: center;
-    }
-  }
+}
+.compact {
+  margin-bottom: 6px;
 }
 .segment {
+  container: segment / inline-size;
   flex: 0 1 0;
+  /* Keep even an unestimated group reachable when other groups have estimates. */
+  min-width: min(14px, 50% / var(--groups));
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.legend {
+.summary,
+rw-button {
   display: flex;
-  flex-wrap: wrap;
+  width: 100%;
   align-items: center;
-  margin: 5px 0 0;
-  gap: 2px 6px;
-}
-.legend rw-button {
-  max-width: 100%;
+  justify-content: center;
+  border-radius: 0;
 }
 .summary {
+  height: 22px;
+  cursor: help;
+}
+rw-button {
+  height: 28px;
+  cursor: pointer;
+  &:hover {
+    filter: brightness(1.13);
+  }
+}
+.summary:focus-visible,
+rw-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.caption {
   display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  line-height: 20px;
-  font-weight: 500;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-inline: 5px;
+  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
 }
 .label {
-  overflow: hidden;
-  white-space: nowrap;
+  min-width: 0;
   text-overflow: ellipsis;
+  overflow: hidden;
 }
-.dot {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--gray-400);
+.count {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 0 auto;
+  max-width: 100%;
+  font-weight: 500;
 }
-.duration {
-  color: var(--gray-700);
-  font-variant-numeric: tabular-nums;
+@container segment (width < 100px) {
+  .caption {
+    gap: 3px;
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+}
+@container segment (width < 60px) {
+  .label {
+    display: none;
+  }
+  .caption {
+    padding-inline: 0;
+    font-size: 11px;
+  }
+}
+@container segment (width < 19px) {
+  .caption {
+    display: none;
+  }
 }

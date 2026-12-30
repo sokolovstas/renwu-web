@@ -1,3 +1,4 @@
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,6 +25,8 @@ import { ParentProgressTooltipComponent } from './parent-progress-tooltip/parent
   selector: 'renwu-issue-status-bar',
   standalone: true,
   imports: [
+    DecimalPipe,
+    NgTemplateOutlet,
     RwButtonComponent,
     RwTooltipDirective,
     RwDurationToStringPipe,
@@ -82,7 +85,7 @@ export class IssuesStatusBarComponent {
         completed += duration;
       }
     }
-    const issueTotal = totals?.childs_total ?? this.items.length;
+    const issueTotal = Math.max(totals?.childs_total ?? 0, this.items.length);
     const issueResolved = totals?.childs_resolved ?? resolved;
     const estimatedTotal = totals?.childs_estimated_total ?? estimated;
     const estimatedResolved = totals?.childs_completed_total ?? completed;

@@ -1,30 +1,48 @@
-@use '../../../styles/variables' as *;
-
 :host {
+  position: absolute;
+  display: block;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--gray-200);
+  background: var(--white);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 16%);
+  color: var(--black);
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+header,
+.metric {
   display: flex;
-  flex-direction: column;
+  gap: 14px;
+  justify-content: space-between;
+  align-items: baseline;
 }
-
-.tooltip-label {
-  font-size: 95%;
-  padding: 0.2em 0.2em 0.5em;
+header {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  font-size: 14px;
 }
-
-.tooltip-label:last-child {
-  padding-bottom: 0;
+.swatch {
+  flex: none;
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
 }
-
-.progress-childs {
-  content: '';
-  width: 100%;
-  padding-top: 1em;
-  padding-bottom: 0.9em;
-  position: relative;
-  display: flex;
-  flex: 0 0 auto;
-
-  .child {
-    content: '';
-    height: 0.5em;
-  }
+.metric span {
+  color: var(--gray-700);
+}
+b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.totals {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--gray-200);
 }

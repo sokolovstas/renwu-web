@@ -1,22 +1,55 @@
-<div class="tooltip-label">
-  <span [innerHTML]="'core.total-progress-nbsp' | transloco"></span>
-  <span>{{ data.percents }}</span
-  >%
-</div>
-<div class="tooltip-label">
-  <span [innerHTML]="'core.estimated-time-remaining-nbsp' | transloco"></span>
-  <span
-    >{{ data.estimateRemaining | rwDurationToString: 'workdays' }}
-    <span>{{ 'core.of' | transloco }}</span>
-    {{ data.estimatedTotal | rwDurationToString: 'workdays' }}
-  </span>
-</div>
-<div class="tooltip-label">
-  <span [innerHTML]="'core.completed-nbsp' | transloco"></span>
-  <span
-    >{{ data.issueResolved }}
-    <span>{{ 'core.of' | transloco }}</span>
-    {{ data.issueTotal }}
-  </span>
-  <span>{{ 'core.task-count-unit' | transloco }}</span>
+@if (segment) {
+  <header>
+    <span
+      class="swatch"
+      [style.background-color]="segment.value.color || '#777'"
+    ></span>
+    <strong>{{ label }}</strong>
+  </header>
+  @let share = (segment.progress | number: '1.0-1') + '%';
+  <div class="metric">
+    <span>{{ 'core.table-count' | transloco }}</span>
+    <b
+      >{{ segment.count }} / {{ data.issueTotal }}
+      @if (!data.estimatedTotal) {
+        · {{ share }}
+      }
+    </b>
+  </div>
+  @if (data.estimatedTotal) {
+    <div class="metric">
+      <span>{{ 'core.estimated-time' | transloco }}</span>
+      <b
+        >{{
+          segment.duration
+            ? (segment.duration | rwDurationToString: 'workdays')
+            : '0d'
+        }}
+        / {{ data.estimatedTotal | rwDurationToString: 'workdays' }} ·
+        {{ share }}</b
+      >
+    </div>
+  }
+}
+<div class="totals">
+  <div class="metric">
+    <span [innerHTML]="'core.total-progress-nbsp' | transloco"></span>
+    <b>{{ data.percents }}%</b>
+  </div>
+  <div class="metric">
+    <span [innerHTML]="'core.completed-nbsp' | transloco"></span>
+    <b>{{ data.issueResolved }} / {{ data.issueTotal }}</b>
+  </div>
+  @if (data.estimatedTotal) {
+    <div class="metric">
+      <span
+        [innerHTML]="'core.estimated-time-remaining-nbsp' | transloco"
+      ></span>
+      <b>{{
+        data.estimateRemaining
+          ? (data.estimateRemaining | rwDurationToString: 'workdays')
+          : '0d'
+      }}</b>
+    </div>
+  }
 </div>

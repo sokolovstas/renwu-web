@@ -2,57 +2,66 @@
   <div
     class="progress-childs"
     [class.compact]="compact"
-    rwTooltip
-    [tooltipData]="progress"
-    [tooltipType]="tooltipParents"
-    [tooltipTimeout]="500"
+    [style.--groups]="statusChilds.length"
   >
     @for (child of statusChilds; track child.value.id) {
+      @let label =
+        child.value.id === null
+          ? ('core.group-empty' | transloco)
+          : child.value.label;
+      @let background = child.value.color || '#777';
+      @let description =
+        label +
+        ' · ' +
+        child.count +
+        (child.duration
+          ? ' · ' + (child.duration | rwDurationToString: 'workdays')
+          : '') +
+        ' · ' +
+        (child.progress | number: '1.0-1') +
+        '%';
       <div
         class="segment"
         [style.flex-grow]="child.progress"
-        [style.background-color]="child.value.color || 'var(--gray-400)'"
+        [style.background-color]="background"
         [style.color]="child.textColor"
+        rwTooltip
+        [tooltipType]="tooltipParents"
+        [tooltipData]="{ data: progress, segment: child, label: label }"
+        [tooltipTimeout]="220"
+        [tooltipOnFocus]="true"
       >
+        <ng-template #caption>
+          <span class="caption" aria-hidden="true">
+            <span class="label">{{ label }}</span>
+            <span class="count">{{ child.count }}</span>
+          </span>
+        </ng-template>
         @if (compact) {
-          <span>{{
-            child.value.id === null
-              ? ('core.group-empty' | transloco)
-              : child.value.label
-          }}</span>
+          <span
+            class="summary"
+            role="img"
+            tabindex="0"
+            [attr.aria-label]="description"
+          >
+            <ng-container [ngTemplateOutlet]="caption" />
+          </span>
+        } @else {
+          <rw-button
+            typeButton="quiet"
+            align="start"
+            [timeout]="0"
+            padding="0"
+            borderRadius="0"
+            [backgroundColor]="background"
+            [color]="child.textColor"
+            [attr.aria-label]="description"
+            (clicked)="itemClick.emit(child.value)"
+          >
+            <ng-container [ngTemplateOutlet]="caption" />
+          </rw-button>
         }
       </div>
     }
   </div>
-  @if (!compact) {
-    <div class="legend">
-      @for (child of statusChilds; track child.value.id) {
-        @let label =
-          child.value.id === null
-            ? ('core.group-empty' | transloco)
-            : child.value.label;
-        <rw-button
-          typeButton="quiet"
-          [timeout]="0"
-          padding="5px 7px"
-          [attr.title]="label"
-          (clicked)="itemClick.emit(child.value)"
-        >
-          <span class="summary">
-            <span
-              class="dot"
-              [style.background-color]="child.value.color"
-            ></span>
-            <span class="label">{{ label }}</span>
-            <strong>{{ child.count }}</strong>
-            @if (child.duration) {
-              <span class="duration">{{
-                child.duration | rwDurationToString: 'workdays'
-              }}</span>
-            }
-          </span>
-        </rw-button>
-      }
-    </div>
-  }
 }
