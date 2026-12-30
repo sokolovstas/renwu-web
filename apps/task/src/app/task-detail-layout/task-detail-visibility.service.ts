@@ -6,54 +6,36 @@ import {
   TaskDetailLayoutFieldKey,
   taskDetailSectionFieldKey,
 } from '@renwu/core';
-import { merge } from 'rxjs';
-import { map, startWith } from 'rxjs/operators';
+import { map, merge } from 'rxjs';
 import { TaskSectionConfig } from '../task-sections/task-section.model';
 
 @Injectable({ providedIn: 'root' })
 export class TaskDetailVisibilityService {
-  private issueService = inject(RwIssueService);
-  private settingsService = inject(RwSettingsService);
+  private readonly issueService = inject(RwIssueService);
+  private readonly settings = inject(RwSettingsService);
+  private readonly container = this.issueService.issueForm.controls.container;
 
-  private issue = toSignal(this.issueService.issue, {
-    initialValue: undefined,
-  });
-
-  /** Recomputes when issue, form container, or user layout settings change. */
-  private readonly layoutTick = toSignal(
+  // A board draft may reset the form silently. Layout changes must also refresh
+  // consumers when the current project's id stays the same.
+  readonly getContainerId = toSignal(
     merge(
       this.issueService.issue,
-      this.issueService.issueForm.valueChanges.pipe(
-        startWith(this.issueService.issueForm.value),
-      ),
-      this.settingsService.user.updated,
-    ).pipe(map((): undefined => undefined)),
-    { initialValue: undefined },
+      this.container.valueChanges,
+      this.settings.user.updated,
+    ).pipe(map(() => this.container.value?.id)),
+    { initialValue: this.container.value?.id, equal: () => false },
   );
 
-  /** Visible when not in the per-project hidden list; unknown project → all visible. */
   isVisible(field: TaskDetailLayoutFieldKey): boolean {
-    this.layoutTick();
-    const containerId = this.getContainerId();
-    return this.settingsService.user.isTaskDetailFieldVisible(containerId, field);
-  }
-
-  filterSections(sections: TaskSectionConfig[]): TaskSectionConfig[] {
-    this.layoutTick();
-    const containerId = this.getContainerId();
-    return sections.filter((s) =>
-      this.settingsService.user.isTaskDetailFieldVisible(
-        containerId,
-        taskDetailSectionFieldKey(s.element),
-      ),
+    return this.settings.user.isTaskDetailFieldVisible(
+      this.getContainerId(),
+      field,
     );
   }
 
-  getContainerId(): string | undefined {
-    return (
-      this.issue()?.container?.id ??
-      this.issueService.issueForm.getRawValue().container?.id ??
-      undefined
+  filterSections(sections: TaskSectionConfig[]): TaskSectionConfig[] {
+    return sections.filter((section) =>
+      this.isVisible(taskDetailSectionFieldKey(section.element)),
     );
   }
 }

@@ -25,6 +25,10 @@ export const TASK_SECTION_META: Record<
   'renwu-task-description': { icon: 'document', titleKey: 'task.description' },
   'renwu-task-todo': { icon: 'todo', titleKey: 'task.todo' },
   'renwu-task-links': { icon: 'link', titleKey: 'task.links' },
+  'renwu-task-custom-fields': {
+    icon: 'external',
+    titleKey: 'task.custom-fields',
+  },
   'renwu-task-related': { icon: 'share', titleKey: 'task.related' },
   'renwu-task-sub-task': { icon: 'list', titleKey: 'task.subtask' },
   'renwu-task-attachments': { icon: 'picture', titleKey: 'task.attachments' },

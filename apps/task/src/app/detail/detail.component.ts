@@ -257,10 +257,6 @@ export class DetailComponent implements OnDestroy {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  sectionElementTags(sections: TaskSectionConfig[]): string[] {
-    return sections.map((s) => s.element);
-  }
-
   sectionCount(
     counts: TaskSectionCounts | null | undefined,
     element: string,

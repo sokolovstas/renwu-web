@@ -14,7 +14,10 @@ import {
   TaskDetailLayoutFieldKey,
   taskDetailSectionFieldKey,
 } from '@renwu/core';
-import { TASK_SECTION_META } from '../task-sections/task-section.model';
+import {
+  resolveSectionMeta,
+  TaskSectionConfig,
+} from '../task-sections/task-section.model';
 import { TaskDetailVisibilityService } from './task-detail-visibility.service';
 
 const FORM_FIELD_LABEL: Record<TaskDetailFormFieldKey, string> = {
@@ -43,25 +46,13 @@ export class TaskDetailFieldSettingsComponent {
   private settings = inject(RwSettingsService);
   readonly visibility = inject(TaskDetailVisibilityService);
 
-  /** Section element tags from `task.json` (for labels and toggles). */
-  @Input({ required: true })
-  sectionElements: string[];
+  @Input({ required: true }) sections: TaskSectionConfig[];
 
   readonly formKeys = TASK_DETAIL_FORM_FIELD_KEYS;
   readonly formFieldLabels = FORM_FIELD_LABEL;
 
-  sectionFieldKey(el: string): TaskDetailLayoutFieldKey {
-    return taskDetailSectionFieldKey(el);
-  }
-
-  sectionLabelKey(el: string): string {
-    return TASK_SECTION_META[el]?.titleKey ?? 'task.layout-block';
-  }
-
-  isVisible(field: TaskDetailLayoutFieldKey): boolean {
-    const cid = this.visibility.getContainerId();
-    return this.settings.user.isTaskDetailFieldVisible(cid, field);
-  }
+  readonly sectionFieldKey = taskDetailSectionFieldKey;
+  readonly resolveSectionMeta = resolveSectionMeta;
 
   setVisible(field: TaskDetailLayoutFieldKey, visible: boolean): void {
     this.settings.user.setTaskDetailFieldVisible(

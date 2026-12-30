@@ -116,9 +116,7 @@
     </header>
     <div class="task-body" #taskBody>
       @if (fieldSettingsOpen() && (sectionsConfig | async); as sectionCfg) {
-        <renwu-task-detail-field-settings
-          [sectionElements]="sectionElementTags(sectionCfg)"
-        />
+        <renwu-task-detail-field-settings [sections]="sectionCfg" />
       }
       <div class="task-properties">
         @if (isNew) {

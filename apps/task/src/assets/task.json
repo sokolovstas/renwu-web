@@ -24,7 +24,7 @@
     {
       "element": "renwu-task-custom-fields",
       "order": 27,
-      "icon": "link",
+      "icon": "external",
       "titleKey": "task.custom-fields",
       "wrapperClass": "col-span-2"
     },
