@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import { ContainerD } from '../container/container.model';
+import { Milestone } from '../container/milestone.model';
 import { UserStatic } from '../user/user.model';
 
 @Injectable({
@@ -123,14 +125,14 @@ export class DictionaryFormatter extends MainFormatter {
 }
 
 export class DictionaryContainerFormatter extends DictionaryFormatter {
-  getDataForDisplayNotEscape(source: any): any {
+  override getDataForDisplayNotEscape(source: any): any {
     return `${source.label} (${source.data.key})`;
   }
 }
 
 export class DictionaryIDFormatter extends DictionaryFormatter {
   options: any[];
-  convertToData(source: any): any {
+  override convertToData(source: any): any {
     if (!source) {
       return;
     }
@@ -148,7 +150,7 @@ export class DictionaryIDFormatter extends DictionaryFormatter {
     }
     return ret;
   }
-  convertOption(option: any[], requestFilters: {}) {
+  override convertOption(option: any[], requestFilters: {}) {
     const ret: any[] = [];
     for (let i = 0; i < option.length; ++i) {
       ret.push({
@@ -160,7 +162,7 @@ export class DictionaryIDFormatter extends DictionaryFormatter {
     this.options = ret;
     return ret;
   }
-  getDataForSave(source: any): any {
+  override getDataForSave(source: any): any {
     let ret: any;
     if (Object.prototype.toString.call(source) === '[object Array]') {
       ret = [];
@@ -177,48 +179,47 @@ export class DictionaryIDFormatter extends DictionaryFormatter {
 }
 
 export class MilestoneFormatter extends DictionaryFormatter {
-  convertOption(option: any[], requestFilters: {}) {
-    const ret: any[] = [];
-    for (let i = 0; i < option.length; ++i) {
-      ret.push({
-        id: option[i].id,
-        label: this.getTitle(option[i]),
-        data: option[i],
-      });
-    }
-    if (
-      requestFilters &&
-      requestFilters['container'] &&
-      requestFilters['container'].id
-    ) {
-      const current = ret.filter((item) => {
-        return item.data.container.id === requestFilters['container'].id;
-      });
-      const another = ret.filter((item) => {
-        return item.data.container.id !== requestFilters['container'].id;
-      });
-      return [...current, ...another];
-    } else {
-      return ret;
-    }
+  override convertOption(
+    option: Milestone[],
+    requestFilters?: { container?: ContainerD },
+  ) {
+    const items = option.map((data) => ({
+      id: data.id,
+      label: this.getTitle(data),
+      data,
+    }));
+    const containerId = requestFilters?.container?.id;
+    if (!containerId) return items;
+    return [
+      ...items.filter((item) => item.data.container?.id === containerId),
+      ...items.filter((item) => item.data.container?.id !== containerId),
+    ];
   }
-  getTitle(item: any): string {
-    return `${item.title} (${item.container.key})`;
+  getTitle(item: Milestone): string {
+    return item.container?.key
+      ? `${item.title} (${item.container.key})`
+      : item.title;
   }
-  getDataForSearch(source: any): any {
-    const titleWithoutDots = source.data.title.replace(/\./g, '');
-    return `${source.data.title} ${titleWithoutDots} ${source.data.container.title} ${source.data.container.key}`;
+  override getDataForSearch({ data }: { data: Milestone }): string {
+    return [
+      data.title,
+      data.title.replace(/\./g, ''),
+      data.container?.title,
+      data.container?.key,
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
 }
 
 export class IssueFormatter extends DictionaryFormatter {
-  getDataForDisplay(source: any): any {
+  override getDataForDisplay(source: any): any {
     return source.data.key + ' - ' + super.escape(source.data.title);
   }
-  getDataForDisplayNotEscape(source: any): any {
+  override getDataForDisplayNotEscape(source: any): any {
     return source.data.key + ' - ' + source.data.title;
   }
-  getDataForSearch(source: any): any {
+  override getDataForSearch(source: any): any {
     return this.getDataForDisplayNotEscape(source);
   }
 }
@@ -296,7 +297,7 @@ export class UserFormatter extends MainFormatter {
     });
     return ret;
   }
-  compareForSearch(itemA: any, itemB: any, search: string) {
+  override compareForSearch(itemA: any, itemB: any, search: string) {
     return UserStatic.compareForSearch(itemA.data, itemB.data, search);
   }
   getID(source: any): any {
@@ -317,7 +318,7 @@ export class StringFormatter extends MainFormatter {
   getDataForSearch(source: any): any {
     return this.getDataForDisplayNotEscape(source);
   }
-  getDataForSave(source: any): any {
+  override getDataForSave(source: any): any {
     return source;
   }
   convertToData(source: any): any {
@@ -332,7 +333,7 @@ export class StringFormatter extends MainFormatter {
 }
 
 export class DictionaryStringFormatter extends MainFormatter {
-  getDataForSave(source: any): any {
+  override getDataForSave(source: any): any {
     if (!source) {
       return '';
     }
@@ -419,7 +420,7 @@ export class TransitionFormatter extends MainFormatter {
   getDataForSearch(source: any): any {
     return this.getDataForDisplayNotEscape(source);
   }
-  getDataForSave(source: any): any {
+  override getDataForSave(source: any): any {
     let ret: any = source;
     if (Object.prototype.toString.call(source) === '[object Array]') {
       ret = [];

@@ -1,34 +1,36 @@
 import { ISelectItem, SelectModelBase } from '@renwu/components';
-
-import { forkJoin, Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { escape } from '@renwu/utils';
+import { firstValueFrom } from 'rxjs';
 import { RwDataService } from '../data/data.service';
-export class SelectModelFilter extends SelectModelBase {
-  constructor(private dataService: RwDataService) {
+import { SavedSearchQuery } from '../search/search.model';
+
+export class SelectModelFilter extends SelectModelBase<SavedSearchQuery> {
+  constructor(dataService: Pick<RwDataService, 'getSearchQueries'>) {
     super();
-    // this.convertItemToDataHandler = value => {
-    //   return value.item;
-    // }
-    // this.convertDataToItemHandler = data => {
-    //   return { id: data.id, label: data.title, item: data };
-    // }
+    this.dataHandler = async () => {
+      const search = this.searchString.trim().toLocaleLowerCase();
+      const saved = await firstValueFrom(dataService.getSearchQueries());
+      return [
+        { id: null, label: '---', item: null },
+        ...saved
+          .filter((item) =>
+            (item.title || item.query_string)
+              .toLocaleLowerCase()
+              .includes(search),
+          )
+          .map(this.convertDataToItemHandler),
+      ];
+    };
   }
-  protected loadData(page: number, value?: any): Observable<ISelectItem[]> {
-    return forkJoin(
-      this.dataService.getSearchQueries(),
-      this.dataService.searchHistory(),
-    ).pipe(
-      map(([saved, history]) => {
-        return [
-          { id: null, label: '---', item: null },
-          ...saved.map((item) => ({
-            id: item.id,
-            label: item.title,
-            item: item,
-          })),
-          // ...history.map(item => ({ id: item.hash, label: item.query_string, item: item })),
-        ];
-      }),
-    );
-  }
+
+  override convertDataToItemHandler = (
+    item: SavedSearchQuery,
+  ): ISelectItem<SavedSearchQuery> => ({
+    id: item.id || item.hash || item.query_string,
+    label: escape(item.title || item.query_string),
+    item,
+  });
+
+  override convertItemToDataHandler = (option: ISelectItem<SavedSearchQuery>) =>
+    option?.item;
 }
