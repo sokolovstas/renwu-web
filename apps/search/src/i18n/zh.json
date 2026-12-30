@@ -1,13 +1,21 @@
 {
   "title": "搜索",
   "placeholder": "搜索任务、人员和项目",
-  "empty": "输入查询以搜索任务、人员和项目",
+  "empty": "暂无最近的任务",
   "no-results": "未找到结果",
   "people": "人员",
   "projects": "项目",
-  "recent": "最近",
+  "recent": "最近的任务",
   "close": "关闭搜索",
   "hint-nav": "导航",
   "hint-open": "打开",
-  "unavailable": "搜索不可用"
+  "unavailable": "搜索不可用",
+  "loading": "正在搜索…",
+  "issues": "任务",
+  "retry": "重试",
+  "partial": "部分结果不可用",
+  "try-another": "请尝试其他关键词或任务编号",
+  "loading-recent": "正在加载最近的任务…",
+  "results": "搜索结果",
+  "hint-close": "关闭"
 }

@@ -1,4 +1,6 @@
 @if (variant === 'page' || (overlay.open$ | async)) {
+  @let view = view$ | async;
+  @let term = query | async;
   <div
     class="search-spotlight"
     [class.search-spotlight--page]="variant === 'page'"
@@ -6,158 +8,184 @@
     (keydown)="onPanelKeydown($event)"
   >
     @if (variant === 'overlay') {
-      <button
-        type="button"
+      <div
         class="search-spotlight__backdrop"
+        aria-hidden="true"
         (click)="closeOverlay()"
-        [attr.aria-label]="'search.close' | transloco"
-      ></button>
+      ></div>
     }
     <div
       class="search-spotlight__panel"
-      [attr.role]="variant === 'overlay' ? 'dialog' : null"
+      [attr.role]="variant === 'overlay' ? 'dialog' : 'search'"
       [attr.aria-modal]="variant === 'overlay' ? true : null"
       [attr.aria-label]="'search.title' | transloco"
     >
       <div class="search-spotlight__input-row">
-        <rw-icon icon="search" size="large" />
-        <input
+        @if (variant === 'overlay') {
+          <rw-button
+            typeButton="quiet"
+            iconClass="keyboard_arrow_left"
+            iconSize="large"
+            padding="8px"
+            [timeout]="0"
+            [attr.aria-label]="'search.close' | transloco"
+            (clicked)="closeOverlay()"
+          />
+        } @else {
+          <rw-icon icon="search" size="large" aria-hidden="true" />
+        }
+        <rw-text-input
           #queryInput
           class="search-spotlight__input"
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          [value]="query | async"
+          [borderless]="true"
+          [live]="true"
+          [showClear]="true"
+          [ngModel]="term"
+          (ngModelChange)="onQuery($event)"
+          [ariaLabel]="'search.placeholder' | transloco"
           [placeholder]="'search.placeholder' | transloco"
-          (input)="onQueryInput($event)"
+          [listboxId]="listId"
+          [listboxExpanded]="!!view?.items?.length"
+          [activeOptionId]="
+            view?.items?.length ? optionId(activeIndex()) : undefined
+          "
         />
-        @if (variant === 'overlay') {
-          <kbd class="search-spotlight__kbd">esc</kbd>
-        }
       </div>
-      @if (view$ | async; as view) {
-        <div class="search-spotlight__results" role="listbox">
-          @if (view.items.length === 0) {
-            <div class="search-spotlight__empty">
+
+      @if (view) {
+        @if (view.state === 'unavailable') {
+          <div class="search-notice" role="alert">
+            {{
+              (view.items.length ? 'search.partial' : 'search.unavailable')
+                | transloco
+            }}
+            <rw-button
+              typeButton="link"
+              [text]="'search.retry' | transloco"
+              (clicked)="retry()"
+            />
+          </div>
+        } @else if (!view.items.length) {
+          <div class="search-spotlight__empty" role="status">
+            @if (view.state === 'loading') {
               {{
-                ((query | async) || '').trim()
-                  ? ('search.no-results' | transloco)
-                  : ('search.empty' | transloco)
+                (term?.trim() ? 'search.loading' : 'search.loading-recent')
+                  | transloco
               }}
-            </div>
-          }
+            } @else {
+              <rw-icon
+                [icon]="term?.trim() ? 'search' : 'history'"
+                size="xx-large"
+                aria-hidden="true"
+              />
+              <strong>{{
+                (term?.trim() ? 'search.no-results' : 'search.empty')
+                  | transloco
+              }}</strong>
+              {{
+                (term?.trim() ? 'search.try-another' : 'search.placeholder')
+                  | transloco
+              }}
+            }
+          </div>
+        }
+        <div
+          class="search-spotlight__results"
+          [id]="listId"
+          role="listbox"
+          [attr.aria-label]="'search.results' | transloco"
+          [attr.aria-busy]="view.state === 'loading'"
+        >
           @for (group of view.groups; track group.id) {
-            <section class="search-spotlight__group">
+            @let label =
+              groupTranslateKey(group)
+                ? (groupTranslateKey(group) | transloco)
+                : group.label;
+            <section role="group" [attr.aria-label]="label">
               <h3 class="search-spotlight__group-title">
-                {{
-                  groupTranslateKey(group)
-                    ? (groupTranslateKey(group) | transloco)
-                    : group.label
-                }}
+                {{ label }} <span>{{ group.items.length }}</span>
               </h3>
               @for (item of group.items; track item.id) {
-                <button
-                  type="button"
+                @let index = view.items.indexOf(item);
+                <div
                   class="search-spotlight__item"
                   role="option"
+                  [id]="optionId(index)"
                   [class.search-spotlight__item--active]="
-                    view.items.indexOf(item) === (activeIndex | async)
+                    index === activeIndex()
                   "
-                  (mouseenter)="activeIndex.next(view.items.indexOf(item))"
+                  [attr.aria-selected]="index === activeIndex()"
+                  (mousemove)="activeIndex.set(index)"
+                  (mousedown)="$event.preventDefault()"
                   (click)="openItem(item)"
                 >
-                  @if (!(variant === 'page' && item.kind === 'issue')) {
-                    <div class="search-spotlight__item-icon">
-                      @if (item.kind === 'user') {
-                        <renwu-avatar
-                          [user]="item.user"
-                          [showOnline]="false"
-                          [showTooltip]="false"
-                          size="1.75em"
-                        />
-                      } @else if (item.kind === 'issue' && item.issue?.type) {
-                        <renwu-issue-type [value]="item.issue.type" />
-                      } @else if (item.kind === 'project') {
-                        <rw-icon icon="s-project" size="normal" />
-                      } @else {
-                        <rw-icon icon="history" size="normal" />
-                      }
-                    </div>
-                  }
+                  <div class="search-spotlight__item-icon" aria-hidden="true">
+                    @if (item.kind === 'user') {
+                      <renwu-avatar
+                        [user]="item.user"
+                        [showOnline]="false"
+                        [showTooltip]="false"
+                        size="32px"
+                      />
+                    } @else if (item.kind === 'issue' && item.issue?.type) {
+                      <renwu-issue-type
+                        [value]="item.issue.type"
+                        [tooltipDisabled]="true"
+                      />
+                    } @else if (item.kind === 'project') {
+                      <rw-icon icon="s-project" size="large" />
+                    } @else {
+                      <rw-icon icon="history" size="large" />
+                    }
+                  </div>
                   <div class="search-spotlight__item-body">
-                    <div class="search-spotlight__item-title">
-                      @if (item.kind === 'issue' && item.subtitle) {
-                        <span class="search-spotlight__item-key">{{
-                          item.subtitle
-                        }}</span>
-                        @if (variant === 'page' && item.issue) {
-                          <span class="search-spotlight__item-meta">
-                            @if (item.issue.type) {
-                              <span
-                                class="search-spotlight__item-meta-slot search-spotlight__item-meta-slot--type"
-                              >
-                                <renwu-issue-type [value]="item.issue.type" />
-                              </span>
-                            }
-                            @if (item.issue.priority) {
-                              <span
-                                class="search-spotlight__item-meta-slot search-spotlight__item-meta-slot--priority"
-                              >
-                                <renwu-issue-priority
-                                  [value]="item.issue.priority"
-                                />
-                              </span>
-                            }
-                            @if (item.issue.status) {
-                              <renwu-issue-status
-                                [value]="item.issue.status"
-                              />
-                            }
-                            <span class="search-spotlight__item-assignee">
-                              <renwu-issue-assignees
-                                [issue]="item.issue"
-                                avatarSize="18px"
-                              />
-                              @if (assigneeName(item.issue); as name) {
-                                <span
-                                  class="search-spotlight__item-assignee-name"
-                                  >{{ name }}</span
-                                >
-                              }
-                            </span>
-                          </span>
-                        } @else {
-                          <span class="search-spotlight__item-name">{{
-                            item.title
-                          }}</span>
-                        }
-                      } @else {
-                        <span class="search-spotlight__item-name">{{
-                          item.title
-                        }}</span>
+                    @if (item.subtitle || item.issue?.status) {
+                      <div class="search-spotlight__item-meta">
                         @if (item.subtitle) {
                           <span class="search-spotlight__item-key">{{
                             item.subtitle
                           }}</span>
                         }
-                      }
-                    </div>
-                    @if (
-                      variant === 'page' &&
-                      item.kind === 'issue' &&
-                      item.subtitle
-                    ) {
-                      <div class="search-spotlight__item-name">
-                        {{ item.title }}
+                        @if (item.issue; as issue) {
+                          @if (issue.priority) {
+                            <renwu-issue-priority
+                              [value]="issue.priority"
+                              [tooltipDisabled]="true"
+                            />
+                          }
+                          @if (issue.status) {
+                            <renwu-issue-status [value]="issue.status" />
+                          }
+                          @if (assigneeName(issue); as name) {
+                            <span class="search-spotlight__item-assignee">
+                              <renwu-issue-assignees
+                                [issue]="issue"
+                                avatarSize="20px"
+                              />
+                              <span>{{ name }}</span>
+                            </span>
+                          }
+                        }
                       </div>
                     }
-                    @if (item.snippet) {
+                    <div class="search-spotlight__item-name">
+                      {{ item.title }}
+                    </div>
+                    @if (item.snippet && item.snippet !== item.title) {
                       <div class="search-spotlight__item-snippet">
                         {{ item.snippet }}
                       </div>
                     }
                   </div>
-                </button>
+                  @if (index === activeIndex()) {
+                    <rw-icon
+                      class="open-indicator"
+                      icon="keyboard_arrow_right"
+                      size="normal"
+                      aria-hidden="true"
+                    />
+                  }
+                </div>
               }
             </section>
           }
@@ -166,14 +194,10 @@
       @if (variant === 'overlay') {
         <div class="search-spotlight__hint">
           <span
-            ><kbd class="search-spotlight__kbd">↑</kbd
-            ><kbd class="search-spotlight__kbd">↓</kbd>
-            {{ 'search.hint-nav' | transloco }}</span
+            ><kbd>↑</kbd><kbd>↓</kbd>{{ 'search.hint-nav' | transloco }}</span
           >
-          <span
-            ><kbd class="search-spotlight__kbd">↵</kbd>
-            {{ 'search.hint-open' | transloco }}</span
-          >
+          <span><kbd>↵</kbd>{{ 'search.hint-open' | transloco }}</span>
+          <span><kbd>Esc</kbd>{{ 'search.hint-close' | transloco }}</span>
         </div>
       }
     </div>

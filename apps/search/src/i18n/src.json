@@ -9,5 +9,13 @@
   "close": "search.close",
   "hint-nav": "search.hint-nav",
   "hint-open": "search.hint-open",
-  "unavailable": "search.unavailable"
+  "unavailable": "search.unavailable",
+  "loading": "search.loading",
+  "issues": "search.issues",
+  "retry": "search.retry",
+  "partial": "search.partial",
+  "try-another": "search.try-another",
+  "loading-recent": "search.loading-recent",
+  "results": "search.results",
+  "hint-close": "search.hint-close"
 }

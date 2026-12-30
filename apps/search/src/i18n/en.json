@@ -1,13 +1,21 @@
 {
   "title": "Search",
   "placeholder": "Search tasks, people and projects",
-  "empty": "Type a query to search tasks, people and projects",
+  "empty": "No recent tasks yet",
   "no-results": "Nothing found",
   "people": "People",
   "projects": "Projects",
-  "recent": "Recent",
+  "recent": "Recent tasks",
   "close": "Close search",
   "hint-nav": "to navigate",
   "hint-open": "to open",
-  "unavailable": "Search is unavailable"
+  "unavailable": "Search is unavailable",
+  "loading": "Searching…",
+  "issues": "Tasks",
+  "retry": "Retry",
+  "partial": "Some results are unavailable",
+  "try-another": "Try another term or a task key",
+  "loading-recent": "Loading recent tasks…",
+  "results": "Search results",
+  "hint-close": "to close"
 }

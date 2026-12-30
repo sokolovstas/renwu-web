@@ -4,19 +4,30 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  signal,
+  afterNextRender,
   Input,
   OnInit,
   ViewChild,
   inject,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { InlineLoader, TRANSLOCO_SCOPE, TranslocoPipe } from '@jsverse/transloco';
+import {
+  InlineLoader,
+  TRANSLOCO_SCOPE,
+  TranslocoPipe,
+} from '@jsverse/transloco';
 import { RenwuSearchOverlayService, RwSidebarService } from '@renwu/app-ui';
-import { RwIconComponent } from '@renwu/components';
+import {
+  RwButtonComponent,
+  RwIconComponent,
+  RwTextInputComponent,
+} from '@renwu/components';
 import {
   AvatarComponent,
-  Container,
   Issue,
   IssueAssigneesComponent,
   IssuePriorityComponent,
@@ -24,14 +35,17 @@ import {
   IssueTypeComponent,
   RwDataService,
   RwUserService,
-  SearchResponse,
 } from '@renwu/core';
 import {
   BehaviorSubject,
-  Observable,
+  Subject,
   catchError,
   combineLatest,
-  debounceTime,
+  defaultIfEmpty,
+  defer,
+  merge,
+  timer,
+  throwIfEmpty,
   distinctUntilChanged,
   map,
   of,
@@ -41,6 +55,7 @@ import {
   tap,
 } from 'rxjs';
 import {
+  GROUP_ISSUES,
   GROUP_PEOPLE,
   GROUP_PROJECTS,
   GROUP_RECENT,
@@ -65,6 +80,9 @@ const createInlineLoader = (languages: Array<string>): InlineLoader => {
   standalone: true,
   imports: [
     AsyncPipe,
+    FormsModule,
+    RwButtonComponent,
+    RwTextInputComponent,
     TranslocoPipe,
     RwIconComponent,
     AvatarComponent,
@@ -90,7 +108,7 @@ export class SearchSpotlightComponent implements OnInit {
   @Input() variant: 'overlay' | 'page' = 'overlay';
 
   @ViewChild('queryInput')
-  queryInput?: ElementRef<HTMLInputElement>;
+  queryInput?: RwTextInputComponent;
 
   private readonly dataService = inject(RwDataService);
   private readonly userService = inject(RwUserService);
@@ -100,132 +118,206 @@ export class SearchSpotlightComponent implements OnInit {
   private readonly destroy = inject(DestroyRef);
 
   readonly query = new BehaviorSubject('');
-  readonly activeIndex = new BehaviorSubject(0);
-  private groups: SpotlightGroup[] = [];
+  readonly activeIndex = signal(0);
+  private readonly refresh = new Subject<void>();
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private previousFocus?: HTMLElement;
+  private items: SpotlightItem[] = [];
 
-  private readonly projects$: Observable<Container[]> = this.dataService
-    .getContainers()
-    .pipe(
-      catchError(() => of([] as Container[])),
-      shareReplay({ bufferSize: 1, refCount: true }),
-    );
+  get listId(): string {
+    return 'spotlight-' + this.variant;
+  }
 
-  readonly view$ = combineLatest([
-    this.query.pipe(debounceTime(200), distinctUntilChanged(), startWith('')),
-    this.userService.userList,
-    this.projects$,
-  ]).pipe(
-    switchMap(([query, users, projects]) => {
-      const trimmed = query.trim();
-      if (!trimmed) {
-        return of(this.toView([]));
-      }
-      return this.dataService.quickSearch(trimmed).pipe(
-        catchError(() => of({ issues: [], hits: [] } as SearchResponse)),
-        map((response) =>
-          this.toView(
-            buildSpotlightItems({
-              query: trimmed,
-              issues: response.issues || [],
-              hits: response.hits || [],
-              users,
-              projects,
-            }),
-          ),
-        ),
-      );
-    }),
+  private readonly projects$ = defer(() =>
+    this.dataService.getContainers(),
+  ).pipe(
+    throwIfEmpty(),
+    shareReplay({ bufferSize: 1, refCount: true }),
+    catchError(() => of(null)),
+  );
+
+  // Switching before the typing delay immediately discards the previous
+  // selection and cancels its in-flight request, including after clearing.
+  readonly view$ = merge(
+    this.query.pipe(
+      map((query) => query.trim()),
+      distinctUntilChanged(),
+    ),
+    this.refresh.pipe(map(() => this.query.value.trim())),
+  ).pipe(
+    switchMap((query) =>
+      this.results(query).pipe(startWith(this.toView([], 'loading'))),
+    ),
     tap((view) => {
-      this.groups = view.groups;
+      this.items = view.items;
+      this.activeIndex.set(0);
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  ngOnInit(): void {
-    if (this.variant === 'overlay') {
-      this.overlay.open$
-        .pipe(takeUntilDestroyed(this.destroy))
-        .subscribe((open) => {
-          if (open) {
-            this.activeIndex.next(0);
-            setTimeout(() => this.queryInput?.nativeElement.focus());
-          } else {
-            this.query.next('');
-          }
+  private results(query: string) {
+    if (!query) {
+      return defer(() => this.dataService.getUserTasks('recent')).pipe(
+        map((issues) =>
+          this.toView(
+            (issues || [])
+              .filter((issue) => !!issue.key)
+              .slice(0, 8)
+              .map((issue) => ({
+                id: issue.id || issue.key,
+                kind: 'issue' as const,
+                group: GROUP_RECENT,
+                groupOrder: 0,
+                title: issue.title || issue.key,
+                subtitle: issue.key,
+                issue,
+              })),
+          ),
+        ),
+        defaultIfEmpty(this.toView([], 'unavailable')),
+        catchError(() => of(this.toView([], 'unavailable'))),
+      );
+    }
+    const tasks = timer(200).pipe(
+      switchMap(() => this.dataService.quickSearch(query)),
+      defaultIfEmpty(null),
+      catchError(() => of(null)),
+    );
+    return combineLatest([
+      tasks,
+      this.userService.userList,
+      this.projects$,
+    ]).pipe(
+      map(([response, users, projects]) => {
+        const items = buildSpotlightItems({
+          query,
+          issues: response?.issues || [],
+          hits: response?.hits || [],
+          users: users || [],
+          projects: projects || [],
         });
+        return this.toView(
+          items,
+          !response || !projects ? 'unavailable' : 'ready',
+        );
+      }),
+    );
+  }
+
+  ngOnInit(): void {
+    if (this.variant === 'page') {
+      this.focusQuery();
       return;
     }
-    setTimeout(() => this.queryInput?.nativeElement.focus());
+    this.overlay.open$
+      .pipe(distinctUntilChanged(), takeUntilDestroyed(this.destroy))
+      .subscribe((open) => {
+        if (open) {
+          this.query.next('');
+          this.previousFocus = document.activeElement as HTMLElement;
+          this.focusQuery();
+        } else {
+          this.items = [];
+          this.previousFocus?.focus({ preventScroll: true });
+          this.previousFocus = undefined;
+        }
+      });
+  }
+
+  private focusQuery(): void {
+    afterNextRender(() => this.queryInput?.setFocus(), {
+      injector: this.injector,
+    });
   }
 
   onQuery(value: string): void {
-    this.query.next(value);
-    this.activeIndex.next(0);
+    this.query.next(value || '');
   }
 
-  onQueryInput(event: Event): void {
-    this.onQuery((event.target as HTMLInputElement).value);
+  retry(): void {
+    this.refresh.next();
+    this.focusQuery();
   }
 
   onPanelKeydown(event: KeyboardEvent): void {
-    const items = flattenGroups(this.groups);
-    if (event.key === 'ArrowDown') {
+    if (event.isComposing || event.defaultPrevented) return;
+    if (event.key === 'Escape') {
       event.preventDefault();
-      this.activeIndex.next(
-        moveActiveIndex(this.activeIndex.getValue(), 1, items.length),
-      );
+      event.stopPropagation();
+      if (this.variant === 'overlay') this.closeOverlay();
+      else if (this.query.value) this.onQuery('');
       return;
     }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      this.activeIndex.next(
-        moveActiveIndex(this.activeIndex.getValue(), -1, items.length),
+    if (event.key === 'Tab' && this.variant === 'overlay') {
+      const controls = Array.from(
+        this.element.nativeElement.querySelectorAll<HTMLElement>(
+          '.search-spotlight__panel input, .search-spotlight__panel [role=button][tabindex="0"]',
+        ),
       );
+      if (event.shiftKey && event.target === controls[0]) {
+        event.preventDefault();
+        controls.at(-1)?.focus();
+      } else if (!event.shiftKey && event.target === controls.at(-1)) {
+        event.preventDefault();
+        controls[0]?.focus();
+      }
+      return;
+    }
+
+    if (
+      event.target &&
+      event.target !== this.queryInput?.container.nativeElement
+    )
+      return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!this.items.length) return;
+      const next = moveActiveIndex(
+        this.activeIndex(),
+        event.key === 'ArrowDown' ? 1 : -1,
+        this.items.length,
+      );
+      this.activeIndex.set(next);
+      this.element.nativeElement
+        .querySelector('#' + this.optionId(next))
+        ?.scrollIntoView({ block: 'nearest' });
       return;
     }
     if (event.key === 'Enter') {
       event.preventDefault();
-      const item = items[this.activeIndex.getValue()];
-      if (item) {
-        this.openItem(item);
-      }
-      return;
-    }
-    if (event.key === 'Escape' && this.variant === 'overlay') {
-      event.preventDefault();
-      this.overlay.hide();
+      const item = this.items[this.activeIndex()];
+      if (item && !event.repeat) this.openItem(item);
     }
   }
 
+  optionId(index: number): string {
+    return this.listId + '-' + index;
+  }
+
   openItem(item: SpotlightItem): void {
+    if (!this.items.includes(item)) return;
     if (item.kind === 'history' && item.historyQuery) {
-      this.query.next(item.historyQuery);
-      this.activeIndex.next(0);
+      this.onQuery(item.historyQuery);
+      this.focusQuery();
       return;
     }
     if (item.kind === 'issue' && item.issue) {
       this.sidebarService.setCurrentTask(item.issue);
-      this.closeOverlay();
-      return;
-    }
-    if (item.kind === 'user') {
-      const username = item.user?.username;
-      if (username) {
-        void this.router.navigate([{ outlets: { section: ['user', username] } }]);
-      }
-      this.closeOverlay();
-      return;
-    }
-    if (item.kind === 'project' && item.project?.key) {
+    } else if (item.kind === 'user' && item.user?.username) {
+      void this.router.navigate([
+        { outlets: { section: ['user', item.user.username] } },
+      ]);
+    } else if (item.kind === 'project' && item.project?.key) {
       void this.router.navigate(['/project', item.project.key]);
-      this.closeOverlay();
+    } else {
+      return;
     }
+    this.closeOverlay();
   }
 
   closeOverlay(): void {
-    if (this.variant === 'overlay') {
-      this.overlay.hide();
-    }
+    if (this.variant === 'overlay') this.overlay.hide();
   }
 
   assigneeName(issue?: Issue): string {
@@ -234,21 +326,19 @@ export class SearchSpotlightComponent implements OnInit {
   }
 
   groupTranslateKey(group: SpotlightGroup): string {
-    if (
-      group.id === GROUP_PEOPLE ||
-      group.id === GROUP_PROJECTS ||
-      group.id === GROUP_RECENT
-    ) {
-      return `search.${group.id}`;
-    }
-    return '';
+    return [GROUP_PEOPLE, GROUP_PROJECTS, GROUP_RECENT, GROUP_ISSUES].includes(
+      group.id,
+    )
+      ? 'search.' + group.id
+      : '';
   }
 
-  private toView(items: SpotlightItem[]): {
-    groups: SpotlightGroup[];
-    items: SpotlightItem[];
-  } {
+  private toView(
+    items: SpotlightItem[],
+    state: 'loading' | 'ready' | 'unavailable' = 'ready',
+  ) {
     const groups = groupSpotlightItems(items);
-    return { groups, items: flattenGroups(groups) };
+    const sorted = flattenGroups(groups);
+    return { groups, items: sorted, state };
   }
 }
