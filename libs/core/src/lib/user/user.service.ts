@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { switchTap } from '@renwu/utils';
-import { BehaviorSubject, Observable, forkJoin } from 'rxjs';
+import { BehaviorSubject, Observable, forkJoin, throwIfEmpty } from 'rxjs';
 import { map, switchMap, tap } from 'rxjs/operators';
 import { ResponseOk } from '../data/common.model';
 import { RwDataService } from '../data/data.service';
@@ -25,7 +25,10 @@ export class RwUserService {
   onlineMap = new BehaviorSubject<Map<string, boolean>>(new Map());
   userMapByUsername = new Map<string, User>();
   userList = new BehaviorSubject<User[]>([]);
-  todos = new BehaviorSubject<IssueTodo[]>([]);
+  readonly todos = new BehaviorSubject<IssueTodo[]>([]);
+  readonly personalTodoState = signal<
+    'idle' | 'loading' | 'ready' | 'saving' | 'load-error' | 'save-error'
+  >('idle');
   avatarsMap = new Map<string, string>();
   opened: boolean;
   constructor() {
@@ -55,7 +58,6 @@ export class RwUserService {
       tap(([users, current]) => {
         this.currentUser.next(current.user);
         this.currentUserValue = current.user;
-        this.updatePersonalTodos();
         this.updateList(users);
 
         try {
@@ -248,13 +250,31 @@ export class RwUserService {
     return globalThis.Intl?.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   }
   updatePersonalTodos(): void {
-    this.dataService.getPersonalTodos().subscribe((todos) => {
-      this.todos.next(todos);
+    const state = this.personalTodoState();
+    if (state === 'loading' || state === 'saving') return;
+    this.personalTodoState.set('loading');
+    this.dataService.getPersonalTodos().pipe(throwIfEmpty()).subscribe({
+      next: (todos) => {
+        this.todos.next(todos ?? []);
+        this.personalTodoState.set('ready');
+      },
+      error: () => this.personalTodoState.set('load-error'),
     });
   }
-  savePersonalTodos(todos: IssueTodo[]): void {
-    this.dataService.savePersonalTodos(todos).subscribe((todos) => {
-      this.todos.next(todos);
+
+  savePersonalTodos(todos: IssueTodo[], saved?: () => void): void {
+    // The server replaces the entire checklist. Never write an uninitialized
+    // list or send overlapping versions while a previous save is in flight.
+    const state = this.personalTodoState();
+    if (state !== 'ready' && state !== 'save-error') return;
+    this.personalTodoState.set('saving');
+    this.dataService.savePersonalTodos(todos).pipe(throwIfEmpty()).subscribe({
+      next: (result) => {
+        this.todos.next(result ?? []);
+        this.personalTodoState.set('ready');
+        saved?.();
+      },
+      error: () => this.personalTodoState.set('save-error'),
     });
   }
 
