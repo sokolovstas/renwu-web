@@ -2,6 +2,19 @@
   title="{{ query()?.title }}"
   [breadcrumbs]="[{ title: 'tasks.filters' | transloco, url: '..', showSidebar: true }]"
   >
+  @if (queryString()) {
+    <rw-button
+      action
+      typeButton="quiet"
+      routerLink="/task/tree"
+      [queryParams]="
+        !isDirty() && query()?.id
+          ? { query_hash: query().id }
+          : { q: queryString() }
+      "
+      [text]="'tasks.tree' | transloco"
+    />
+  }
   <div subtitle>
     <renwu-query-builder [query]="queryString()"
       (queryChange)="updateQuery($event)"

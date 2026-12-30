@@ -7,5 +7,20 @@
   "save-filter": "tasks.save-filter",
   "delete-filter": "tasks.delete-filter",
   "emptyTitle": "tasks.emptyTitle",
-  "emptyText": "tasks.emptyText"
+  "emptyText": "tasks.emptyText",
+  "tree": "tasks.tree",
+  "refresh": "tasks.refresh",
+  "retry": "tasks.retry",
+  "load-error": "tasks.load-error",
+  "query-needed": "tasks.query-needed",
+  "my-open": "tasks.my-open",
+  "partial": "tasks.partial",
+  "found": "tasks.found",
+  "collapse": "tasks.collapse",
+  "expand": "tasks.expand",
+  "hide-children": "tasks.hide-children",
+  "show-children": "tasks.show-children",
+  "more": "tasks.more",
+  "loading": "tasks.loading",
+  "no-matches": "tasks.no-matches"
 }

@@ -1,1 +1,138 @@
-<p>tree works!</p>
+<renwu-page
+  [title]="'tasks.tree' | transloco"
+  [fixedHeader]="true"
+  [breadcrumbs]="[{ title: 'tasks.filters' | transloco, url: '/task/list' }]"
+>
+  <div subtitle class="query">
+    <renwu-query-builder
+      [query]="query()"
+      (queryChange)="updateQuery($event)"
+    />
+  </div>
+  <rw-button
+    action
+    typeButton="quiet"
+    [text]="'tasks.refresh' | transloco"
+    [disabled]="state() === 'loading'"
+    [attr.aria-label]="'tasks.refresh' | transloco"
+    (clicked)="reload.next()"
+  />
+  @if (state() === 'loading') {
+    <p class="note" role="status">{{ 'tasks.loading' | transloco }}</p>
+  } @else if (state() === 'failed' || state() === 'invalid') {
+    <div class="note" role="alert">
+      {{
+        (state() === 'failed' ? 'tasks.load-error' : 'tasks.query-needed')
+          | transloco
+      }}
+      @if (state() === 'failed') {
+        <rw-button
+          typeButton="secondary"
+          [text]="'tasks.retry' | transloco"
+          (clicked)="reload.next()"
+        />
+      }
+      <rw-button
+        typeButton="quiet"
+        [text]="'tasks.my-open' | transloco"
+        (clicked)="restoreDefault()"
+      />
+    </div>
+  } @else {
+    @if (unavailable().length) {
+      <div class="note error" role="alert">
+        <span
+          >{{ 'tasks.partial' | transloco }}
+          {{ unavailable().join(', ') }}</span
+        >
+        <rw-button
+          typeButton="secondary"
+          [text]="'tasks.retry' | transloco"
+          (clicked)="reload.next()"
+        />
+      </div>
+    }
+    @if (count()) {
+      <div class="tools">
+        <span role="status">{{ 'tasks.found' | transloco }} {{ count() }}</span>
+        <rw-button
+          typeButton="quiet"
+          [text]="
+            (canCollapse() ? 'tasks.collapse' : 'tasks.expand') | transloco
+          "
+          (clicked)="toggleAll()"
+        />
+      </div>
+      <div class="tree">
+        @for (row of page(); track row.id) {
+          @let folded = collapsed().has(row.id);
+          @if (row.issue) {
+            <div class="node" [style.--depth]="row.depth - 1">
+              @if (row.branch) {
+                <rw-button
+                  typeButton="quiet"
+                  class="branch"
+                  [attr.aria-expanded]="!folded"
+                  [attr.aria-label]="
+                    ((folded ? 'tasks.show-children' : 'tasks.hide-children')
+                      | transloco) +
+                    ' ' +
+                    row.title
+                  "
+                  [iconClass]="
+                    folded ? 'keyboard_arrow_right' : 'keyboard_arrow_down'
+                  "
+                  [timeout]="0"
+                  (clicked)="toggle(row.id)"
+                />
+              } @else {
+                <span class="leaf" aria-hidden="true"></span>
+              }
+              <a
+                [attr.title]="row.issue.title"
+                [routerLink]="[
+                  '/',
+                  {
+                    outlets: {
+                      section: ['task', row.issue.key || row.issue.id],
+                    },
+                  },
+                ]"
+                queryParamsHandling="preserve"
+                [preserveFragment]="true"
+              >
+                <renwu-task-block type="list" [issue]="row.issue" />
+              </a>
+            </div>
+          } @else {
+            <div class="project">
+              <rw-button
+                class="branch"
+                typeButton="quiet"
+                [timeout]="0"
+                [iconClass]="
+                  folded ? 'keyboard_arrow_right' : 'keyboard_arrow_down'
+                "
+                [attr.aria-expanded]="!folded"
+                [attr.aria-label]="row.title"
+                (clicked)="toggle(row.id)"
+              />
+              <h2>{{ row.title }}</h2>
+              <span>{{ row.children }}</span>
+            </div>
+          }
+        }
+      </div>
+      @if (visible().length > limit()) {
+        <rw-button
+          class="more"
+          typeButton="secondary"
+          [text]="'tasks.more' | transloco"
+          (clicked)="more()"
+        />
+      }
+    } @else if (!unavailable().length) {
+      <p class="note" role="status">{{ 'tasks.no-matches' | transloco }}</p>
+    }
+  }
+</renwu-page>

@@ -1,0 +1,121 @@
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.query,
+renwu-query-builder {
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+.tools,
+.project,
+.node,
+.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tools,
+.tree {
+  max-width: 1150px;
+  margin-inline: auto;
+  width: 100%;
+  font-size: 14px;
+}
+.tools {
+  justify-content: space-between;
+  color: var(--gray-700);
+}
+.tree {
+  container: tree / inline-size;
+  padding: 2px;
+}
+.project {
+  margin: 20px 0 8px;
+  font-weight: 600;
+}
+.project:first-child {
+  margin-top: 8px;
+}
+h2 {
+  font-size: 16px;
+  line-height: 1.35;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.project span {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--gray-100);
+  color: var(--gray-700);
+}
+.node {
+  --step: 26px;
+  margin: 6px 0 6px min(calc(var(--depth) * var(--step)), 24%);
+  position: relative;
+}
+.branch,
+.leaf {
+  width: 30px;
+  min-height: 34px;
+  flex: none;
+}
+.leaf::before {
+  display: block;
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-left: 1px solid var(--gray-400);
+  border-bottom: 1px solid var(--gray-400);
+  margin: 9px auto 0;
+  border-bottom-left-radius: 3px;
+}
+a {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  border-radius: 8px;
+  text-decoration: none;
+  --select-space: 10px;
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+  }
+}
+.note {
+  color: var(--gray-700);
+  font-size: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 24px 10px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.note.error {
+  color: var(--error-color);
+  padding: 10px;
+}
+.more {
+  display: flex;
+  margin-inline: auto;
+  padding-block: 12px;
+}
+@container tree (max-width: 540px) {
+  .node renwu-task-block {
+    --title-lines: 3;
+  }
+  .node {
+    --step: 14px;
+    gap: 4px;
+  }
+  .branch,
+  .leaf {
+    width: 28px;
+  }
+}

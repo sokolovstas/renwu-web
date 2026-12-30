@@ -1,6 +1,6 @@
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   RwPageComponent,
@@ -19,6 +19,7 @@ import { SaveFilterComponent } from '../save-filter/save-filter.component';
   imports: [
     AsyncPipe,
     RwPageComponent,
+    RouterLink,
     RwDirectoryComponent,
     RwButtonComponent,
     TranslocoPipe,

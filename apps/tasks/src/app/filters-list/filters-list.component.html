@@ -1,4 +1,10 @@
 <renwu-page [title]="'tasks.filters' | transloco">
+  <rw-button
+    action
+    typeButton="quiet"
+    routerLink="/task/tree"
+    [text]="'tasks.tree' | transloco"
+  />
   <rw-button action iconClass="add-bold" (clicked)="addFilter()">{{
     'tasks.add-filter' | transloco
   }}</rw-button>

@@ -8,7 +8,7 @@ import {
   inject,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwPageComponent, RwSidebarService } from '@renwu/app-ui';
 import {
@@ -40,6 +40,7 @@ import { SaveFilterComponent } from '../save-filter/save-filter.component';
     AsyncPipe,
     RwPageComponent,
     RwIssueTableComponent,
+    RouterLink,
     QueryBuilderComponent,
     RwButtonComponent,
     TranslocoPipe,

@@ -7,5 +7,20 @@
   "save-filter": "tasks.save-filter",
   "delete-filter": "tasks.delete-filter",
   "emptyTitle": "tasks.emptyTitle",
-  "emptyText": "tasks.emptyText"
+  "emptyText": "tasks.emptyText",
+  "tree": "任务树",
+  "refresh": "刷新",
+  "retry": "重试",
+  "load-error": "无法加载任务或筛选器。",
+  "query-needed": "输入有效的筛选条件或打开自己的任务。",
+  "my-open": "我的待处理任务",
+  "partial": "项目不可用",
+  "found": "找到的任务",
+  "collapse": "全部折叠",
+  "expand": "全部展开",
+  "hide-children": "折叠子任务",
+  "show-children": "显示子任务",
+  "more": "显示更多",
+  "loading": "正在加载任务…",
+  "no-matches": "未找到匹配的任务"
 }

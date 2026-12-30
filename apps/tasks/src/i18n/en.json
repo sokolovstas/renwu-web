@@ -7,5 +7,20 @@
   "save-filter": "Save filter",
   "delete-filter": "Delete",
   "emptyTitle": "No filters yet",
-  "emptyText": "Create a filter to save task search conditions."
+  "emptyText": "Create a filter to save task search conditions.",
+  "tree": "Task tree",
+  "refresh": "Refresh",
+  "retry": "Retry",
+  "load-error": "Could not load tasks or the filter.",
+  "query-needed": "Enter a valid filter or open your tasks.",
+  "my-open": "My open tasks",
+  "partial": "Unavailable projects",
+  "found": "Tasks found",
+  "collapse": "Collapse all",
+  "expand": "Expand all",
+  "hide-children": "Collapse subtasks of",
+  "show-children": "Show subtasks of",
+  "more": "Show more",
+  "loading": "Loading tasks…",
+  "no-matches": "No matching tasks"
 }
