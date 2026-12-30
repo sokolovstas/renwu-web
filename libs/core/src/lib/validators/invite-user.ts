@@ -4,13 +4,12 @@ import {
   AsyncValidator,
   ValidationErrors,
 } from '@angular/forms';
-import { catchError, map, Observable, of } from 'rxjs';
+import { catchError, defaultIfEmpty, map, Observable, of } from 'rxjs';
 import { RwDataService } from '../data/data.service';
 
 @Injectable({ providedIn: 'root' })
 export class CheckUserValidator implements AsyncValidator {
   private dataService = inject(RwDataService);
-
 
   validate(control: AbstractControl): Observable<ValidationErrors | null> {
     const id = control.get('id');
@@ -29,13 +28,12 @@ export class CheckUserValidator implements AsyncValidator {
               username.setErrors({ username: response.result });
               return { username: response.result };
             case response.result.toLowerCase().includes('email'):
-              email.setErrors({ username: response.result });
+              email.setErrors({ email: response.result });
               return { email: response.result };
-            case response.result.toLowerCase().includes('OK'):
-              return null;
           }
           return null;
         }),
+        defaultIfEmpty(null),
         catchError(() => of(null)),
       );
   }

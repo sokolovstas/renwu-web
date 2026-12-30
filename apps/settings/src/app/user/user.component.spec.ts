@@ -7,9 +7,10 @@ import {
   RW_CORE_SETTINGS,
   RwDataService,
   RwUserService,
+  User,
   StateService,
 } from '@renwu/core';
-import { of } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 import { UserComponent } from './user.component';
 
 describe('UserComponent', () => {
@@ -44,7 +45,10 @@ describe('UserComponent', () => {
           provide: CheckUserValidator,
           useValue: { validate: () => Promise.resolve(null) },
         },
-        { provide: TranslocoService, useValue: { translate: (k: string) => k } },
+        {
+          provide: TranslocoService,
+          useValue: { translate: (k: string) => k },
+        },
       ],
     })
       .overrideComponent(UserComponent, {
@@ -55,7 +59,53 @@ describe('UserComponent', () => {
     fixture = TestBed.createComponent(UserComponent);
   });
 
-  it('should create', () => {
-    expect(fixture.componentInstance).toBeTruthy();
-  });
+  it.each([false, true])(
+    'only updates Jira when the field was edited: %s',
+    async (edit) => {
+      const view = fixture.componentInstance;
+      const data = TestBed.inject(RwDataService);
+      const u = {
+        id: 'u2',
+        username: 'test',
+        settings: {
+          profile: { language: 'en', timeline: { grouping: 'team' } },
+          notifications: { channels: { messages: ['push'] } },
+        },
+      } as User;
+      data.getUser = jest.fn().mockReturnValue(of(u));
+      data.jiraGetUserEmail = jest
+        .fn()
+        .mockReturnValue(edit ? of({ jira_email: 'old' }) : EMPTY);
+      data.jiraSaveUserEmail = jest.fn().mockReturnValue(of({}));
+      view.userService.saveUser = jest.fn().mockReturnValue(of(u));
+      view.userService.getId = jest.fn().mockReturnValue('u1');
+      view.toastService.success = jest.fn();
+      view.currentUser = u;
+      view.userForm.patchValue(u);
+      await view.loadJiraEmail('u2');
+      expect(view.jiraFailed()).toBe(!edit);
+      if (edit) {
+        view.userForm.controls.jira_email.setValue(' changed ');
+        view.userForm.controls.jira_email.markAsDirty();
+      }
+      view.toggleWorkHour('10');
+      await view.saveUser();
+      expect(view.userService.saveUser).toHaveBeenCalledWith(
+        'u2',
+        expect.objectContaining({
+          work_hours: { '10': {} },
+          settings: expect.objectContaining({
+            profile: u.settings.profile,
+            notifications: u.settings.notifications,
+          }),
+        }),
+      );
+      expect(data.jiraSaveUserEmail).toHaveBeenCalledTimes(edit ? 1 : 0);
+      if (edit)
+        expect(data.jiraSaveUserEmail).toHaveBeenCalledWith('u2', {
+          jira_email: 'changed',
+        });
+      expect(view.error()).toBe('');
+    },
+  );
 });

@@ -260,5 +260,20 @@
   "ai-result-schema-hint": "Optional. For grooming include affected_projects[]. Empty = no schema validation yet beyond harvest.",
   "ai-result-schema-invalid": "result_schema is not valid JSON",
   "no-users": "settings.no-users",
-  "no-workflows": "settings.no-workflows"
+  "no-workflows": "settings.no-workflows",
+  "jira-load-error": "settings.jira-load-error",
+  "jira-save-error": "settings.jira-save-error",
+  "save-error": "settings.save-error",
+  "invalid-login": "settings.invalid-login",
+  "invalid-name": "settings.invalid-name",
+  "invalid-email": "settings.invalid-email",
+  "access": "settings.access",
+  "admin": "settings.admin",
+  "schedule": "settings.schedule",
+  "delete-user": "settings.delete-user",
+  "delete-confirm": "settings.delete-confirm",
+  "user-restored": "settings.user-restored",
+  "cancel": "settings.cancel",
+  "retry": "settings.retry",
+  "invite-error": "settings.invite-error"
 }

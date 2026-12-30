@@ -4,6 +4,7 @@ import {
   Component,
   ViewChild,
   inject,
+  signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -16,7 +17,7 @@ import { ActivatedRoute } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RwPageComponent } from '@renwu/app-ui';
 import {
-  AppDateFormat,
+  RwAlertService,
   RwButtonComponent,
   RwCheckboxComponent,
   RwColorPickerComponent,
@@ -35,6 +36,7 @@ import {
   RW_CORE_SETTINGS,
   RwDataService,
   RwUserService,
+  RwSettingsService,
   StateService,
   User,
   UserStatus,
@@ -42,6 +44,7 @@ import {
 } from '@renwu/core';
 import { copyToClipboard } from '@renwu/utils';
 import {
+  filter,
   firstValueFrom,
   map,
   merge,
@@ -89,6 +92,11 @@ export class UserComponent {
   dataService = inject(RwDataService);
   transloco = inject(TranslocoService);
   coreSettings = inject(RW_CORE_SETTINGS);
+  private readonly alert = inject(RwAlertService);
+  private readonly settings = inject(RwSettingsService);
+  readonly saving = signal(false);
+  readonly jiraFailed = signal(false);
+  readonly error = signal('');
   currentUser: User;
   userForm = new FormGroup(
     {
@@ -108,7 +116,10 @@ export class UserComponent {
       initials_color: new FormControl(''),
       holidays: new FormControl<HolidayCalendar>(null),
       type: new FormControl<UserType>(UserType.INTERNAL),
-      status: new FormControl<UserStatus>(UserStatus.ACTIVE),
+      status: new FormControl<UserStatus>({
+        value: UserStatus.ACTIVE,
+        disabled: true,
+      }),
       is_admin: new FormControl<boolean>(false),
       work_hours: new FormGroup(
         Object.fromEntries(
@@ -124,9 +135,6 @@ export class UserComponent {
           language: new FormControl<ProfileSettingsModel['language']>(
             AppLangs.EN,
           ),
-          formats: new FormControl<ProfileSettingsModel['formats']>(
-            AppDateFormat.EN_US,
-          ),
         }),
       }),
     },
@@ -134,6 +142,9 @@ export class UserComponent {
       asyncValidators: [this.checkUser.validate.bind(this.checkUser)],
     },
   );
+  readonly validationStatus = toSignal(this.userForm.statusChanges, {
+    initialValue: this.userForm.status,
+  });
   initialsText = toSignal(
     this.userForm.controls.initials_text.valueChanges.pipe(
       startWith(this.userForm.controls.initials_text.value),
@@ -152,6 +163,8 @@ export class UserComponent {
     map((p) => p.get('id')),
     switchMap((id) => this.dataService.getUser(id)),
     tap((user) => {
+      this.error.set('');
+      this.userForm.reset({}, { emitEvent: false });
       this.applyUser(user);
       void this.loadJiraEmail(user.id);
     }),
@@ -159,102 +172,185 @@ export class UserComponent {
   );
 
   editedUser = this.sourceUser.pipe(
-    switchMap((user) =>
+    switchMap(() =>
       merge(of(null), this.userForm.valueChanges).pipe(
         map(() => {
-          const { jira_email: _jiraEmail, ...form } =
-            this.userForm.getRawValue();
+          const {
+            username,
+            full_name,
+            initials_color,
+            initials_text,
+            type,
+            status,
+          } = this.userForm.getRawValue();
           return {
-            ...user,
-            ...form,
-            work_hours: this.serializeWorkHours(),
-          } as User;
+            ...this.currentUser,
+            username,
+            full_name,
+            initials_color,
+            initials_text,
+            type,
+            status,
+          };
         }),
       ),
     ),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
   async saveUser() {
-    await this.avatarEditor?.applyDraft();
-    const userId = this.userForm.value.id;
-    const { jira_email, ...userFields } = this.userForm.getRawValue();
-    await firstValueFrom(
-      this.userService.saveUser(userId, {
-        ...this.currentUser,
-        ...userFields,
-        work_hours: this.serializeWorkHours(),
-        ...{
+    const userId = this.currentUser?.id;
+    if (
+      !userId ||
+      this.saving() ||
+      this.currentUser.status === UserStatus.DELETED
+    )
+      return;
+    this.saving.set(true);
+    this.error.set('');
+    let saved = false;
+    try {
+      if (this.userForm.pending) {
+        await firstValueFrom(
+          this.userForm.statusChanges.pipe(
+            filter((status) => status !== 'PENDING'),
+          ),
+        );
+      }
+      if (this.userForm.invalid || this.currentUser.id !== userId) return;
+      const { jira_email, settings, ...fields } = this.userForm.getRawValue();
+      const hours = this.serializeWorkHours();
+      const updateEmail = this.userForm.controls.jira_email.dirty;
+      await this.avatarEditor?.applyDraft();
+      const latest = await firstValueFrom(this.dataService.getUser(userId));
+      if (latest?.id !== userId) throw new Error('User changed while editing');
+      const updated = await firstValueFrom(
+        this.userService.saveUser(userId, {
+          ...latest,
+          ...fields,
+          status: latest.status,
+          work_hours: hours,
           settings: {
-            ...this.currentUser.settings,
-            time_zone_name: userFields.settings.time_zone_name,
+            ...latest.settings,
+            time_zone_name: settings.time_zone_name,
             profile: {
-              ...this.currentUser.settings.profile,
-              language: userFields.settings.profile.language,
+              ...latest.settings.profile,
+              language: settings.profile.language,
             },
           },
-        },
-      } as User),
-    );
-    await firstValueFrom(
-      this.dataService.jiraSaveUserEmail(userId, {
-        jira_email: jira_email || '',
-      }),
-    );
-    this.stateService.setFromProfile(
-      this.userService.getUser().settings.profile,
-    );
-    this.toastService.success(this.transloco.translate('settings.user-saved'));
+        }),
+      );
+      saved = true;
+      if (this.currentUser.id === userId) this.currentUser = updated;
+      if (updated.id === this.userService.getId()) {
+        this.settings.applySettings(updated.settings);
+        this.stateService.setFromProfile(updated.settings.profile);
+        this.transloco.setActiveLang(updated.settings.profile.language);
+      }
+      // An unavailable Jira integration must never erase an existing mapping.
+      if (updateEmail) {
+        await firstValueFrom(
+          this.dataService.jiraSaveUserEmail(userId, {
+            jira_email: jira_email.trim(),
+          }),
+        );
+      }
+      if (this.currentUser.id === userId) this.userForm.markAsPristine();
+      this.toastService.success(
+        this.transloco.translate('settings.user-saved'),
+      );
+    } catch {
+      this.error.set(
+        saved ? 'settings.jira-save-error' : 'settings.save-error',
+      );
+    } finally {
+      this.saving.set(false);
+    }
   }
 
-  private async loadJiraEmail(userId: string): Promise<void> {
-    if (!userId) {
-      return;
-    }
+  async loadJiraEmail(userId: string): Promise<void> {
+    if (!userId) return;
+    const control = this.userForm.controls.jira_email;
+    control.disable({ emitEvent: false, onlySelf: true });
+    this.jiraFailed.set(false);
     try {
       const link = await firstValueFrom(
         this.dataService.jiraGetUserEmail(userId),
       );
-      this.userForm.controls.jira_email.setValue(link?.jira_email || '', {
-        emitEvent: false,
-      });
+      if (this.currentUser.id !== userId) return;
+      control.setValue(link?.jira_email || '', { emitEvent: false });
+      control.enable({ emitEvent: false, onlySelf: true });
     } catch {
-      this.userForm.controls.jira_email.setValue('', { emitEvent: false });
+      if (this.currentUser.id === userId) this.jiraFailed.set(true);
     }
   }
+
   async deleteUser() {
-    await firstValueFrom(
-      this.userService
-        .deleteUser(this.userForm.value.id)
-        .pipe(
-          tap(() =>
-            this.toastService.success(
-              this.transloco.translate('settings.user-deleted'),
-            ),
-          ),
+    const user = this.currentUser;
+    if (!user || this.saving()) return;
+    const reply = await firstValueFrom(
+      this.alert.confirm(
+        this.transloco.translate('settings.delete-user'),
+        this.transloco.translate('settings.delete-confirm', {
+          name: user.full_name || user.username,
+        }),
+        true,
+        this.transloco.translate('settings.delete'),
+        this.transloco.translate('settings.cancel'),
+        true,
+        true,
+      ),
+      { defaultValue: null },
+    );
+    if (reply?.affirmative && this.currentUser.id === user.id)
+      await this.updateStatus(true);
+  }
+  private async updateStatus(remove: boolean) {
+    const id = this.currentUser?.id;
+    if (!id || this.saving()) return;
+    this.saving.set(true);
+    this.error.set('');
+    try {
+      await firstValueFrom(
+        remove
+          ? this.userService.deleteUser(id)
+          : this.dataService.restoreUser(id),
+      );
+      const updated = await firstValueFrom(this.userService.updateUser(id));
+      if (this.currentUser.id === id) this.applyUser(updated);
+      this.toastService.success(
+        this.transloco.translate(
+          remove ? 'settings.user-deleted' : 'settings.user-restored',
         ),
-    );
-    this.applyUser(
-      await firstValueFrom(this.dataService.getUser(this.userForm.value.id)),
-    );
+      );
+    } catch {
+      this.error.set('settings.save-error');
+    } finally {
+      this.saving.set(false);
+    }
   }
   async copyInviteLink() {
-    const token = await firstValueFrom(
-      this.dataService.getInviteToken(this.userForm.value.id),
-    );
-    const copied = copyToClipboard(
-      `${this.coreSettings.siteInviteUrl}/?token=${token.invite_token}`,
-    );
-    if (copied) {
-      this.toastService.success(
-        this.transloco.translate('settings.invite-link-copied'),
+    try {
+      const token = await firstValueFrom(
+        this.dataService.getInviteToken(this.currentUser.id),
       );
+      if (
+        token?.invite_token &&
+        copyToClipboard(
+          `${this.coreSettings.siteInviteUrl}/?token=${token.invite_token}`,
+        )
+      ) {
+        this.toastService.success(
+          this.transloco.translate('settings.invite-link-copied'),
+        );
+        return;
+      }
+    } catch {
+      // The invitation endpoint may complete without a value.
     }
+    this.toastService.error(this.transloco.translate('settings.invite-error'));
   }
-  async restore() {
-    await firstValueFrom(this.dataService.restoreUser(this.userForm.value.id));
-    this.applyUser(
-      await firstValueFrom(this.dataService.getUser(this.userForm.value.id)),
-    );
+  restore() {
+    return this.updateStatus(false);
   }
 
   toggleWorkHour(hour: string): void {
@@ -268,10 +364,10 @@ export class UserComponent {
 
   private applyUser(user: User): void {
     const { work_hours, ...rest } = user;
+    this.currentUser = user;
     this.userForm.patchValue(rest);
     this.patchWorkHours(work_hours);
     this.userForm.markAsPristine();
-    this.currentUser = user;
   }
 
   private patchWorkHours(workHours?: User['work_hours']): void {
