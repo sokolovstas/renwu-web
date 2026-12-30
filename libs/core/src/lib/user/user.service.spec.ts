@@ -15,6 +15,35 @@ describe('RwUserService', () => {
     });
   });
 
+  it('publishes one complete directory and removes stale lookups on reload', () => {
+    const service = TestBed.inject(RwUserService);
+    const users = Array.from(
+      { length: 50 },
+      (_, i) =>
+        ({
+          id: String(i),
+          username: 'user' + i,
+          avatar_id: 'picture',
+        }) as User,
+    );
+    const changes = jest.fn();
+    service.userList.subscribe(changes);
+    changes.mockClear();
+    service.updateList(users);
+    expect(changes).toHaveBeenCalledTimes(1);
+    expect(changes).toHaveBeenCalledWith(users);
+    expect(service.getUserById('49')).toBe(users[49]);
+    service.updateList([users[0]]);
+    expect(service.userMapByUsername.has('user49')).toBe(false);
+    expect(service.avatarsMap.has('49')).toBe(false);
+    service.setUser('0', { ...users[0], username: 'renamed' });
+    expect(service.userMapByUsername.has('user0')).toBe(false);
+    expect(service.userList.value.map((user) => user.username)).toEqual([
+      'renamed',
+    ]);
+    expect(changes).toHaveBeenCalledTimes(3);
+  });
+
   it('uses the profile timezone even for partial users and honors explicit overrides', () => {
     const service = TestBed.inject(RwUserService);
     const user = { id: 'one', settings: { time_zone_name: 'Etc/UTC' } } as User;

@@ -108,15 +108,14 @@ export class RwUserService {
     return null;
   }
   updateList(rows: User[]): void {
-    if (!rows) {
-      this.userList.next([]);
-      this.userMap.clear();
-      return;
+    // Publish the full directory once. Each emission also refreshes chat contacts.
+    this.userMap.clear();
+    this.userMapByUsername.clear();
+    this.avatarsMap.clear();
+    for (const user of rows ?? []) {
+      this.cacheUser(user.id, user);
     }
-    for (let i = 0; i < rows.length; ++i) {
-      this.setUser(rows[i].id, rows[i]);
-    }
-    this.userList.next(rows);
+    this.userList.next(rows ?? []);
   }
   saveUser(id: string, user: User): Observable<User> {
     return this.dataService.saveUser(id, user).pipe(
@@ -153,6 +152,14 @@ export class RwUserService {
     }
   }
   setUser(id: string, user: User): void {
+    this.cacheUser(id, user);
+    this.userList.next(Array.from(this.userMap.values()));
+  }
+  private cacheUser(id: string, user: User): void {
+    const previous = this.userMap.get(id);
+    if (previous?.username && previous.username !== user.username) {
+      this.userMapByUsername.delete(previous.username);
+    }
     this.userMap.set(id, user);
     if (user.username) {
       this.userMapByUsername.set(user.username, user);
@@ -165,7 +172,6 @@ export class RwUserService {
     } else {
       this.avatarsMap.set(id, undefined);
     }
-    this.userList.next(Array.from(this.userMap.values()));
     if (this.currentUserValue && id === this.currentUserValue.id) {
       this.currentUser.next(this.userMap.get(this.currentUserValue.id));
       this.currentUserValue = this.userMap.get(this.currentUserValue.id);
