@@ -22,7 +22,8 @@
     "type-for-search": "components.type-for-search",
     "load-more": "components.load-more",
     "clear-value": "components.clear-value",
-    "no-options": "components.no-options"
+    "no-options": "components.no-options",
+    "dismiss-notice": "components.dismiss-notice"
   },
   "boards": {
     "add-task": "boards.add-task"

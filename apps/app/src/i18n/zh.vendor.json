@@ -22,7 +22,8 @@
     "type-for-search": "components.type-for-search",
     "load-more": "components.load-more",
     "clear-value": "清空输入",
-    "no-options": "没有匹配的选项"
+    "no-options": "没有匹配的选项",
+    "dismiss-notice": "关闭通知"
   },
   "boards": {
     "add-task": "boards.add-task"

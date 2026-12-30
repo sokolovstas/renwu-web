@@ -643,16 +643,6 @@ html.keyboard .app-task-view {
 .app-main-view.app-main-view-full {
   width: calc(193vw);
 }
-.rw-toast-container__list {
-  left: 10px !important;
-  position: fixed;
-  bottom: 90px !important;
-  right: 10px !important;
-  box-shadow: 0 0 15px rgb(0 0 0/0.2) !important;
-  z-index: 600;
-  border-radius: 5px;
-  overflow: hidden;
-}
 @screen md {
   .app-snap-right,
   .app-snap-left,
@@ -702,10 +692,5 @@ html.keyboard .app-task-view {
   }
   .app-main-view.app-main-view-full {
     width: calc(100vw - $sidebar-width);
-  }
-  .rw-toast-container__list {
-    left: 90px !important;
-    bottom: 10px !important;
-    right: initial !important;
   }
 }

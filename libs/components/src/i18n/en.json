@@ -21,5 +21,6 @@
   "type-for-search": "type for search",
   "load-more": "load more",
   "clear-value": "Clear field",
-  "no-options": "No matching options"
+  "no-options": "No matching options",
+  "dismiss-notice": "Dismiss notification"
 }

@@ -1,65 +1,57 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy, signal } from '@angular/core';
 import { ToastData } from './toast/toast.component';
 
-@Injectable({
-  providedIn: 'root',
-})
-export class RwToastService {
-  toasts: ToastData[] = [];
-  error(text: string): void {
-    this.add({
-      ...{ timeout: 5000, level: 'error', persistant: true },
-      text,
-    });
+@Injectable({ providedIn: 'root' })
+export class RwToastService implements OnDestroy {
+  private readonly entries = signal<ToastData[]>([]);
+  private readonly timers = new Map<ToastData, ReturnType<typeof setTimeout>>();
+
+  get toasts(): readonly ToastData[] {
+    return this.entries();
   }
-  clear(text: string): void {
-    for (const toast of this.toasts) {
-      if (toast.text === text) {
-        const index = this.toasts.indexOf(toast);
-        this.toasts.splice(index, 1);
-      }
-    }
+
+  error(text: string) {
+    this.add({ level: 'error', persistant: true, text });
   }
-  warn(text: string): void {
-    this.add({
-      ...{ timeout: 3000, level: 'warn', persistant: true },
-      text,
-    });
+  warn(text: string) {
+    this.add({ level: 'warn', persistant: true, text });
   }
-  info(text: string): void {
-    this.add({ ...{ timeout: 3000, level: 'info' }, text });
+  info(text: string) {
+    this.add({ level: 'info', timeout: 3000, text });
   }
-  success(text: string): void {
-    this.add({
-      ...{ timeout: 3000, level: 'success' },
-      text,
-    });
+  success(text: string) {
+    this.add({ level: 'success', timeout: 3000, text });
   }
-  add(toast: ToastData): void {
-    for (let i = 0; i < this.toasts.length; ++i) {
-      if (this.toasts[i].text === toast.text) {
-        return;
-      }
-    }
-    if (toast.handler) {
-      toast.handler();
-    }
-    toast.hide = true;
-    this.toasts.push(toast);
+
+  add(toast: ToastData) {
+    if (
+      !toast.text ||
+      this.toasts.some(
+        (item) => item.text === toast.text && item.level === toast.level,
+      )
+    )
+      return;
+    toast.handler?.();
+    this.entries.update((list) => [...list, toast]);
     if (!toast.persistant) {
-      globalThis.setTimeout(() => {
-        this.close(toast);
-      }, toast.timeout);
+      this.timers.set(
+        toast,
+        setTimeout(() => this.close(toast), toast.timeout ?? 3000),
+      );
     }
-    globalThis.setTimeout(() => {
-      toast.hide = false;
-    }, 100);
   }
-  close(toast: ToastData): void {
-    toast.hide = true;
-    globalThis.setTimeout(() => {
-      const index = this.toasts.indexOf(toast);
-      this.toasts.splice(index, 1);
-    }, 500);
+  clear(text: string) {
+    for (const toast of this.toasts) {
+      if (toast.text === text) this.close(toast);
+    }
+  }
+  close(toast: ToastData) {
+    clearTimeout(this.timers.get(toast));
+    this.timers.delete(toast);
+    this.entries.update((list) => list.filter((item) => item !== toast));
+  }
+  ngOnDestroy() {
+    this.timers.forEach((timer) => clearTimeout(timer));
+    this.timers.clear();
   }
 }

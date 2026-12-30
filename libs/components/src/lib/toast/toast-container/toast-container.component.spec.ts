@@ -43,4 +43,32 @@ describe('RwToastContainerComponent', () => {
     fixture.componentInstance.clickToast(toast);
     expect(close).toHaveBeenCalledWith(toast);
   });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  it('removes a success toast after the timeout without requiring a new click', () => {
+    jest.useFakeTimers();
+    toastService.success('saved');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('saved');
+    jest.advanceTimersByTime(3000);
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('.rw-toast-container__list'),
+    ).toBeNull();
+  });
+  it('does not dismiss an unrelated error when an earlier success was already closed', () => {
+    jest.useFakeTimers();
+    toastService.success('saved');
+    toastService.clear('saved');
+    toastService.error('failed');
+    jest.advanceTimersByTime(5000);
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('[role=alert]').textContent,
+    ).toContain('failed');
+    fixture.nativeElement.querySelector('.item-close').click();
+    fixture.detectChanges();
+    expect(toastService.toasts).toHaveLength(0);
+  });
 });

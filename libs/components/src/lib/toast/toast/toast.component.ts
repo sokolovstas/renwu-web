@@ -1,5 +1,8 @@
-
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+
+import { TranslocoPipe } from '@jsverse/transloco';
+import { RwButtonComponent } from '../../button/button.component';
+import { RwIconComponent } from '../../icon/icon.component';
 
 export class ToastData {
   level?: 'error' | 'warn' | 'info' | 'success';
@@ -14,7 +17,7 @@ export class ToastData {
 @Component({
   selector: 'rw-toast',
   standalone: true,
-  imports: [],
+  imports: [RwIconComponent, RwButtonComponent, TranslocoPipe],
   templateUrl: './toast.component.html',
   styleUrl: './toast.component.scss',
 })

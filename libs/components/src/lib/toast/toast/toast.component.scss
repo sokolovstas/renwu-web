@@ -1,63 +1,74 @@
-@use '../../../styles/rw_variables.scss' as *;
-
-.pointer {
-  cursor: pointer;
+:host {
+  display: block;
+  flex: none;
+  min-width: 0;
 }
 .item {
-  background-color: $white;
-  border-radius: 5px;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.1s ease-out;
-  transform: translate3d(0, 0, 0);
-  line-height: 1;
-  padding: 12px 12px;
-  margin-bottom: 2px;
-
-  &-hide {
-    padding: 0 10px;
-    //opacity: 0;
-    line-height: 0;
-  }
-
-  &-text {
-    margin-right: 45px;
-    transition: all 0.2s ease-out;
-  }
-
-  &-close {
-    cursor: pointer;
-    position: absolute;
-    right: 0;
-    padding: 0 15px;
-    top: 0;
-    bottom: 0;
-    display: flex;
-    align-items: center;
-    font-size: 175%;
-  }
-
-  &-error {
-    color: $toast-error-color;
-    background-color: $toast-error-background-color;
-  }
-
-  &-warn {
-    color: $toast-warn-color;
-    background-color: $toast-warn-background-color;
-  }
-
-  &-info {
-    color: $toast-info-color;
-    background-color: $toast-info-background-color;
-  }
-
+  --tone: var(--nav-active);
+  background: var(--white);
+  color: var(--black);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--gray-200);
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  padding: 8px 10px 8px 12px;
+  font-size: 14px;
+  line-height: 1.45;
   &-success {
-    color: $toast-success-color;
-    background-color: $toast-success-background-color;
+    --tone: color-mix(in srgb, #18a36b 70%, var(--black));
+  }
+  &-error {
+    --tone: var(--error-color);
+  }
+  &-warn {
+    --tone: color-mix(in srgb, #e49710 70%, var(--black));
+  }
+  &-hide {
+    display: none;
+  }
+}
+.mark {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: var(--tone);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+}
+.item-text {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  padding-block: 5px;
+  max-height: 30dvh;
+  overflow-y: auto;
+  &.pointer {
+    cursor: pointer;
+  }
+}
+.item-close {
+  flex: none;
+  color: var(--gray-700);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .item {
+    animation: toast-in 130ms ease-out;
+  }
+}
+@keyframes toast-in {
+  from {
+    transform: translateY(5px);
+    opacity: 0;
   }
 }
 
-.item-hide .item-text {
-  opacity: 0;
+.message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }

@@ -1,15 +1,46 @@
 <div
   class="item item-{{ level }}"
   [class.item-hide]="hide"
-  [class.pointer]="object?.onClick"
-  (click)="toastClick.next($event)"
-  >
-  <div class="item-text">
-    {{ text }}
-  </div>
-  @if (persistant) {
-    <div class="item-close" (click)="closeClick.next($event)">
-      &#215;
+  [attr.role]="level === 'error' ? 'alert' : 'status'"
+  aria-atomic="true"
+>
+  <rw-icon
+    class="mark"
+    [icon]="
+      level === 'success'
+        ? 'check-bold'
+        : level === 'info'
+          ? 's-message'
+          : 'warning'
+    "
+    aria-hidden="true"
+  />
+  @if (object?.onClick) {
+    <rw-button
+      typeButton="quiet"
+      align="start"
+      class="item-text"
+      (click)="toastClick.next($event)"
+      ><span class="message">{{ text }}</span></rw-button
+    >
+  } @else {
+    <div
+      class="item-text"
+      [class.pointer]="!persistant"
+      (click)="toastClick.next($event)"
+    >
+      {{ text }}
     </div>
+  }
+  @if (persistant) {
+    <rw-button
+      typeButton="quiet"
+      class="item-close"
+      iconClass="close"
+      iconSize="normal"
+      [attr.aria-label]="'components.dismiss-notice' | transloco"
+      [timeout]="0"
+      (click)="closeClick.next($event)"
+    />
   }
 </div>

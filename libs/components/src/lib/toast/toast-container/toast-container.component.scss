@@ -1,6 +1,27 @@
 @use '../../../styles/rw_variables.scss' as *;
-
 .rw-toast-container__list {
-  @include toast-list-style;
   z-index: $toasts-z-index;
+  position: fixed;
+  bottom: 8px;
+  right: 12px;
+  width: min(410px, calc(100vw - 24px));
+  max-height: 45dvh;
+  padding: 8px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  &:not(:has(rw-toast:nth-child(2))) {
+    overflow: visible;
+  }
+  @media (width < 852px) {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    right: 10px;
+    width: calc(100vw - 20px);
+    html.keyboard & {
+      bottom: 4px;
+    }
+  }
 }
