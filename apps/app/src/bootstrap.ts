@@ -22,7 +22,7 @@ import { runShellAppInitializers } from './app/shell-app-initializers';
 import { TranslocoHttpLoader } from './app/transloco-http-loader';
 import { appRoutes } from './app/app.routes';
 
-bootstrapApplication(AppComponent, {
+export const shellReady = bootstrapApplication(AppComponent, {
   providers: [
     {
       provide: ErrorHandler,
@@ -56,8 +56,6 @@ bootstrapApplication(AppComponent, {
       registrationStrategy: 'registerWhenStable:5000',
     }),
   ],
-})
-  .then((appRef) => {
-    runShellAppInitializers(appRef.injector);
-  })
-  .catch((err) => console.error(err));
+}).then((appRef) => {
+  runShellAppInitializers(appRef.injector);
+});

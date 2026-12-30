@@ -2,7 +2,7 @@ import { Injector } from '@angular/core';
 import { StateService } from '@renwu/core';
 import { RwWebPushService } from '@renwu/messaging';
 import { filterFalsy } from '@renwu/utils';
-import { first, take, takeUntil } from 'rxjs';
+import { first } from 'rxjs';
 import { CheckForUpdateService } from './sw-check.service';
 
 export function runShellAppInitializers(injector: Injector): void {
@@ -23,11 +23,9 @@ export function runShellAppInitializers(injector: Injector): void {
       return;
     }
     preloader.classList.add('fade-out');
-    preloader.onanimationend = () => {
-      if (preloader.classList.contains('fade-out')) {
-        preloader.parentNode?.removeChild(preloader);
-      }
-    };
+    preloader.onanimationend = () => preloader.remove();
+    // Also dismiss the splash when CSS animation is disabled or cancelled.
+    window.setTimeout(() => preloader.remove(), 350);
   });
   update.checkUpdate();
   webPushService.askPermission();
