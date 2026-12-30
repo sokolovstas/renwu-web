@@ -13,7 +13,9 @@ describe('TimelineService.parseLinks', () => {
       parent: [],
       related: [],
       prev_issue: [],
-      next_issue: [{ id: 'b', key: 'b', title: 'B', have_childs: false } as never],
+      next_issue: [
+        { id: 'b', key: 'b', title: 'B', have_childs: false } as never,
+      ],
     });
     const b = issue('b');
     const map = { a, b };
@@ -28,5 +30,25 @@ describe('TimelineService.parseLinks', () => {
 
     const keys = links.map((l) => `${l.issue.id}-${l.link.id}-${l.type}`);
     expect(keys).toEqual(['a-b-before']);
+  });
+  it('combines inverse references but keeps distinct directed edges and visits children', () => {
+    const a = issue('a'),
+      b = issue('b'),
+      c = issue('c');
+    const nodeA = {
+      ...a,
+      links: { next_issue: [b] },
+      childs: [{ ...c, links: { prev_issue: [b] } }],
+    } as Issue;
+    const nodeB = {
+      ...b,
+      links: { prev_issue: [a], next_issue: [a, c, issue('missing')] },
+    } as Issue;
+    const links = service.parseLinks([nodeA, nodeB], { a, b, c });
+    expect(links.map((l) => [l.issue.id, l.link.id, l.type])).toEqual([
+      ['a', 'b', 'before'],
+      ['c', 'b', 'after'],
+      ['b', 'a', 'before'],
+    ]);
   });
 });

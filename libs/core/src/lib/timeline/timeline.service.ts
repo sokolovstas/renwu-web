@@ -163,29 +163,25 @@ export class TimelineService {
     issuesMap: Record<string, Issue>,
   ): TimelineParsedLink[] {
     const links: TimelineParsedLink[] = [];
+    const seen = new Set<string>();
 
+    const add = (issue: Issue, link: Issue, type: TimelineLinkType) => {
+      if (!issue?.id || !link?.id) return;
+      // The tree may repeat an issue across groups. Its inverse reference
+      // (A.next B and B.prev A) describes the same directed dependency.
+      const pair = type === 'before' ? [issue.id, link.id] : [link.id, issue.id];
+      const key = JSON.stringify(pair);
+      if (seen.has(key)) return;
+      seen.add(key);
+      links.push({ issue, link, type });
+    };
     const traverse = (childRows: TimelineIssueNodeLike[]): void => {
       for (const row of childRows) {
-        const rowLinks = row.links as Issue['links'] | undefined;
-
-        if (rowLinks?.prev_issue?.length) {
-          for (const prev of rowLinks.prev_issue) {
-            const linked = issuesMap[prev.id];
-            const issue = row as unknown as Issue;
-            if (linked && issue) {
-              links.push({ issue, link: linked, type: 'after' });
-            }
-          }
+        for (const prev of row.links?.prev_issue ?? []) {
+          add(row as Issue, issuesMap[prev.id], 'after');
         }
-
-        if (rowLinks?.next_issue?.length) {
-          for (const next of rowLinks.next_issue) {
-            const linked = issuesMap[next.id];
-            const issue = row as unknown as Issue;
-            if (linked && issue) {
-              links.push({ issue, link: linked, type: 'before' });
-            }
-          }
+        for (const next of row.links?.next_issue ?? []) {
+          add(row as Issue, issuesMap[next.id], 'before');
         }
 
         if (row.childs?.length) {
