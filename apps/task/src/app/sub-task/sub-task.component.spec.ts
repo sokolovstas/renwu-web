@@ -1,7 +1,7 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup } from '@angular/forms';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RW_SELECT_MODELS, RwModalService, RwToastService } from '@renwu/components';
 import {
   Issue,
@@ -143,10 +143,7 @@ describe('SubTaskComponent', () => {
         { provide: RwDataService, useValue: dataService },
         { provide: RwPolicyService, useValue: policyService },
         { provide: RwToastService, useValue: toastService },
-        {
-          provide: Router,
-          useValue: { navigate: routerNavigate, url: '/task/list' },
-        },
+        provideRouter([]),
         { provide: RwModalService, useValue: modalService },
         {
           provide: RW_SELECT_MODELS,
@@ -158,6 +155,7 @@ describe('SubTaskComponent', () => {
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     });
 
+    jest.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(routerNavigate);
     fixture = TestBed.createComponent(SubTaskComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -166,6 +164,7 @@ describe('SubTaskComponent', () => {
   it('should create', () => {
     createComponent({ id: '1', key: 'P-1' });
     expect(component).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('renwu-issue-href a')?.getAttribute('href')).toContain('(section:task/P-10)');
   });
 
   it('does not call getChildIssues for new issue', async () => {

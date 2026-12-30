@@ -1,14 +1,36 @@
 :host {
-  cursor: pointer;
-}
-
-a {
-  color: inherit;
   display: block;
-  span.container {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    width: 100%;
-    display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+a {
+  display: block;
+  color: inherit;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+a[href] {
+  cursor: pointer;
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
   }
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+}
+.key {
+  color: var(--nav-active);
+  font-weight: 600;
+  &:not(:last-child) {
+    margin-inline-end: 0.45em;
+  }
+}
+.icon {
+  margin-inline-end: 4px;
+}
+.link-button {
+  font-weight: 500;
 }

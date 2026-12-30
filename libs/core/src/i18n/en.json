@@ -163,5 +163,7 @@
   "export-copy-error": "Copy failed. Select the result manually.",
   "export-show-all": "Show all",
   "export-first": "Showing the first {{count}}",
-  "export-copy-all": "Copy all"
+  "export-copy-all": "Copy all",
+  "link-copied": "Task link copied",
+  "link-copy-failed": "Could not copy the task link."
 }

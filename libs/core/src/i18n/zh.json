@@ -163,5 +163,7 @@
   "export-copy-error": "复制失败。请手动选择结果。",
   "export-show-all": "全部显示",
   "export-first": "显示前 {{count}} 条",
-  "export-copy-all": "全部复制"
+  "export-copy-all": "全部复制",
+  "link-copied": "已复制任务链接",
+  "link-copy-failed": "无法复制任务链接。"
 }

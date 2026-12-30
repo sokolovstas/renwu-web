@@ -163,5 +163,7 @@
   "export-copy-error": "core.export-copy-error",
   "export-show-all": "core.export-show-all",
   "export-first": "core.export-first",
-  "export-copy-all": "core.export-copy-all"
+  "export-copy-all": "core.export-copy-all",
+  "link-copied": "core.link-copied",
+  "link-copy-failed": "core.link-copy-failed"
 }

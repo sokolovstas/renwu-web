@@ -1,18 +1,20 @@
 @if (issue) {
   <a
+    [attr.href]="getHref()"
     [class.link-button]="linkButton"
-    href="{{ getHref() }}"
-    [rwTooltip]="title"
-    [tooltipDisabled]="displayTooltip"
-    >
-    <span class="container">
-      @if (title && issue.is_external) {
-        <i
-          [rwTooltip]="'core.visible-to-external-users' | transloco"
-          class="icon icon-team"
-        ></i>
-      }
-      <span>{{ getLabel() }}</span>
-    </span>
+    (click)="open($event)"
+    (dblclick)="copy($event)"
+  >
+    @if (issue.is_external) {
+      <i
+        class="icon icon-team"
+        [attr.aria-label]="'core.visible-to-external-users' | transloco"
+        [rwTooltip]="'core.visible-to-external-users' | transloco"
+      ></i>
+    }
+    <span class="key">{{ key || identifier }}</span>
+    @if (title || issue.title) {
+      <span>{{ title || issue.title }}</span>
+    }
   </a>
 }
