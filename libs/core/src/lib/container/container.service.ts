@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, Observable, firstValueFrom } from 'rxjs';
-import { debounceTime, map, tap } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BehaviorSubject, Observable, firstValueFrom, EMPTY, merge } from 'rxjs';
+import { auditTime, catchError, map, switchMap, tap } from 'rxjs/operators';
 import { RwDataService } from '../data/data.service';
 import { Issue } from '../issue/issue.model';
 import {
@@ -37,17 +38,21 @@ export class RwContainerService {
   workflowsMap = new Map<string, Workflow>();
 
   constructor() {
-    this.websocketService.container
-      .pipe(debounceTime(500))
-      .subscribe((event) => {
-        if (event.type === 'container_delete') {
-          this.removeContainer({ id: event.container } as Container);
-        } else {
+    // Re-read the whole visible set once per burst: several projects may
+    // have changed, disappeared or become inaccessible while disconnected.
+    merge(this.websocketService.container, this.websocketService.resync)
+      .pipe(
+        auditTime(300),
+        switchMap(() =>
           this.dataService
-            .getContainer(event.container)
-            .pipe(tap((c) => this.updateContainers([c])))
-            .subscribe();
-        }
+            .getContainers({ archived: false })
+            .pipe(catchError(() => EMPTY)),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((containers) => {
+        this.containersIDMap.value.clear();
+        this.updateContainers(containers || []);
       });
   }
 
