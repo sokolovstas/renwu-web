@@ -5,52 +5,9 @@
   color: var(--black);
 }
 
-.timeline-toolbar {
-  flex: 0 0 auto;
-  min-width: 0;
-}
-
-.timeline-sidebar {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-}
-
-.timeline-sidebar-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px 10px 16px;
-
-  h2 {
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-  }
-
-  rw-button {
-    margin-left: auto;
-    color: var(--accent-secondary-color);
-  }
-}
-
-.timeline-task-count {
-  color: var(--gray-600);
-  font-variant-numeric: tabular-nums;
-  font-size: 14px;
-}
-
 .timeline-task-list {
   container: task-table / inline-size;
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior-y: contain;
   overflow-anchor: none;
-  background: var(--white);
 }
 
 .timeline-filters {
@@ -656,7 +613,7 @@ $timeline-header-chrome-height: 41px;
   .timeline-milestone-list-item-dates {
     font-size: 12px;
     color: var(--gray-600);
-    max-width: 48%;
+    max-width: 65%;
   }
 
   @media (max-height: 480px) {

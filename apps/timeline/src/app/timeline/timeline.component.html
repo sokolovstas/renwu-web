@@ -6,14 +6,20 @@
   [style.--timeline-header-height.px]="headerHeightPx"
   [style.--timeline-key-col-width.px]="keyColumnWidthPx()"
 >
-  <section sidebar class="timeline-sidebar" id="timeline-tasks" [attr.aria-label]="'timeline.tasks' | transloco">
+  <section
+    sidebar
+    class="relative flex flex-col h-full min-h-0"
+    id="timeline-tasks"
+    [attr.aria-label]="'timeline.tasks' | transloco"
+  >
     @if (mobile()) {
-      <header class="timeline-sidebar-header">
-        <h2>{{ 'timeline.tasks' | transloco }}</h2>
+      <header class="flex items-center gap-2 pl-4 pr-2.5 pb-2.5">
+        <h2 class="m-0 text-xl font-semibold">{{ 'timeline.tasks' | transloco }}</h2>
         @if (taskKeys().length) {
-          <span class="timeline-task-count">{{ taskKeys().length }}</span>
+          <span class="text-sm text-gray-600 tabular-nums">{{ taskKeys().length }}</span>
         }
         <rw-button
+          class="ml-auto text-accent-secondary"
           typeButton="quiet"
           iconClass="keyboard_arrow_right"
           [text]="'renwu.timeline' | transloco"
@@ -23,7 +29,7 @@
       </header>
       <div
         #taskList
-        class="timeline-task-list"
+        class="timeline-task-list flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white"
         [attr.aria-busy]="loading()"
         (scroll)="onTaskListScroll(taskList)"
       >
@@ -33,297 +39,302 @@
     }
   </section>
 
-  <header #menu class="timeline-toolbar" [style.--toolbar-offset.px]="toolbar.offset()">
-    @if (!isWorkload()) {
-      <div class="timeline-filters">
-        <renwu-query-builder
-          [query]="queryString()"
-          (queryChange)="onQueryChanged($event)"
-        />
-      </div>
-    }
-
-    @if (failedProjects().length) {
-      <div role="alert" class="timeline-filters">
-        {{ 'timeline.projectsUnavailable' | transloco }} {{ failedProjects().join(', ') }}
-      </div>
-    }
-    <renwu-timeline-scale
-      [rowHeightMinPx]="rowHeightMinPx()"
-      [dateStart]="dateStart()"
-      [dateEnd]="dateEnd()"
-      [isWorkload]="isWorkload()"
-      [timezone]="timezone()"
-      (changed)="onScaleChanged()"
-      (fitToScreen)="onFitToScreen()"
-      (nowClicked)="onCenterNow()"
-      (collapseAll)="setAllBranches(false)"
-      (expandAll)="setAllBranches(true)"
-    />
-  </header>
-
-  <div
-    class="timeline-layout"
-    [class.timeline-layout--table-collapsed]="!tableVisible()"
-  >
-    @if (tableVisible() && !table().compact) {
-      <div
-        class="timeline-table-resize"
-        [style.left.px]="effectiveTableWidth() - 1"
-        (mousedown)="onResizeDown($event)"
-      ></div>
-    }
-    @let tableAction = (mobile() ? 'timeline.tasks' : (tableVisible() ? 'timeline.hideTable' : 'timeline.showTable')) | transloco;
-    <rw-button
-      class="timeline-table-toggle"
-      typeButton="quiet"
-      padding="3px"
-      [class.timeline-table-toggle--collapsed]="!tableVisible()"
-      [style.left.px]="effectiveTableWidth()"
-      [iconClass]="mobile() ? 'list' : (tableVisible() ? 'keyboard_arrow_left' : 'keyboard_arrow_right')"
-      [timeout]="0"
-      [attr.title]="tableAction"
-      [attr.aria-label]="tableAction"
-      [attr.aria-expanded]="mobile() ? null : tableVisible()"
-      [attr.aria-controls]="mobile() ? 'timeline-tasks' : null"
-      (clicked)="onToggleTable()"
-    />
-    @if (toolbar.offset()) {
-      <rw-button
-        class="timeline-toolbar-show"
-        typeButton="quiet"
-        padding="4px"
-        iconClass="keyboard_arrow_down"
-        [attr.aria-label]="'timeline.view' | transloco"
-        [timeout]="0"
-        (clicked)="toolbar.reset()"
-      />
-    }
-
-    <!--
-      Figma-like camera: world pans via transform; ruler/table/corner are
-      overlay chrome whose content shares the same panX/panY offsets.
-    -->
-    <div
-      class="timeline-viewport"
-      #graphScroll
-      [attr.aria-busy]="loading()"
-      renwu-timeline-holder
-      (dragStart)="onTimelineDragStart()"
-      (dragDelta)="onTimelineDrag($event)"
-      (dragEnd)="onTimelineDragEnd()"
-    >
-      <!-- Day grid + now: full viewport height, pans only on X (not with panY). -->
-      <div class="timeline-graph-grid">
-        <div
-          class="timeline-graph-grid-inner"
-          [style.width.px]="timelineTrackWidthPx()"
-          [style.transform]="rulerTransform()"
-        >
-          @if (nowLinePx() !== null) {
-            <div class="timeline-now-line" [style.left.px]="nowLinePx()!"></div>
-          }
-          @for (pos of gridLines(); track pos) {
-            <div class="timeline-grid-line" [style.left.px]="pos"></div>
-          }
-        </div>
-      </div>
-
-      <div
-        class="timeline-world"
-        [style.--timeline-pan-x]="panX() + 'px'"
-        [style.width.px]="timelineTrackWidthPx()"
-        [style.height.px]="contentHeightPx()"
-        [style.transform]="worldTransform()"
-      >
-        <div class="timeline-graph-content">
-          @if (settings().showMilestones && roadmapItems().length) {
-            <div class="timeline-roadmap-band">
-              <renwu-timeline-roadmap
-                [items]="roadmapItems()"
-                [dateStart]="dateStart()"
-                [scale]="settings().scale"
-                [hours24InDay]="hours24InDay()"
-                [rowHeightPx]="settings().milestoneRowHeightPx"
-                [trackWidthPx]="timelineTrackWidthPx()"
-                [selectedMilestoneId]="selectMilestone()?.id ?? null"
-                (selectedMilestoneChange)="selectMilestone.set($event)"
-              />
-            </div>
-          }
-
-          @for (marker of milestoneEndMarkers(); track marker.id) {
-            <div
-              class="timeline-milestone-end-marker"
-              [class.timeline-milestone-end-marker--due]="marker.due"
-              [style.left.px]="marker.leftPx"
-              [style.height.px]="marker.heightPx"
-            ></div>
-          }
-
-          @for (scope of parentScopeLayouts(); track scope.parentId) {
-            <renwu-timeline-parent-scope
-              [layout]="scope"
-              [highlighted]="isParentScopeHighlighted(scope)"
-            />
-          }
-
-            @for (row of rootChild().childs; track trackRootRow($index, row)) {
-              <renwu-timeline-item
-                [item]="row"
-                [stripeIndex]="stripeIndexForRoot($index)"
-                [highlightedId]="highlightedId()"
-                [dimmed]="isIssueDimmed(row.id)"
-                [scale]="settings().scale"
-                [dateStart]="dateStart()"
-                [dateEnd]="rulerLimit()"
-                [hours24InDay]="hours24InDay()"
-                [showTitleRight]="settings().showTitleRight"
-                [issueRowHeightPx]="settings().issueRowHeightPx"
-                [selectMilestone]="selectMilestone()"
-                [treeRevision]="treeRevision()"
-                [createModifierHeld]="createModifierHeld()"
-                [showIssueCardOnHover]="!mobile() && !tableVisible()"
-                (selected)="onSelected($event)"
-                (scrollTo)="onOpenTask($event)"
-                (drill)="onDrillInto($event)"
-                (createRelated)="onCreateRelated($event)"
-              />
-            }
-
-          @for (layout of linksLayout(); track layout.link.issue.id + '-' + layout.link.link.id + '-' + layout.link.type) {
-            <renwu-timeline-link
-              [data]="layout.link"
-              [issueRowIndex]="layout.issueRowIndex"
-              [linkRowIndex]="layout.linkRowIndex"
-              [issueRowHeightPx]="settings().issueRowHeightPx"
-              [roadmapBandHeightPx]="roadmapBandHeightPx()"
-              [dateStart]="dateStart()"
-              [scale]="settings().scale"
-              [hours24InDay]="hours24InDay()"
-              [highlighted]="isLinkHighlighted(layout)"
-              (linkHover)="onLinkHover(layout, $event)"
-            />
-          }
-        </div>
-      </div>
-
-      <ng-container *ngTemplateOutlet="timelineState" />
-
-      <div class="timeline-overlay-ruler">
-        <div class="timeline-overlay-ruler-inner" [style.transform]="rulerTransform()">
-          <renwu-timeline-ruler
-            [locale]="locale()"
-            [style.--scroll-x.px]="panX()"
-            [scale]="settings().scale"
-            [scaleTick]="settings().scaleTick"
-            [dateStart]="dateStart()"
-            [dateEnd]="rulerLimit()"
-            [hours24InDay]="hours24InDay()"
-            [nowLinePx]="nowLinePx()"
+  <!-- Clip the retractable toolbar below the shell's safe area, keeping
+       query suggestions and the chart in the same clipping context. -->
+  <div class="flex flex-col h-full min-h-0 overflow-hidden">
+    <header #menu class="timeline-toolbar flex-none min-w-0" [style.--toolbar-offset.px]="toolbar.offset()">
+      @if (!isWorkload()) {
+        <div class="timeline-filters">
+          <renwu-query-builder
+            [query]="queryString()"
+            (queryChange)="onQueryChanged($event)"
           />
         </div>
-      </div>
+      }
 
-      @if (!mobile()) {
-        <div class="timeline-overlay-table" [attr.inert]="tableVisible() ? null : true">
-          <div class="timeline-overlay-table-inner" [style.transform]="tableTransform()">
-            <ng-container *ngTemplateOutlet="taskRows" />
-          </div>
-        </div>
-
-        <div class="timeline-overlay-corner">
-          <div
-            class="timeline-table-header"
-            [style.width.px]="effectiveTableWidth()"
-            [style.min-width.px]="effectiveTableWidth()"
-            [style.visibility]="tableVisible() ? 'visible' : 'hidden'"
-          >
-            <span class="th-col th-key">{{ 'timeline.colKey' | transloco }}</span>
-            <span class="th-col th-type">{{ 'timeline.colType' | transloco }}</span>
-            <span class="th-col th-priority">{{ 'timeline.colPriority' | transloco }}</span>
-            <span class="th-col th-title">{{ 'timeline.colTitle' | transloco }}</span>
-            <span class="th-col th-assignee">{{ 'timeline.colAssignee' | transloco }}</span>
-            <span class="th-col th-pct">{{ 'timeline.colCompletion' | transloco }}</span>
-            <span class="th-col th-status">{{ 'timeline.colStatus' | transloco }}</span>
-          </div>
+      @if (failedProjects().length) {
+        <div role="alert" class="timeline-filters">
+          {{ 'timeline.projectsUnavailable' | transloco }} {{ failedProjects().join(', ') }}
         </div>
       }
-    </div>
-
-    <div class="timeline-layout-workload">
-      <rw-button
-        class="workforce-tab"
-        typeButton="quiet"
-        padding="4px 12px"
-        [text]="'timeline.workforce' | transloco"
-        [attr.aria-expanded]="showWorkforce()"
-        [iconClass]="showWorkforce() ? 'keyboard_arrow_down' : 'keyboard_arrow_right'"
-        (clicked)="onToggleWorkforce()"
+      <renwu-timeline-scale
+        [rowHeightMinPx]="rowHeightMinPx()"
+        [dateStart]="dateStart()"
+        [dateEnd]="dateEnd()"
+        [isWorkload]="isWorkload()"
+        [timezone]="timezone()"
+        (changed)="onScaleChanged()"
+        (fitToScreen)="onFitToScreen()"
+        (nowClicked)="onCenterNow()"
+        (collapseAll)="setAllBranches(false)"
+        (expandAll)="setAllBranches(true)"
       />
-      @if (showWorkforce() && (loadingWorkforce() || !workforceRows().length)) {
-        <span role="status" class="workforce-note">
-          {{ (loadingWorkforce() ? 'timeline.loading' : 'timeline.noWorkload') | transloco }}
-        </span>
-      } @else if (showWorkforce()) {
-        <div class="timeline-workload-content">
+    </header>
+
+    <div
+      class="timeline-layout"
+      [class.timeline-layout--table-collapsed]="!tableVisible()"
+    >
+      @if (tableVisible() && !table().compact) {
+        <div
+          class="timeline-table-resize"
+          [style.left.px]="effectiveTableWidth() - 1"
+          (mousedown)="onResizeDown($event)"
+        ></div>
+      }
+      @let desktopAction = tableVisible() ? 'timeline.hideTable' : 'timeline.showTable';
+      @let tableAction = (mobile() ? 'timeline.tasks' : desktopAction) | transloco;
+      <rw-button
+        class="timeline-table-toggle"
+        typeButton="quiet"
+        padding="3px"
+        [class.timeline-table-toggle--collapsed]="!tableVisible()"
+        [style.left.px]="effectiveTableWidth()"
+        [iconClass]="mobile() ? 'list' : tableVisible() ? 'keyboard_arrow_left' : 'keyboard_arrow_right'"
+        [timeout]="0"
+        [attr.title]="tableAction"
+        [attr.aria-label]="tableAction"
+        [attr.aria-expanded]="mobile() ? null : tableVisible()"
+        [attr.aria-controls]="mobile() ? 'timeline-tasks' : null"
+        (clicked)="onToggleTable()"
+      />
+      @if (toolbar.offset()) {
+        <rw-button
+          class="timeline-toolbar-show"
+          typeButton="quiet"
+          padding="4px"
+          iconClass="keyboard_arrow_down"
+          [attr.aria-label]="'timeline.view' | transloco"
+          [timeout]="0"
+          (clicked)="toolbar.reset()"
+        />
+      }
+
+      <!--
+        Figma-like camera: world pans via transform; ruler/table/corner are
+        overlay chrome whose content shares the same panX/panY offsets.
+      -->
+      <div
+        class="timeline-viewport"
+        #graphScroll
+        [attr.aria-busy]="loading()"
+        renwu-timeline-holder
+        (dragStart)="onTimelineDragStart()"
+        (dragDelta)="onTimelineDrag($event)"
+        (dragEnd)="onTimelineDragEnd()"
+      >
+        <!-- Day grid + now: full viewport height, pans only on X (not with panY). -->
+        <div class="timeline-graph-grid">
           <div
-            class="timeline-workload-info"
-            [style.width.px]="effectiveTableWidth()"
-            [style.min-width.px]="effectiveTableWidth()"
+            class="timeline-graph-grid-inner"
+            [style.width.px]="timelineTrackWidthPx()"
+            [style.transform]="rulerTransform()"
           >
-            @if (tableVisible()) {
-              @for (row of workforceRows(); track row.user.id) {
-                <div
-                  class="workforce-user-row"
-                  (click)="openUserProfile(row.user)"
-                >
-                  <span class="workforce-user-name">
-                    {{ row.user.full_name || row.user.username }}
-                  </span>
-                </div>
-              }
+            @if (nowLinePx() !== null) {
+              <div class="timeline-now-line" [style.left.px]="nowLinePx()!"></div>
+            }
+            @for (pos of gridLines(); track pos) {
+              <div class="timeline-grid-line" [style.left.px]="pos"></div>
             }
           </div>
-          <div class="timeline-workload-bars">
-            @if (!tableVisible()) {
-              <div class="workforce-user-avatars">
-                @for (row of workforceRows(); track row.user.id) {
-                  <div
-                    class="workforce-user-avatar"
-                    rwTooltip
-                    [tooltipType]="userCardTooltipType"
-                    [tooltipData]="userCardTooltipDataFor(row.user)"
-                    [tooltipTimeout]="200"
-                    tooltipPlacement="right"
-                    (click)="openUserProfile(row.user)"
-                  >
-                    <renwu-avatar
-                      [user]="$any(row.user)"
-                      size="16px"
-                      [showOnline]="false"
-                      [showTooltip]="false"
-                    />
-                  </div>
-                }
+        </div>
+
+        <div
+          class="timeline-world"
+          [style.--timeline-pan-x]="panX() + 'px'"
+          [style.width.px]="timelineTrackWidthPx()"
+          [style.height.px]="contentHeightPx()"
+          [style.transform]="worldTransform()"
+        >
+          <div class="timeline-graph-content">
+            @if (settings().showMilestones && roadmapItems().length) {
+              <div class="timeline-roadmap-band">
+                <renwu-timeline-roadmap
+                  [items]="roadmapItems()"
+                  [dateStart]="dateStart()"
+                  [scale]="settings().scale"
+                  [hours24InDay]="hours24InDay()"
+                  [rowHeightPx]="settings().milestoneRowHeightPx"
+                  [trackWidthPx]="timelineTrackWidthPx()"
+                  [selectedMilestoneId]="selectMilestone()?.id ?? null"
+                  (selectedMilestoneChange)="selectMilestone.set($event)"
+                />
               </div>
             }
-            <div class="timeline-workload-bars-inner" [style.transform]="rulerTransform()">
-              @for (row of workforceRows(); track row.user.id) {
-                <renwu-timeline-workload-user
-                  [user]="row.user"
-                  [workload]="row.workload"
-                  [scaleTick]="settings().scaleTick"
-                  [hours24InDay]="hours24InDay()"
+
+            @for (marker of milestoneEndMarkers(); track marker.id) {
+              <div
+                class="timeline-milestone-end-marker"
+                [class.timeline-milestone-end-marker--due]="marker.due"
+                [style.left.px]="marker.leftPx"
+                [style.height.px]="marker.heightPx"
+              ></div>
+            }
+
+            @for (scope of parentScopeLayouts(); track scope.parentId) {
+              <renwu-timeline-parent-scope
+                [layout]="scope"
+                [highlighted]="isParentScopeHighlighted(scope)"
+              />
+            }
+
+              @for (row of rootChild().childs; track trackRootRow($index, row)) {
+                <renwu-timeline-item
+                  [item]="row"
+                  [stripeIndex]="stripeIndexForRoot($index)"
+                  [highlightedId]="highlightedId()"
+                  [dimmed]="isIssueDimmed(row.id)"
+                  [scale]="settings().scale"
                   [dateStart]="dateStart()"
                   [dateEnd]="rulerLimit()"
-                  [scale]="settings().scale"
+                  [hours24InDay]="hours24InDay()"
+                  [showTitleRight]="settings().showTitleRight"
+                  [issueRowHeightPx]="settings().issueRowHeightPx"
+                  [selectMilestone]="selectMilestone()"
+                  [treeRevision]="treeRevision()"
+                  [createModifierHeld]="createModifierHeld()"
+                  [showIssueCardOnHover]="!mobile() && !tableVisible()"
+                  (selected)="onSelected($event)"
+                  (scrollTo)="onOpenTask($event)"
+                  (drill)="onDrillInto($event)"
+                  (createRelated)="onCreateRelated($event)"
                 />
               }
-            </div>
+
+            @for (layout of linksLayout(); track layout.link.issue.id + '-' + layout.link.link.id + '-' + layout.link.type) {
+              <renwu-timeline-link
+                [data]="layout.link"
+                [issueRowIndex]="layout.issueRowIndex"
+                [linkRowIndex]="layout.linkRowIndex"
+                [issueRowHeightPx]="settings().issueRowHeightPx"
+                [roadmapBandHeightPx]="roadmapBandHeightPx()"
+                [dateStart]="dateStart()"
+                [scale]="settings().scale"
+                [hours24InDay]="hours24InDay()"
+                [highlighted]="isLinkHighlighted(layout)"
+                (linkHover)="onLinkHover(layout, $event)"
+              />
+            }
           </div>
         </div>
-      }
+
+        <ng-container *ngTemplateOutlet="timelineState" />
+
+        <div class="timeline-overlay-ruler">
+          <div class="timeline-overlay-ruler-inner" [style.transform]="rulerTransform()">
+            <renwu-timeline-ruler
+              [locale]="locale()"
+              [style.--scroll-x.px]="panX()"
+              [scale]="settings().scale"
+              [scaleTick]="settings().scaleTick"
+              [dateStart]="dateStart()"
+              [dateEnd]="rulerLimit()"
+              [hours24InDay]="hours24InDay()"
+              [nowLinePx]="nowLinePx()"
+            />
+          </div>
+        </div>
+
+        @if (!mobile()) {
+          <div class="timeline-overlay-table" [attr.inert]="tableVisible() ? null : true">
+            <div class="timeline-overlay-table-inner" [style.transform]="tableTransform()">
+              <ng-container *ngTemplateOutlet="taskRows" />
+            </div>
+          </div>
+
+          <div class="timeline-overlay-corner">
+            <div
+              class="timeline-table-header"
+              [style.width.px]="effectiveTableWidth()"
+              [style.min-width.px]="effectiveTableWidth()"
+              [style.visibility]="tableVisible() ? 'visible' : 'hidden'"
+            >
+              <span class="th-col th-key">{{ 'timeline.colKey' | transloco }}</span>
+              <span class="th-col th-type">{{ 'timeline.colType' | transloco }}</span>
+              <span class="th-col th-priority">{{ 'timeline.colPriority' | transloco }}</span>
+              <span class="th-col th-title">{{ 'timeline.colTitle' | transloco }}</span>
+              <span class="th-col th-assignee">{{ 'timeline.colAssignee' | transloco }}</span>
+              <span class="th-col th-pct">{{ 'timeline.colCompletion' | transloco }}</span>
+              <span class="th-col th-status">{{ 'timeline.colStatus' | transloco }}</span>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="timeline-layout-workload">
+        <rw-button
+          class="workforce-tab"
+          typeButton="quiet"
+          padding="4px 12px"
+          [text]="'timeline.workforce' | transloco"
+          [attr.aria-expanded]="showWorkforce()"
+          [iconClass]="showWorkforce() ? 'keyboard_arrow_down' : 'keyboard_arrow_right'"
+          (clicked)="onToggleWorkforce()"
+        />
+        @if (showWorkforce() && (loadingWorkforce() || !workforceRows().length)) {
+          <span role="status" class="workforce-note">
+            {{ (loadingWorkforce() ? 'timeline.loading' : 'timeline.noWorkload') | transloco }}
+          </span>
+        } @else if (showWorkforce()) {
+          <div class="timeline-workload-content">
+            <div
+              class="timeline-workload-info"
+              [style.width.px]="effectiveTableWidth()"
+              [style.min-width.px]="effectiveTableWidth()"
+            >
+              @if (tableVisible()) {
+                @for (row of workforceRows(); track row.user.id) {
+                  <div
+                    class="workforce-user-row"
+                    (click)="openUserProfile(row.user)"
+                  >
+                    <span class="workforce-user-name">
+                      {{ row.user.full_name || row.user.username }}
+                    </span>
+                  </div>
+                }
+              }
+            </div>
+            <div class="timeline-workload-bars">
+              @if (!tableVisible()) {
+                <div class="workforce-user-avatars">
+                  @for (row of workforceRows(); track row.user.id) {
+                    <div
+                      class="workforce-user-avatar"
+                      rwTooltip
+                      [tooltipType]="userCardTooltipType"
+                      [tooltipData]="userCardTooltipDataFor(row.user)"
+                      [tooltipTimeout]="200"
+                      tooltipPlacement="right"
+                      (click)="openUserProfile(row.user)"
+                    >
+                      <renwu-avatar
+                        [user]="$any(row.user)"
+                        size="16px"
+                        [showOnline]="false"
+                        [showTooltip]="false"
+                      />
+                    </div>
+                  }
+                </div>
+              }
+              <div class="timeline-workload-bars-inner" [style.transform]="rulerTransform()">
+                @for (row of workforceRows(); track row.user.id) {
+                  <renwu-timeline-workload-user
+                    [user]="row.user"
+                    [workload]="row.workload"
+                    [scaleTick]="settings().scaleTick"
+                    [hours24InDay]="hours24InDay()"
+                    [dateStart]="dateStart()"
+                    [dateEnd]="rulerLimit()"
+                    [scale]="settings().scale"
+                  />
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
     </div>
   </div>
 </renwu-page-with-sidebar>

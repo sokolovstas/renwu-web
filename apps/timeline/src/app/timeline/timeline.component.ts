@@ -1270,6 +1270,7 @@ export class TimelineComponent {
       if (dCalc && dDate) {
         const lo = dCalc < dDate ? dCalc : dDate;
         const hi = dCalc > dDate ? dCalc : dDate;
+        if (this.mobile() && fmt.formatRange) return fmt.formatRange(lo, hi);
         const a = fmt.format(lo);
         const b = fmt.format(hi);
         return a === b ? a : `${a} — ${b}`;
@@ -1284,6 +1285,7 @@ export class TimelineComponent {
       if (dCalc && dDate) {
         const lo = dCalc < dDate ? dCalc : dDate;
         const hi = dCalc > dDate ? dCalc : dDate;
+        if (this.mobile() && fmt.formatRange) return fmt.formatRange(lo, hi);
         const a = fmt.format(lo);
         const b = fmt.format(hi);
         return a === b ? a : `${a} — ${b}`;
