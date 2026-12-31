@@ -30,6 +30,7 @@ export * from './lib/pipes/object-keys.pipe';
 export * from './lib/pipes/parse-boolean.pipe';
 export * from './lib/prevent-parent-scroll/prevent-parent-scroll.directive';
 export * from './lib/range/range.component';
+export * from './lib/scroll-toolbar/scroll-toolbar';
 export * from './lib/select/select.component';
 export * from './lib/select/select.model';
 export * from './lib/select/select.token';
