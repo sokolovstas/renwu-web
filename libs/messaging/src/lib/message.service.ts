@@ -18,6 +18,10 @@ import {
 import {
   BehaviorSubject,
   distinctUntilChanged,
+  EMPTY,
+  fromEvent,
+  retry,
+  timer,
   Observable,
   of,
   Subject,
@@ -140,7 +144,19 @@ export class RwMessageService {
           if (ids.length === 0) {
             return of(undefined);
           }
-          return this.messagingDataService.markreadMessages(ids);
+          // Retry only these specific IDs. A failed batch must not kill the queue.
+          return this.messagingDataService.markreadMessages(ids).pipe(
+            retry({
+              count: 1,
+              delay: (error) => {
+                if (error?.status !== 0) return EMPTY;
+                return navigator.onLine === false
+                  ? fromEvent(window, 'online')
+                  : timer(1000);
+              },
+            }),
+            catchError(() => EMPTY),
+          );
         }),
         takeUntilDestroyed(),
       )
@@ -214,11 +230,11 @@ export class RwMessageService {
   // Mark read
   addInQueueForMarkread(message: MessageItem) {
     message.markAsRead();
-    this.markreadBuffer.next(message);
   }
   markreadAllUnreadInDestination(destination: MessageDestination) {
     this.messagingDataService
       .markreadDestination(destination.info.destination, MessageType.REGULAR)
+      .pipe(catchError(() => EMPTY))
       .subscribe(() => {
         destination.info.unreadCount = 0;
         destination.unreadCount.next(0);
@@ -228,6 +244,7 @@ export class RwMessageService {
   markreadAllPulseInDestination(destination: MessageDestination) {
     this.messagingDataService
       .markreadDestination(destination.info.destination, MessageType.PULSE)
+      .pipe(catchError(() => EMPTY))
       .subscribe(() => {
         destination.info.pulseCount = 0;
         destination.pulseCount.next(0);

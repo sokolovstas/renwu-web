@@ -7,7 +7,15 @@ import {
   RwUserService,
   User,
 } from '@renwu/core';
-import { EMPTY, NEVER, Subject, firstValueFrom, of, throwError } from 'rxjs';
+import {
+  defer,
+  EMPTY,
+  NEVER,
+  Subject,
+  firstValueFrom,
+  of,
+  throwError,
+} from 'rxjs';
 import {
   DestinationInfo,
   DestinationType,
@@ -15,6 +23,7 @@ import {
   MessageEventType,
 } from './data/messages.model';
 import { RwMessagingDataService } from './data/messaging-data.service';
+import type { MessageItem } from './message-item';
 import { RwMessageService } from './message.service';
 
 describe('recent conversations', () => {
@@ -58,6 +67,36 @@ describe('recent conversations', () => {
   });
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('replays a failed read receipt online and keeps the next batches alive', () => {
+    jest.useFakeTimers();
+    const online = jest
+      .spyOn(navigator, 'onLine', 'get')
+      .mockReturnValue(false);
+    try {
+      const sent: string[][] = [];
+      service.messagingDataService.markreadMessages = (ids) =>
+        defer(() => {
+          sent.push(ids);
+          if (sent.length === 1) return throwError(() => ({ status: 0 }));
+          if (sent.length === 3) return throwError(() => ({ status: 403 }));
+          return of(undefined);
+        });
+      const enqueue = (id: string) => {
+        service.markreadBuffer.next({ id } as MessageItem);
+        jest.advanceTimersByTime(150);
+      };
+      enqueue('before');
+      expect(sent).toEqual([['before']]);
+      online.mockReturnValue(true);
+      window.dispatchEvent(new Event('online'));
+      enqueue('denied');
+      enqueue('after');
+      expect(sent).toEqual([['before'], ['before'], ['denied'], ['after']]);
+    } finally {
+      online.mockRestore();
+    }
   });
 
   it('shares a live thread, retries its first page and releases the last viewer', () => {
