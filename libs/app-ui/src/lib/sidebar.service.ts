@@ -222,7 +222,20 @@ export class RwSidebarService {
    */
   setCurrentTask(issue: Issue | null, options?: { scroll?: boolean }): void {
     if (issue?.key) {
-      this.scrollToSectionOnTaskOpen = options?.scroll !== false;
+      const scroll = options?.scroll !== false;
+      if (this.currentTask.value?.key === issue.key) {
+        // A swipe leaves the task outlet mounted. Its key will not emit
+        // again through distinctUntilChanged, so focus that pane directly.
+        const section = this.router.parseUrl(this.router.url).root.children['section'];
+        const [type, key] = section?.segments ?? [];
+        if (type?.path === 'task' && key?.path === issue.key) {
+          if (scroll) this.scrollToSection();
+          return;
+        }
+        // Browser Back may have removed the outlet without closeSection().
+        this.currentTask.next(null);
+      }
+      this.scrollToSectionOnTaskOpen = scroll;
     }
     this.currentTask.next(issue);
   }

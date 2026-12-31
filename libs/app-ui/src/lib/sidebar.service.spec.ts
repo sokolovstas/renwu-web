@@ -82,6 +82,32 @@ describe('RwSidebarService', () => {
     });
   });
 
+  it('returns to the same task after a swipe without navigating twice', () => {
+    const task = { key: 'P-1' } as never;
+    service.currentTask.next(task);
+    const scroll = jest.spyOn(service, 'scrollToSection');
+    router.parseUrl.mockReturnValue({
+      root: { children: { section: { segments: [{ path: 'task' }, { path: 'P-1' }] } } },
+    });
+
+    service.setCurrentTask(task, { scroll: false });
+    expect(scroll).not.toHaveBeenCalled();
+    service.setCurrentTask(task, { scroll: true });
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(router.navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('reopens the same task when the URL no longer contains its outlet', () => {
+    const task = { key: 'P-1' } as never;
+    service.currentTask.next(task);
+    router.navigate.mockClear();
+    service.setCurrentTask(task);
+    expect(router.navigate).toHaveBeenCalledWith(
+      [{ outlets: { section: ['task', 'P-1'] } }],
+      { queryParamsHandling: 'preserve' },
+    );
+  });
+
   it('closes the section outlet and returns to the main view', () => {
     router.url = '/board/(section:task/P-1)';
     router.parseUrl.mockReturnValue({
