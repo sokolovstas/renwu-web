@@ -10,8 +10,7 @@ describe('Issue table updates', () => {
     const listOptions = new BehaviorSubject(new ListOptions('project = A'));
     const events = new Subject<void>();
     const socket = {
-      trackList: jest.fn(),
-      onIssueEvent: jest.fn().mockReturnValue(events),
+      watchIssues: jest.fn().mockReturnValue(events),
     };
     const search = jest.fn();
     TestBed.configureTestingModule({
@@ -28,7 +27,7 @@ describe('Issue table updates', () => {
     return { service, search, results, listOptions, socket, events };
   }
 
-  it('shares one request, scopes events to visible projects and releases them on close', () => {
+  it('shares one request, listens for matches from any visible project and releases them on close', () => {
     jest.useFakeTimers();
     try {
       const { results, search, socket, events, listOptions } = setup();
@@ -43,7 +42,7 @@ describe('Issue table updates', () => {
       );
       const first = results.subscribe();
       const second = results.subscribe();
-      expect(socket.onIssueEvent).toHaveBeenLastCalledWith(['a']);
+      expect(socket.watchIssues).toHaveBeenLastCalledWith(['*']);
       expect(search).toHaveBeenCalledTimes(1);
       listOptions.next({ ...listOptions.value, group: { field: 'priority' } });
       expect(search).toHaveBeenCalledTimes(1);
@@ -55,7 +54,32 @@ describe('Issue table updates', () => {
       expect(events.observed).toBe(true);
       second.unsubscribe();
       expect(events.observed).toBe(false);
-      expect(socket.trackList).toHaveBeenLastCalledWith(expect.any(Symbol), []);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('populates an initially empty filter and continues after a failed refresh', () => {
+    jest.useFakeTimers();
+    try {
+      const { results, search, events } = setup();
+      search
+        .mockReturnValueOnce(of({ issues: [] }))
+        .mockReturnValueOnce(EMPTY)
+        .mockReturnValue(of({ issues: [{ id: 'new' }] }));
+      const values: IssueListResult[] = [];
+      const sub = results.subscribe((v) => values.push(v));
+      expect(values.at(-1)).toEqual({ state: 'ready', issues: [] });
+      events.next();
+      jest.advanceTimersByTime(150);
+      expect(values.at(-1)?.state).toBe('failed');
+      events.next();
+      jest.advanceTimersByTime(150);
+      expect(values.at(-1)).toEqual({
+        state: 'ready',
+        issues: [{ id: 'new' }],
+      });
+      sub.unsubscribe();
     } finally {
       jest.useRealTimers();
     }

@@ -10,10 +10,9 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RwTaskBlockComponent } from '@renwu/app-ui';
 import { RwButtonComponent } from '@renwu/components';
-import { RwDataService, RwUserService, RwWebsocketService } from '@renwu/core';
+import { RwDataService, RwUserService, injectIssueUpdates } from '@renwu/core';
 import {
   Subject,
-  auditTime,
   catchError,
   map,
   merge,
@@ -56,15 +55,13 @@ export class TodayComponent {
     }).format(this.clock()),
   );
   protected readonly refresh = new Subject<void>();
-  private readonly changed = inject(RwWebsocketService)
-    .onIssueEvent()
-    .pipe(auditTime(500));
+  private readonly changed = injectIssueUpdates()();
   protected readonly state = signal<'loading' | 'ready' | 'failed'>('loading');
   private readonly tasks = toSignal(
     merge(this.refresh, this.changed).pipe(
       startWith(undefined),
       switchMap(() => {
-        this.state.set('loading');
+        if (this.state() !== 'ready') this.state.set('loading');
         return this.data.getUserTasks('todo').pipe(
           throwIfEmpty(),
           map((list) => list ?? []),

@@ -29,6 +29,7 @@ import {
 } from '@renwu/components';
 import {
   AvatarComponent,
+  injectIssueUpdates,
   Issue,
   IssuePriorityComponent,
   IssueStatusComponent,
@@ -120,6 +121,7 @@ export class SearchSpotlightComponent implements OnInit {
   readonly query = new BehaviorSubject('');
   readonly activeIndex = signal(0);
   private readonly refresh = new Subject<void>();
+  private readonly updates = injectIssueUpdates();
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private previousFocus?: HTMLElement;
@@ -143,15 +145,28 @@ export class SearchSpotlightComponent implements OnInit {
     this.query.pipe(
       map((query) => query.trim()),
       distinctUntilChanged(),
+      map((query) => ({ query, live: false })),
     ),
-    this.refresh.pipe(map(() => this.query.value.trim())),
+    this.refresh.pipe(
+      map(() => ({ query: this.query.value.trim(), live: false })),
+    ),
+    this.updates(['*'], 500).pipe(
+      map(() => ({ query: this.query.value.trim(), live: true })),
+    ),
   ).pipe(
-    switchMap((query) =>
-      this.results(query).pipe(startWith(this.toView([], 'loading'))),
-    ),
+    switchMap(({ query, live }) => {
+      const result = this.results(query);
+      return live ? result : result.pipe(startWith(this.toView([], 'loading')));
+    }),
     tap((view) => {
+      const active = this.items[this.activeIndex()];
       this.items = view.items;
-      this.activeIndex.set(0);
+      const next = active
+        ? this.items.findIndex(
+            (item) => item.kind === active.kind && item.id === active.id,
+          )
+        : 0;
+      this.activeIndex.set(Math.max(0, next));
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
   );

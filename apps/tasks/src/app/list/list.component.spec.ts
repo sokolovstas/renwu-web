@@ -37,7 +37,7 @@ describe('ListComponent', () => {
             clearId: jest.fn(),
             pushId: jest.fn(),
             sendView: jest.fn(),
-            onIssueEvent: () => of({}),
+            watchIssues: () => of({}),
           },
         },
       ],

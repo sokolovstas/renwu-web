@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RenwuSearchOverlayService, RwSidebarService } from '@renwu/app-ui';
-import { RwDataService, RwUserService } from '@renwu/core';
+import { RwDataService, RwUserService, RwWebsocketService } from '@renwu/core';
 import { BehaviorSubject, EMPTY, of, Subject } from 'rxjs';
 import { SearchSpotlightComponent } from './spotlight.component';
 
@@ -10,6 +10,7 @@ describe('spotlight search', () => {
   const event = (key: string) =>
     new KeyboardEvent('keydown', { key, cancelable: true });
   function setup() {
+    const changes = new Subject<void>();
     const sidebar = { setCurrentTask: jest.fn() };
     const data = {
       getUserTasks: jest.fn().mockReturnValue(of([task])),
@@ -20,6 +21,10 @@ describe('spotlight search', () => {
       imports: [SearchSpotlightComponent],
       providers: [
         provideRouter([]),
+        {
+          provide: RwWebsocketService,
+          useValue: { watchIssues: () => changes },
+        },
         RenwuSearchOverlayService,
         { provide: RwSidebarService, useValue: sidebar },
         { provide: RwDataService, useValue: data },
@@ -34,13 +39,34 @@ describe('spotlight search', () => {
     const result = jest.fn();
     const sub = component.view$.subscribe(result);
     const latest = () => result.mock.calls.at(-1)[0];
-    return { sidebar, data, fixture, component, sub, latest };
+    return { changes, sidebar, data, fixture, component, sub, latest };
   }
   beforeEach(() => {
     jest.useFakeTimers();
   });
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('refreshes recent and searched tasks without losing the query', () => {
+    const { changes, component, latest, data, sub } = setup();
+    data.getUserTasks.mockReturnValue(of([]));
+    changes.next();
+    jest.advanceTimersByTime(500);
+    expect(latest().items).toHaveLength(0);
+    component.onQuery('first');
+    jest.advanceTimersByTime(200);
+    data.quickSearch.mockReturnValue(
+      of({ issues: [{ ...task, title: 'First edited' }], hits: [] }),
+    );
+    changes.next();
+    changes.next();
+    jest.advanceTimersByTime(700);
+    expect(data.quickSearch).toHaveBeenCalledTimes(2);
+    expect(data.quickSearch).toHaveBeenLastCalledWith('first');
+    expect(latest().items[0].title).toBe('First edited');
+    sub.unsubscribe();
+    expect(changes.observed).toBe(false);
   });
 
   it('lists recent tasks in server order and does not search until typing', () => {
