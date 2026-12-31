@@ -26,7 +26,7 @@ import {
   ResultOK,
   RwContainerService,
   RwDataService,
-  RwWebsocketService,
+  injectIssueUpdates,
 } from '@renwu/core';
 import {
   EMPTY,
@@ -89,7 +89,7 @@ export class MilestonesComponent {
   private readonly projectService = inject(ProjectService);
   private readonly modalService = inject(RwModalService);
   private readonly dataService = inject(RwDataService);
-  private readonly ws = inject(RwWebsocketService);
+  private readonly updates = injectIssueUpdates();
   private readonly destroy = inject(DestroyRef);
 
   readonly currentProject = toSignal(this.projectService.currentProject);
@@ -118,10 +118,7 @@ export class MilestonesComponent {
           this.items.set(undefined);
           this.orderFailed.set(false);
           if (!id) return EMPTY;
-          return merge(
-            this.reload,
-            this.ws.onContainerEvent([id], ['container_milestone_update']),
-          ).pipe(
+          return merge(this.reload, this.updates([id])).pipe(
             startWith(undefined),
             switchMap(() => {
               if (this.items() === null) this.items.set(undefined);

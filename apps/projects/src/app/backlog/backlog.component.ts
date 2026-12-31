@@ -1,8 +1,20 @@
 import { AsyncPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { BacklogStat, RwDataService } from '@renwu/core';
-import { combineLatest, map, switchMap } from 'rxjs';
+import {
+  BacklogStat,
+  RwDataService,
+  injectIssueUpdates,
+  refreshOn,
+} from '@renwu/core';
+import {
+  combineLatest,
+  map,
+  switchMap,
+  defer,
+  distinctUntilChanged,
+  filter,
+} from 'rxjs';
 import { ProjectService } from '../project.service';
 
 const colors = [
@@ -87,9 +99,17 @@ export class BacklogComponent {
   private dataService = inject(RwDataService);
   private projectService = inject(ProjectService);
 
+  private updates = injectIssueUpdates();
   readonly backlog = combineLatest([
     this.projectService.currentProject.pipe(
-      switchMap((c) => this.dataService.getBacklogStat(c.id)),
+      map((c) => c?.id),
+      filter(Boolean),
+      distinctUntilChanged(),
+      switchMap((id) =>
+        defer(() => this.dataService.getBacklogStat(id)).pipe(
+          refreshOn(this.updates([id])),
+        ),
+      ),
     ),
     inject(TranslocoService).langChanges$,
   ]).pipe(map(([stats, locale]) => distribution(stats, locale)));

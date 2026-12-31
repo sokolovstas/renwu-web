@@ -20,7 +20,7 @@ describe('SummaryComponent', () => {
           },
         },
         RwContainerService,
-        { provide: RwWebsocketService, useValue: { container: NEVER } },
+        { provide: RwWebsocketService, useValue: { container: NEVER, watchIssues: () => NEVER, resync: NEVER } },
         {
           provide: RwDataService,
           useValue: {

@@ -30,7 +30,7 @@ describe('MilestonesComponent', () => {
         RwContainerService,
         {
           provide: RwWebsocketService,
-          useValue: { container: NEVER, onContainerEvent: () => NEVER },
+          useValue: { container: NEVER, watchIssues: () => NEVER, resync: NEVER },
         },
       ],
     })

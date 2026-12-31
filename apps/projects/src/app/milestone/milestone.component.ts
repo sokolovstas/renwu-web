@@ -18,6 +18,8 @@ import {
 import {
   Issue,
   IssueTableService,
+  injectIssueUpdates,
+  refreshOn,
   IssuesStatusBarComponent,
   ListOptions,
   Milestone,
@@ -29,6 +31,8 @@ import {
 } from '@renwu/core';
 import {
   distinctUntilChanged,
+  defer,
+  merge,
   map,
   switchMap,
   of,
@@ -68,22 +72,19 @@ export class MilestoneComponent {
   projectService = inject(ProjectService);
   modalService = inject(RwModalService);
   router = inject(Router);
+  private readonly updates = injectIssueUpdates();
   readonly reload = new Subject<void>();
   readonly milestone = toSignal(
     inject(ActivatedRoute).paramMap.pipe(
       map((p) => p.get('id')),
       distinctUntilChanged(),
       switchMap((id) =>
-        this.reload.pipe(
+        defer(() => this.dataService.getMilestone(id)).pipe(
+          throwIfEmpty(),
+          map((item) => (item?.title ? item : null)),
+          catchError(() => of(null)),
+          refreshOn(merge(this.reload, this.updates())),
           startWith(undefined),
-          switchMap(() =>
-            this.dataService.getMilestone(id).pipe(
-              throwIfEmpty(),
-              map((item) => (item?.title ? item : null)),
-              catchError(() => of(null)),
-              startWith(undefined),
-            ),
-          ),
         ),
       ),
     ),

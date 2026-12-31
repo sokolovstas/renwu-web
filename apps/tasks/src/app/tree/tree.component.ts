@@ -12,6 +12,8 @@ import { RwPageComponent, RwTaskBlockComponent } from '@renwu/app-ui';
 import { RwButtonComponent } from '@renwu/components';
 import {
   Container,
+  injectIssueUpdates,
+  refreshOn,
   Issue,
   OQLParseListener,
   QueryBuilderComponent,
@@ -22,6 +24,7 @@ import {
   catchError,
   combineLatest,
   distinctUntilChanged,
+  defer,
   from,
   map,
   mergeMap,
@@ -64,6 +67,7 @@ export class TreeComponent {
   protected readonly pageSize = 100;
   protected readonly limit = signal(this.pageSize);
 
+  private readonly updates = injectIssueUpdates();
   private readonly filters = this.route.queryParamMap.pipe(
     map((p) => ({ q: p.get('q'), hash: p.get('query_hash') })),
     distinctUntilChanged((a, b) => a.q === b.q && a.hash === b.hash),
@@ -97,9 +101,14 @@ export class TreeComponent {
               this.state.set('invalid');
               return of([]);
             }
-            return this.load(query).pipe(
+            return defer(() => this.load(query)).pipe(
               throwIfEmpty(),
               tap(() => this.state.set('ready')),
+              catchError(() => {
+                this.state.set('failed');
+                return of([]);
+              }),
+              refreshOn(this.updates()),
             );
           }),
           catchError(() => {

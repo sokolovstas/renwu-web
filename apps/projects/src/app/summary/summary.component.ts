@@ -4,8 +4,8 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { RwPageComponent } from '@renwu/app-ui';
 import { RwDatePipe, RwIconComponent } from '@renwu/components';
-import { RwContainerService } from '@renwu/core';
-import { map, switchMap } from 'rxjs';
+import { RwContainerService, injectIssueUpdates, refreshOn } from '@renwu/core';
+import { map, switchMap, filter, defer, distinctUntilChanged } from 'rxjs';
 import { BacklogComponent } from '../backlog/backlog.component';
 import { dateValue } from '../milestone-date';
 import { ProjectService } from '../project.service';
@@ -30,11 +30,18 @@ export class SummaryComponent {
   private containerService = inject(RwContainerService);
   private projectService = inject(ProjectService);
 
+  private updates = injectIssueUpdates();
   currentProject = this.projectService.currentProject;
   milestones = this.projectService.currentProject.pipe(
-    switchMap((container) =>
-      this.containerService.getMilestones(container.id, false),
+    map((container) => container?.id),
+    filter(Boolean),
+    distinctUntilChanged(),
+    switchMap((id) =>
+      defer(() => this.containerService.getMilestones(id, false)).pipe(
+        refreshOn(this.updates([id])),
+      ),
     ),
+
     map((items) =>
       (items ?? [])
         .filter((item) => !item.archived)
