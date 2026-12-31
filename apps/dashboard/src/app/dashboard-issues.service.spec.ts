@@ -4,14 +4,15 @@ import {
   RwSearchService,
   RwWebsocketService,
 } from '@renwu/core';
-import { NEVER, of } from 'rxjs';
+import { Subject, of } from 'rxjs';
 import { createQueryWidget } from './dashboard.defaults';
 import { DashboardIssuesService } from './dashboard-issues.service';
 
 describe('Dashboard issue sources', () => {
-  it('shares matching searches and keeps projects from all active widgets subscribed', () => {
+  it('shares matching searches and releases each source with its last widget', () => {
     const search = jest.fn(() => of({ issues: [{ container: { id: 'a' } }] }));
-    const ids = new Set<string>();
+    const changes = new Subject<void>();
+    const watchIssues = jest.fn(() => changes);
     TestBed.configureTestingModule({
       providers: [
         DashboardIssuesService,
@@ -22,12 +23,7 @@ describe('Dashboard issue sources', () => {
         },
         {
           provide: RwWebsocketService,
-          useValue: {
-            onIssueEvent: () => NEVER,
-            clearId: () => ids.clear(),
-            pushId: (_: string, id: string) => ids.add(id),
-            sendView: jest.fn(),
-          },
+          useValue: { watchIssues },
         },
       ],
     });
@@ -39,10 +35,52 @@ describe('Dashboard issue sources', () => {
       .subscribe();
     expect(search).toHaveBeenCalledTimes(1);
     a.unsubscribe();
-    expect([...ids]).toEqual(['a', 'b']);
+    expect(watchIssues).toHaveBeenCalledTimes(2);
+    expect(watchIssues).toHaveBeenCalledWith(['*']);
     b.unsubscribe();
-    expect([...ids]).toEqual(['b']);
+    expect(changes.observed).toBe(true);
     c.unsubscribe();
-    expect(ids.size).toBe(0);
+    expect(changes.observed).toBe(false);
+  });
+  it('refreshes an empty dashboard source once and recovers from errors', () => {
+    jest.useFakeTimers();
+    try {
+      const changes = new Subject<void>();
+      const search = jest
+        .fn()
+        .mockReturnValueOnce(of({ issues: [] }))
+        .mockImplementationOnce(() => {
+          throw Error('offline');
+        })
+        .mockReturnValue(of({ issues: [{ id: 'new' }] }));
+      TestBed.configureTestingModule({
+        providers: [
+          DashboardIssuesService,
+          { provide: RwSearchService, useValue: { search } },
+          { provide: RwDataService, useValue: {} },
+          {
+            provide: RwWebsocketService,
+            useValue: { watchIssues: () => changes },
+          },
+        ],
+      });
+      const source = TestBed.inject(DashboardIssuesService).issues(
+        createQueryWidget(),
+      );
+      const seen = jest.fn();
+      const sub = source.subscribe(seen);
+      expect(seen).toHaveBeenLastCalledWith([]);
+      changes.next();
+      changes.next();
+      jest.advanceTimersByTime(250);
+      expect(seen).toHaveBeenLastCalledWith(null);
+      changes.next();
+      jest.advanceTimersByTime(250);
+      expect(seen).toHaveBeenLastCalledWith([{ id: 'new' }]);
+      expect(search).toHaveBeenCalledTimes(3);
+      sub.unsubscribe();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

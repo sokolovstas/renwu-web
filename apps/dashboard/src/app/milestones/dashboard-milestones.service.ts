@@ -1,5 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { Milestone, RwDataService } from '@renwu/core';
+import {
+  Milestone,
+  RwDataService,
+  injectIssueUpdates,
+  refreshOn,
+} from '@renwu/core';
 import { parseUtcLike } from '@renwu/utils';
 import { differenceInCalendarDays } from 'date-fns';
 import {
@@ -42,6 +47,7 @@ export function milestoneRow(m: Milestone, now = new Date()) {
 
 @Injectable()
 export class DashboardMilestonesService {
+  private updates = injectIssueUpdates();
   private data = inject(RwDataService);
   // The global directory provides IDs and project keys. Only the project
   // endpoint supplies completion counts, so load each selected project once.
@@ -66,21 +72,26 @@ export class DashboardMilestonesService {
             .map((m) => [m.container.id, m.container]),
         );
         if (!projects.size) return of([] as Milestone[]);
-        return forkJoin(
-          [...projects].map(([projectId, container]) =>
-            this.data.getMilestones(projectId).pipe(
-              map((rows) =>
-                (rows || [])
-                  .filter((m) => selected.has(m.id))
-                  .map((m) => ({
-                    ...m,
-                    container: m.container?.key ? m.container : container,
-                  })),
+        return defer(() =>
+          forkJoin(
+            [...projects].map(([projectId, container]) =>
+              this.data.getMilestones(projectId).pipe(
+                map((rows) =>
+                  (rows || [])
+                    .filter((m) => selected.has(m.id))
+                    .map((m) => ({
+                      ...m,
+                      container: m.container?.key ? m.container : container,
+                    })),
+                ),
+                catchError(() => of([] as Milestone[])),
               ),
-              catchError(() => of([] as Milestone[])),
             ),
           ),
-        ).pipe(map((rows) => rows.flat()));
+        ).pipe(
+          map((rows) => rows.flat()),
+          refreshOn(this.updates([...projects.keys()])),
+        );
       }),
       map((rows) => {
         const byId = new Map(rows.map((m) => [m.id, m]));

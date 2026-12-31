@@ -6,25 +6,25 @@ import {
   Issue,
   RwDataService,
   RwSearchService,
-  RwWebsocketService,
+  injectIssueUpdates,
+  refreshOn,
 } from '@renwu/core';
 import {
   Observable,
-  auditTime,
+  catchError,
+  of,
   defer,
   finalize,
   map,
-  repeat,
   shareReplay,
-  tap,
   timer,
   distinctUntilChanged,
   throwIfEmpty,
 } from 'rxjs';
 import { MY_WORK_QUERY } from './dashboard.defaults';
 
-// One subscription per source on the page. Register the union of visible
-// projects so finishing a widget load doesn't unsubscribe its neighbours.
+// One request per distinct source. Widgets may start empty and gain
+// matches in any visible project, including after a reassignment.
 @Injectable()
 export class DashboardIssuesService {
   readonly today = toSignal(
@@ -36,11 +36,10 @@ export class DashboardIssuesService {
   );
   private search = inject(RwSearchService);
   private data = inject(RwDataService);
-  private socket = inject(RwWebsocketService);
-  private sources = new Map<string, Observable<Issue[]>>();
-  private projects = new Map<string, Set<string>>();
+  private updates = injectIssueUpdates();
+  private sources = new Map<string, Observable<Issue[] | null>>();
 
-  issues({ source, query }: DashboardWidget): Observable<Issue[]> {
+  issues({ source, query }: DashboardWidget): Observable<Issue[] | null> {
     const filter = query?.trim() || MY_WORK_QUERY;
     const key = source === 'query' ? 'query:' + filter : source;
     const existing = this.sources.get(key);
@@ -52,28 +51,12 @@ export class DashboardIssuesService {
     ).pipe(
       throwIfEmpty(),
       map((issues) => issues || []),
-      tap((issues) => {
-        this.projects.set(
-          key,
-          new Set(issues.map((issue) => issue.container?.id).filter(Boolean)),
-        );
-        this.updateView();
-      }),
-      repeat({ delay: () => this.socket.onIssueEvent().pipe(auditTime(250)) }),
-      finalize(() => {
-        this.sources.delete(key);
-        this.projects.delete(key);
-        this.updateView();
-      }),
+      catchError(() => of<Issue[] | null>(null)),
+      refreshOn(this.updates()),
+      finalize(() => this.sources.delete(key)),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
     this.sources.set(key, stream);
     return stream;
-  }
-  private updateView() {
-    this.socket.clearId('issuelist');
-    for (const ids of this.projects.values())
-      for (const id of ids) this.socket.pushId('issuelist', id);
-    this.socket.sendView();
   }
 }

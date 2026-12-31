@@ -114,7 +114,7 @@ export class DashboardWidgetComponent {
               startWith(undefined),
               switchMap(() =>
                 this.data.issues(widget).pipe(
-                  map((issues) => ({ issues, error: false })),
+                  map((issues) => ({ issues:issues ?? [], error:issues===null })),
                   catchError(() => of({ issues: [] as Issue[], error: true })),
                   startWith(null),
                 ),
