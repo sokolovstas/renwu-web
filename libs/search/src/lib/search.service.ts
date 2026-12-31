@@ -3,6 +3,8 @@ import { Router } from '@angular/router';
 import { RwSidebarService } from '@renwu/app-ui';
 import {
   Container,
+  injectIssueUpdates,
+  refreshOn,
   RwDataService,
   RwShortcutService,
   RwUserService,
@@ -14,6 +16,7 @@ import {
   catchError,
   combineLatest,
   debounceTime,
+  defer,
   distinctUntilChanged,
   map,
   of,
@@ -36,6 +39,7 @@ import {
 })
 export class RenwuSearchService {
   private readonly dataService = inject(RwDataService);
+  private readonly updates = injectIssueUpdates();
   private readonly userService = inject(RwUserService);
   private readonly router = inject(Router);
   private readonly sidebarService = inject(RwSidebarService);
@@ -59,14 +63,16 @@ export class RenwuSearchService {
     this.query.pipe(debounceTime(200), distinctUntilChanged(), startWith('')),
     this.userService.userList,
     this.projects$,
+    this.overlayOpen$,
   ]).pipe(
-    switchMap(([query, users, projects]) => {
+    switchMap(([query, users, projects, open]) => {
       const trimmed = query.trim();
-      if (!trimmed) {
+      if (!trimmed || !open) {
         return of(toSearchView([]));
       }
-      return this.dataService.quickSearch(trimmed).pipe(
+      return defer(() => this.dataService.quickSearch(trimmed)).pipe(
         catchError(() => of({ issues: [], hits: [] } as SearchResponse)),
+        refreshOn(this.updates()),
         map((response) =>
           toSearchView(
             buildSearchItems({
