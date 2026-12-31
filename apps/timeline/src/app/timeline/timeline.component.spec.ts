@@ -161,6 +161,19 @@ describe('timeline panels', () => {
     fixture.detectChanges();
   }
 
+  it('keeps a single shared filter in the task panel on phones and above the chart on desktop', () => {
+    const query = 'renwu-query-builder';
+    expect(root.querySelectorAll(query)).toHaveLength(1);
+    expect(root.querySelector('.app-second-sidebar ' + query)).toBeTruthy();
+    expect(root.querySelector('.timeline-task-list ' + query)).toBeNull();
+    expect(root.querySelector('.timeline-toolbar ' + query)).toBeNull();
+    screen.matches = false;
+    screen.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root.querySelectorAll(query)).toHaveLength(1);
+    expect(root.querySelector('.timeline-toolbar ' + query)).toBeTruthy();
+  });
+
   it('projects a single expandable task tree into the left panel and preserves desktop settings', () => {
     expect(
       root.querySelectorAll('.app-second-sidebar .issue-row'),

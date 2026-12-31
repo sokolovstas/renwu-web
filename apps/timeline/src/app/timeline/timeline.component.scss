@@ -536,6 +536,11 @@ $timeline-header-chrome-height: 41px;
   background: var(--white);
 }
 @media (width < 852px) {
+  .timeline-filters {
+    padding: 0 10px 10px;
+    background: var(--gray-100);
+  }
+
   .timeline-toolbar {
     margin-top: var(--toolbar-offset, 0px);
     @media (prefers-reduced-motion: no-preference) {

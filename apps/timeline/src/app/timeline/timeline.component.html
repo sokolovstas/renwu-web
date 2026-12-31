@@ -27,6 +27,7 @@
           (clicked)="showChart()"
         />
       </header>
+      <ng-container *ngTemplateOutlet="taskFilter" />
       <div
         #taskList
         class="timeline-task-list flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white"
@@ -43,13 +44,8 @@
        query suggestions and the chart in the same clipping context. -->
   <div class="flex flex-col h-full min-h-0 overflow-hidden">
     <header #menu class="timeline-toolbar flex-none min-w-0" [style.--toolbar-offset.px]="toolbar.offset()">
-      @if (!isWorkload()) {
-        <div class="timeline-filters">
-          <renwu-query-builder
-            [query]="queryString()"
-            (queryChange)="onQueryChanged($event)"
-          />
-        </div>
+      @if (!mobile()) {
+        <ng-container *ngTemplateOutlet="taskFilter" />
       }
 
       @if (failedProjects().length) {
@@ -338,6 +334,17 @@
     </div>
   </div>
 </renwu-page-with-sidebar>
+
+<ng-template #taskFilter>
+  @if (!isWorkload()) {
+    <div class="timeline-filters">
+      <renwu-query-builder
+        [query]="queryString()"
+        (queryChange)="onQueryChanged($event)"
+      />
+    </div>
+  }
+</ng-template>
 
 <ng-template #taskRows>
   @if (settings().showMilestones && roadmapItems().length) {
