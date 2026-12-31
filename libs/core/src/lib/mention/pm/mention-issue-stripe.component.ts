@@ -9,7 +9,8 @@ import {
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, of, switchMap } from 'rxjs';
+import { injectIssueReference } from '../../issue/issue-reference';
 import { RwDataService } from '../../data/data.service';
 import { IssueTypeComponent } from '../../issue/fields/type/type.component';
 import { Issue } from '../../issue/issue.model';
@@ -32,12 +33,15 @@ import { Issue } from '../../issue/issue.model';
 })
 export class MentionIssueStripeComponent implements OnDestroy {
   private router = inject(Router);
+  private readonly reference = injectIssueReference();
   private dataService = inject(RwDataService);
   private cd = inject(ChangeDetectorRef);
 
   @Input()
   set key(value: string) {
-    this._key = (value || '').toUpperCase();
+    const key = (value || '').toUpperCase();
+    if (key === this._key) return;
+    this._key = key;
     this.loadIssue();
   }
   get key(): string {
@@ -73,6 +77,11 @@ export class MentionIssueStripeComponent implements OnDestroy {
     }
     this.sub = this.dataService
       .getIssuesByKeyBackgroundBuffered(this._key)
+      .pipe(
+        switchMap((issue) =>
+          issue?.id ? this.reference(issue.id, issue) : of(null),
+        ),
+      )
       .subscribe((issue) => {
         this.issue = issue;
         this.cd.markForCheck();

@@ -1,7 +1,12 @@
 import { Injectable, inject, signal, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Issue, RwDataService, RwDocument } from '@renwu/core';
-import { take, timeout, catchError, of, defaultIfEmpty } from 'rxjs';
+import {
+  Issue,
+  RwDataService,
+  RwDocument,
+  injectIssueReference,
+} from '@renwu/core';
+import { Subscription, defaultIfEmpty } from 'rxjs';
 
 export function documentLabel(doc: RwDocument, issue?: Issue) {
   const suffix = issue?.key && ' (' + issue.key + ')';
@@ -48,7 +53,8 @@ export class DocumentLibrary {
   readonly docs = signal<RwDocument[]>([]);
   readonly issues = signal(new Map<string, Issue>());
   readonly state = signal<'loading' | 'ready' | 'error'>('loading');
-  private pending = new Set<string>();
+  private readonly reference = injectIssueReference();
+  private readonly watching = new Map<string, Subscription>();
   readonly unavailable = signal(new Set<string>());
 
   record(doc: RwDocument) {
@@ -72,29 +78,36 @@ export class DocumentLibrary {
           }
           this.docs.set(docs);
           this.state.set('ready');
-          for (const doc of docs) this.resolve(doc.issue_id);
+          const ids = new Set(docs.map((doc) => doc.issue_id));
+          for (const [id, sub] of this.watching) {
+            if (ids.has(id)) continue;
+            sub.unsubscribe();
+            this.watching.delete(id);
+          }
+          for (const id of ids) this.resolve(id);
         },
         error: () => this.state.set('error'),
       });
   }
   resolve(id?: string) {
-    if (!id || this.pending.has(id) || this.issues().has(id)) return;
-    this.pending.add(id);
-    // RwDataService coalesces requests from the list and reader into POST /issues.
-    this.data
-      .getIssuesByIDBackgroundBuffered(id)
-      .pipe(
-        take(1),
-        timeout(10000),
-        defaultIfEmpty(null),
-        catchError(() => of(null)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    if (!id || this.watching.has(id)) return;
+    const sub = this.reference(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((issue) => {
-        this.pending.delete(id);
-        if (issue?.id === id)
-          this.issues.update((index) => new Map(index).set(id, issue));
-        else this.unavailable.update((ids) => new Set(ids).add(id));
+        const found = issue?.id === id;
+        this.issues.update((items) => {
+          const next = new Map(items);
+          if (found) next.set(id, issue);
+          else next.delete(id);
+          return next;
+        });
+        this.unavailable.update((ids) => {
+          const next = new Set(ids);
+          if (found) next.delete(id);
+          else next.add(id);
+          return next;
+        });
       });
+    this.watching.set(id, sub);
   }
 }

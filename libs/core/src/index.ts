@@ -40,6 +40,7 @@ export * from './lib/issue/href/issue-href.component';
 export * from './lib/issue/href/issue-href.directive';
 export * from './lib/issue/issue.datetime';
 export * from './lib/issue/issue.model';
+export * from './lib/issue/issue-reference';
 export * from './lib/issue/issue.service';
 export * from './lib/loader/loader.service';
 export { RW_MARKDOWN_MESSAGES } from './lib/markdown/markdown-message-source';
