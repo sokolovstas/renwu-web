@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, of, tap } from 'rxjs';
+import { catchError, EMPTY, Observable, of, tap, throwError } from 'rxjs';
 import { SystemSettings } from '../data/common.model';
 
 import { RwDataService } from '../data/data.service';
@@ -41,14 +42,26 @@ export class RwSettingsService {
   }
 
   loadSettings(): void {
-    this.dataService.getSettings('system').subscribe((data) => {
-      this.settings = data;
-    });
-    this.dataService.getUserSettings('').subscribe((data) => {
-      // The settings request and the current user are loaded concurrently.
-      if (this.userID) this.applySettings(data);
-      else this.pending = data;
-    });
+    // RwDataService already redirected to login. Complete the pending
+    // startup reads without turning that redirect into unhandled errors.
+    const onLoginRedirect = (error: unknown) =>
+      error instanceof HttpErrorResponse && error.status === 401
+        ? EMPTY
+        : throwError(() => error);
+    this.dataService
+      .getSettings('system')
+      .pipe(catchError(onLoginRedirect))
+      .subscribe((data) => {
+        this.settings = data;
+      });
+    this.dataService
+      .getUserSettings('')
+      .pipe(catchError(onLoginRedirect))
+      .subscribe((data) => {
+        // The settings request and the current user are loaded concurrently.
+        if (this.userID) this.applySettings(data);
+        else this.pending = data;
+      });
   }
 
   applySettings(settings: UserSettingsServer): void {

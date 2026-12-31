@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { AppDateFormat, RwDatePipe } from '@renwu/components';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { RwDataService } from '../data/data.service';
 import { AppThemes, UserSettingsServer } from './settings.model';
 import { RwSettingsService } from './settings.service';
@@ -32,6 +33,25 @@ describe('RwSettingsService', () => {
     );
   });
   afterEach(() => localStorage.removeItem(key));
+
+  it('keeps defaults during the login redirect when both settings calls return 401', () => {
+    jest.useFakeTimers();
+    try {
+      const unauthorized = new HttpErrorResponse({ status: 401 });
+      const api = TestBed.inject(RwDataService);
+      jest
+        .spyOn(api, 'getSettings')
+        .mockReturnValue(throwError(() => unauthorized));
+      service.loadSettings();
+      remote.error(unauthorized);
+      jest.runOnlyPendingTimers();
+      service.init('test');
+      expect(service.user.settings.theme).toBe('dark');
+      expect(data.saveUserSettings).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 
   it.each([true, false])(
     'restores server preferences if they arrive before init: %s',
