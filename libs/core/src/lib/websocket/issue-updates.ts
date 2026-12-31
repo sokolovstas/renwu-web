@@ -25,21 +25,24 @@ function contains(root: ActivatedRoute, target: ActivatedRoute): boolean {
 // The shell detaches cached routes without destroying their components.
 // Keep the underlying page active while a panel is open, pause hidden pages,
 // then refresh once when a cached page returns.
-export function injectIssueUpdates() {
-  const socket = inject(RwWebsocketService);
+export function injectRouteActive(): Observable<boolean> {
   const route = inject(ActivatedRoute, { optional: true });
   const router = inject(Router, { optional: true });
-  const visible =
-    route?.snapshot?.routeConfig && router?.events
-      ? defer(() =>
-          router.events.pipe(
-            filter((event) => event instanceof NavigationEnd),
-            map(() => contains(router.routerState.root, route)),
-            startWith(contains(router.routerState.root, route)),
-            distinctUntilChanged(),
-          ),
-        )
-      : of(true);
+  return route?.snapshot?.routeConfig && router?.events
+    ? defer(() =>
+        router.events.pipe(
+          filter((event) => event instanceof NavigationEnd),
+          map(() => contains(router.routerState.root, route)),
+          startWith(contains(router.routerState.root, route)),
+          distinctUntilChanged(),
+        ),
+      )
+    : of(true);
+}
+
+export function injectIssueUpdates() {
+  const socket = inject(RwWebsocketService);
+  const visible = injectRouteActive();
 
   return (ids: string[] = ['*'], delay = 250): Observable<void> =>
     visible.pipe(

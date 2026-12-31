@@ -6,7 +6,7 @@ import {
   MessageEventType,
   RwMessageService,
 } from '@renwu/messaging';
-import { EMPTY, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, EMPTY, Subject, of, throwError } from 'rxjs';
 import { ProjectService } from '../project.service';
 import { ActivityComponent } from './activity.component';
 
@@ -25,6 +25,7 @@ describe('Project activity', () => {
     const events = new Subject<MessageEvent>();
     const service = {
       events,
+      connected: new BehaviorSubject(true),
       loadMessages: jest.fn(),
       subscribeDestination: jest.fn(),
       unsubscribeDestination: jest.fn(),
@@ -75,6 +76,21 @@ describe('Project activity', () => {
     });
     expect(component.loading()).toBe(false);
   });
+  it('merges missed pulses into older activity after reconnect', () => {
+    const { current, service, component } = setup();
+    service.loadMessages
+      .mockReturnValueOnce(of({ items: [item('existing', 21)] }))
+      .mockReturnValueOnce(of({ items: [item('missed', 23)] }));
+    current.next(project);
+    service.connected.next(false);
+    service.connected.next(true);
+    service.connected.next(true);
+    expect(service.loadMessages).toHaveBeenCalledTimes(2);
+    expect(component.days().flatMap((g) => g.entries.map((e) => e.id))).toEqual(
+      ['missed', 'existing'],
+    );
+  });
+
   it('paginates with an inclusive cursor and does not overwrite edits or revive deletions', () => {
     const { current, service, component, emit } = setup();
     const older = new Subject();

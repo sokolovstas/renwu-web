@@ -11,6 +11,7 @@ import { RwPageComponent } from '@renwu/app-ui';
 import { RwButtonComponent, RwDatePipe } from '@renwu/components';
 import {
   AvatarComponent,
+  injectRouteActive,
   IssueHistoryItemComponent,
   IssueHrefComponent,
   RwFormatUserPipe,
@@ -28,6 +29,8 @@ import {
   EMPTY,
   Subject,
   catchError,
+  combineLatest,
+  skip,
   distinctUntilChanged,
   exhaustMap,
   filter,
@@ -109,9 +112,9 @@ export class ActivityComponent {
   }
 
   constructor() {
-    this.project.currentProject
+    combineLatest([this.project.currentProject, injectRouteActive()])
       .pipe(
-        map((p) => p?.id),
+        map(([p, active]) => (active ? p?.id : undefined)),
         distinctUntilChanged(),
         switchMap((id) => {
           this.items.set([]);
@@ -201,7 +204,32 @@ export class ActivityComponent {
                 );
             }),
           );
-          return merge(updates, pages).pipe(
+          // Rejoining the pulse channel restores future events. Read its head
+          // once as well, retaining any older pages the user already opened.
+          const catchUp = this.messages.connected.pipe(
+            distinctUntilChanged(),
+            skip(1),
+            filter(Boolean),
+            switchMap(() =>
+              this.messages
+                .loadMessages(undefined, destination, 100, 0, false)
+                .pipe(
+                  tap((page) => {
+                    for (const item of page.items ?? []) {
+                      if (
+                        item?.id &&
+                        !records.has(item.id) &&
+                        !deleted.has(item.id)
+                      )
+                        put(item);
+                    }
+                    render();
+                  }),
+                  catchError(() => EMPTY),
+                ),
+            ),
+          );
+          return merge(updates, pages, catchUp).pipe(
             finalize(() => this.messages.unsubscribeDestination(destination)),
           );
         }),
