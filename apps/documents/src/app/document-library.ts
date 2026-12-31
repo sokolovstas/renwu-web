@@ -71,7 +71,7 @@ export class DocumentLibrary {
       .docsListDocuments()
       .pipe(defaultIfEmpty(null), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (docs) => {
+        next: (docs: RwDocument[] | null) => {
           if (!docs) {
             this.state.set('error');
             return;
