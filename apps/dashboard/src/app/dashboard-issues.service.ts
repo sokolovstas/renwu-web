@@ -51,7 +51,7 @@ export class DashboardIssuesService {
     ).pipe(
       throwIfEmpty(),
       map((issues) => issues || []),
-      catchError(() => of<Issue[] | null>(null)),
+      catchError(() => of(null as Issue[] | null)),
       refreshOn(this.updates()),
       finalize(() => this.sources.delete(key)),
       shareReplay({ bufferSize: 1, refCount: true }),
