@@ -8,6 +8,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { RwButtonComponent, RwIconComponent } from '@renwu/components';
 import {
   IssueTypeComponent,
   IssueStatusComponent,
@@ -40,6 +41,8 @@ function assigneeAvatarSizeFromRowHeightPx(rowHeightPx: number): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     TimelineTableItemComponent,
+    RwIconComponent,
+    RwButtonComponent,
     IssueTypeComponent,
     IssueStatusComponent,
     IssueAssigneesComponent,
@@ -63,7 +66,7 @@ export class TimelineTableItemComponent {
   /** Dim row while a related link is hovered elsewhere. */
   @Input() dimmed = false;
   @Input() depth = 0;
-  @Input() tableWidth = 380;
+  @Input() inSidebar = false;
   @Input() disableSelectedTimelineItem = false;
   /** Row belongs to an expanded parent issue scope. */
   @Input() inParentScope = false;
@@ -75,16 +78,13 @@ export class TimelineTableItemComponent {
   @Output() drill = new EventEmitter<TimelineIssue>();
   @Output() expanded = new EventEmitter<TimelineIssue>();
 
-  protected readonly isGroup = computed(
-    () => String(this.item?.type) === 'group',
-  );
-  protected readonly isRoot = computed(
-    () => String(this.item?.type) === 'root',
-  );
-  protected readonly hasChildIssues = computed(
-    () =>
-      Boolean(this.item?.childs?.length && this.item._SHOWCHILDS !== false),
-  );
+  protected isGroup(): boolean {
+    return String(this.item?.type) === 'group';
+  }
+
+  protected hasChildIssues(): boolean {
+    return Boolean(this.item?.childs?.length && this.item._SHOWCHILDS !== false);
+  }
 
   /** Square avatar edge: column inner width minus 4px, capped by row height minus 4px. */
   protected readonly assigneeAvatarSize = computed(() =>
@@ -112,18 +112,22 @@ export class TimelineTableItemComponent {
   }
 
   protected onHover(inside: boolean): void {
-    if (this.disableSelectedTimelineItem || !this.item?.id) return;
+    if (this.inSidebar || this.disableSelectedTimelineItem || !this.item?.id) return;
     this.selected.emit({ ...this.item, __selected: inside } as TimelineIssue);
   }
 
   protected onItemClick(): void {
+    if (this.inSidebar && this.isGroup()) {
+      if (this.item.childs?.length) this.toggleExpand();
+      return;
+    }
     this.scrollTo.emit(this.item);
   }
 
   protected onDrillClick(event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();
-    if (!this.item?.key) return;
+    if (this.inSidebar || !this.item?.key) return;
     if (!this.isGroup() && !this.item.childs?.length && !this.item.have_childs) {
       return;
     }

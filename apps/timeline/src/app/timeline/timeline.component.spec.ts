@@ -1,0 +1,253 @@
+import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RwSidebarService } from '@renwu/app-ui';
+import {
+  QueryBuilderComponent,
+  RwDataService,
+  RwIssueDateTimeService,
+  RwIssueService,
+  RwSearchService,
+  RwShortcutService,
+  RwUserService,
+  RwWebsocketService,
+  TimelineService,
+  TimelineTicksId,
+} from '@renwu/core';
+import { NEVER, of } from 'rxjs';
+import { TimelineScaleComponent } from './scale/timeline-scale.component';
+import { TimelineDataService } from './services/timeline-data.service';
+import { TimelineSettingsService } from './services/timeline-settings.service';
+import { TimelineStateService } from './services/timeline-state.service';
+import { TimelineComponent } from './timeline.component';
+
+describe('timeline panels', () => {
+  const original = window.matchMedia;
+  let fixture: ComponentFixture<TimelineComponent>;
+  let screen: EventTarget & { matches: boolean };
+  let root: HTMLElement;
+  const sidebar = {
+    scrollToMain: jest.fn(),
+    scrollToSidebar: jest.fn(),
+    setCurrentTask: jest.fn(),
+  };
+  const settings = {
+    initSettings: jest.fn(),
+    grouping: () => 'assignee',
+    hierarchyMode: () => 'subtasks',
+    sortParam: () => 'status',
+    timelineSettings: signal({
+      scale: 5000,
+      scaleTick: TimelineTicksId.DAY,
+      showTable: true,
+      tableWidth: 350,
+      issueRowHeightPx: 22,
+      fontSize: 10,
+      milestoneRowHeightPx: 24,
+      showWorkforce: false,
+      open_index_group: {},
+      open_index: {},
+    }),
+    setOpenGroupIndex: jest.fn(),
+    setShowTable: jest.fn(),
+  };
+  const scheduled = {
+    id: 'one',
+    key: 'Q-1',
+    title: 'First task',
+    date_start_calc: '2027-01-23T10:00:00Z',
+    date_end_calc: '2027-01-24T10:00:00Z',
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    screen = Object.assign(new EventTarget(), { matches: true });
+    window.matchMedia = jest.fn().mockReturnValue(screen);
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const data = {
+      loadContainers: () => of([]),
+      loadProjects: () =>
+        of({
+          groups: [
+            {
+              id: 'g',
+              key: { full_name: 'Artem' },
+              issues: [
+                scheduled,
+                { id: 'two', key: 'Q-2', title: 'Unscheduled' },
+              ],
+            },
+          ],
+          milestones: [],
+          failed: [],
+        }),
+      parseLinksFromIssues: (): [] => [],
+    };
+
+    TestBed.configureTestingModule({
+      imports: [TimelineComponent],
+      providers: [
+        provideRouter([]),
+        { provide: RwSidebarService, useValue: sidebar },
+        {
+          provide: RwUserService,
+          useValue: { currentUser: of(null), getTimeZone: () => 'UTC' },
+        },
+        { provide: RwDataService, useValue: {} },
+        { provide: RwIssueService, useValue: {} },
+        {
+          provide: RwWebsocketService,
+          useValue: { issue: NEVER, workbot: NEVER },
+        },
+        { provide: RwShortcutService, useValue: { subscribe: jest.fn() } },
+        {
+          provide: RwIssueDateTimeService,
+          useValue: {
+            issueDateTime: { hours24InDay: true, show24HoursInDay: of(true) },
+          },
+        },
+        {
+          provide: TimelineService,
+          useValue: {
+            calcMinMaxDate: () => ({
+              dateStart: new Date('2027-01-01'),
+              dateEnd: new Date('2027-02-01'),
+            }),
+          },
+        },
+      ],
+    })
+      .overrideComponent(TimelineComponent, {
+        remove: { imports: [QueryBuilderComponent, TimelineScaleComponent] },
+      })
+      .overrideComponent(TimelineComponent, {
+        set: {
+          schemas: [NO_ERRORS_SCHEMA],
+          providers: [
+            { provide: RwSearchService, useValue: { listOptions: NEVER } },
+            { provide: TimelineDataService, useValue: data },
+            { provide: TimelineSettingsService, useValue: settings },
+            {
+              provide: TimelineStateService,
+              useValue: {
+                recalculateIndexes: jest.fn(),
+                setSelected: jest.fn(),
+              },
+            },
+          ],
+        },
+      });
+    fixture = TestBed.createComponent(TimelineComponent);
+    root = fixture.nativeElement;
+    fixture.detectChanges();
+    fixture.detectChanges();
+    const viewport = root.querySelector('.timeline-viewport');
+    Object.defineProperties(viewport, {
+      clientWidth: { value: 390 },
+      clientHeight: { value: 129 },
+    });
+  });
+
+  afterEach(() => {
+    fixture?.destroy();
+    window.matchMedia = original;
+    jest.restoreAllMocks();
+  });
+
+  function click(selector: string) {
+    const target = root.querySelector<HTMLElement>(selector);
+    if (!target) throw new Error('Missing ' + selector);
+    target.click();
+    fixture.detectChanges();
+  }
+
+  it('projects a single expandable task tree into the left panel and preserves desktop settings', () => {
+    expect(
+      root.querySelectorAll('.app-second-sidebar .issue-row'),
+    ).toHaveLength(2);
+    expect(
+      root.querySelector('.app-main-content .timeline-overlay-table'),
+    ).toBeNull();
+    expect(
+      root.querySelector('.app-main-content .timeline-world'),
+    ).toBeTruthy();
+    click('.timeline-table-toggle');
+    expect(sidebar.scrollToSidebar).toHaveBeenCalled();
+    click('.group-row');
+    expect(root.querySelector('.issue-row')).toBeNull();
+    expect(root.querySelector('.timeline-item')).toBeNull();
+    click('.group-row');
+    expect(root.querySelectorAll('.timeline-item')).toHaveLength(1);
+    screen.matches = false;
+    screen.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root.querySelector('.app-second-sidebar .issue-row')).toBeNull();
+    expect(
+      root.querySelectorAll('.timeline-overlay-table .issue-row'),
+    ).toHaveLength(2);
+    expect(root.querySelector<HTMLElement>('.issue-row').style.height).toBe(
+      '22px',
+    );
+    expect(settings.setShowTable).not.toHaveBeenCalled();
+  });
+
+  it('locates a scheduled task on the chart, then opens its details from the bar', () => {
+    sidebar.scrollToMain.mockClear();
+    click('.issue-row');
+    expect(sidebar.scrollToMain).toHaveBeenCalled();
+    expect(sidebar.setCurrentTask).not.toHaveBeenCalled();
+    expect(
+      root.querySelector('.timeline-item.timeline-row-highlight'),
+    ).toBeTruthy();
+    expect(
+      root.querySelector<HTMLElement>('.timeline-world').style.transform,
+    ).toContain('-192px');
+    click('.timeline-item .bar');
+    expect(sidebar.setCurrentTask).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'Q-1' }),
+      { scroll: true },
+    );
+  });
+
+  it('mirrors native list scrolling and only hides the toolbar for graph gestures', () => {
+    const menu = root.querySelector<HTMLElement>('.timeline-toolbar');
+    const viewport = root.querySelector<HTMLElement>('.timeline-viewport');
+    const list = root.querySelector<HTMLElement>('.timeline-task-list');
+    const world = root.querySelector<HTMLElement>('.timeline-world');
+    Object.defineProperty(menu, 'offsetHeight', { value: 91 });
+    Object.defineProperties(list, {
+      scrollHeight: { value: 132 },
+      clientHeight: { value: 100 },
+    });
+    list.scrollTop = 26;
+    list.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(world.style.transform).toContain('-26px');
+    expect(root.querySelector('.timeline-toolbar-show')).toBeNull();
+    viewport.dispatchEvent(new WheelEvent('wheel', { deltaY: 70 }));
+    fixture.detectChanges();
+    expect(world.style.transform).toContain('-44px');
+    expect(menu.style.getPropertyValue('--toolbar-offset')).toBe('-91px');
+    expect(list.scrollTop).toBe(32);
+    list.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    expect(world.style.transform).toContain('-44px');
+    click('.timeline-toolbar-show');
+    expect(menu.style.getPropertyValue('--toolbar-offset')).toBe('0px');
+    viewport.dispatchEvent(new WheelEvent('wheel', { deltaX: 46 }));
+    fixture.detectChanges();
+    expect(root.querySelector('.timeline-toolbar-show')).toBeTruthy();
+    viewport.dispatchEvent(new WheelEvent('wheel', { deltaY: -50 }));
+    fixture.detectChanges();
+    expect(list.scrollTop).toBe(0);
+    expect(root.querySelector('.timeline-toolbar-show')).toBeNull();
+  });
+
+  it('opens tasks without bars directly', () => {
+    root.querySelectorAll<HTMLElement>('.issue-row')[1].click();
+    expect(sidebar.setCurrentTask).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'Q-2' }),
+      { scroll: true },
+    );
+  });
+});

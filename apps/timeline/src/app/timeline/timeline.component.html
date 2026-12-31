@@ -1,37 +1,66 @@
-<div
-  class="timeline-container"
+<renwu-page-with-sidebar
+  [sidebarClass]="mobile() ? '' : 'hidden'"
   [style.--timeline-milestone-row-height.px]="settings().milestoneRowHeightPx"
   [style.--timeline-roadmap-band-height.px]="roadmapBandHeightPx()"
   [style.--timeline-table-width.px]="effectiveTableWidth()"
   [style.--timeline-header-height.px]="headerHeightPx"
   [style.--timeline-key-col-width.px]="keyColumnWidthPx()"
 >
-  @if (!isWorkload()) {
-    <div class="timeline-filters">
-      <renwu-query-builder
-        [query]="queryString()"
-        (queryChange)="onQueryChanged($event)"
-      />
-    </div>
-  }
+  <section sidebar class="timeline-sidebar" id="timeline-tasks" [attr.aria-label]="'timeline.tasks' | transloco">
+    @if (mobile()) {
+      <header class="timeline-sidebar-header">
+        <h2>{{ 'timeline.tasks' | transloco }}</h2>
+        @if (taskKeys().length) {
+          <span class="timeline-task-count">{{ taskKeys().length }}</span>
+        }
+        <rw-button
+          typeButton="quiet"
+          iconClass="keyboard_arrow_right"
+          [text]="'renwu.timeline' | transloco"
+          [timeout]="0"
+          (clicked)="showChart()"
+        />
+      </header>
+      <div
+        #taskList
+        class="timeline-task-list"
+        [attr.aria-busy]="loading()"
+        (scroll)="onTaskListScroll(taskList)"
+      >
+        <ng-container *ngTemplateOutlet="taskRows" />
+      </div>
+      <ng-container *ngTemplateOutlet="timelineState" />
+    }
+  </section>
 
+  <header #menu class="timeline-toolbar" [style.--toolbar-offset.px]="toolbar.offset()">
+    @if (!isWorkload()) {
+      <div class="timeline-filters">
+        <renwu-query-builder
+          [query]="queryString()"
+          (queryChange)="onQueryChanged($event)"
+        />
+      </div>
+    }
 
-  @if (failedProjects().length) {
-    <div role="alert" class="timeline-filters">
-      {{ 'timeline.projectsUnavailable' | transloco }} {{ failedProjects().join(', ') }}
-    </div>
-  }
-  <renwu-timeline-scale
-    [dateStart]="dateStart()"
-    [dateEnd]="dateEnd()"
-    [isWorkload]="isWorkload()"
-    [timezone]="timezone()"
-    (changed)="onScaleChanged()"
-    (fitToScreen)="onFitToScreen()"
-    (nowClicked)="onCenterNow()"
-    (collapseAll)="setAllBranches(false)"
-    (expandAll)="setAllBranches(true)"
-  />
+    @if (failedProjects().length) {
+      <div role="alert" class="timeline-filters">
+        {{ 'timeline.projectsUnavailable' | transloco }} {{ failedProjects().join(', ') }}
+      </div>
+    }
+    <renwu-timeline-scale
+      [rowHeightMinPx]="rowHeightMinPx()"
+      [dateStart]="dateStart()"
+      [dateEnd]="dateEnd()"
+      [isWorkload]="isWorkload()"
+      [timezone]="timezone()"
+      (changed)="onScaleChanged()"
+      (fitToScreen)="onFitToScreen()"
+      (nowClicked)="onCenterNow()"
+      (collapseAll)="setAllBranches(false)"
+      (expandAll)="setAllBranches(true)"
+    />
+  </header>
 
   <div
     class="timeline-layout"
@@ -44,19 +73,32 @@
         (mousedown)="onResizeDown($event)"
       ></div>
     }
-    @let tableAction = (tableVisible() ? 'timeline.hideTable' : 'timeline.showTable') | transloco;
+    @let tableAction = (mobile() ? 'timeline.tasks' : (tableVisible() ? 'timeline.hideTable' : 'timeline.showTable')) | transloco;
     <rw-button
       class="timeline-table-toggle"
       typeButton="quiet"
       padding="3px"
       [class.timeline-table-toggle--collapsed]="!tableVisible()"
       [style.left.px]="effectiveTableWidth()"
-      [iconClass]="tableVisible() ? 'keyboard_arrow_left' : 'keyboard_arrow_right'"
+      [iconClass]="mobile() ? 'list' : (tableVisible() ? 'keyboard_arrow_left' : 'keyboard_arrow_right')"
+      [timeout]="0"
       [attr.title]="tableAction"
       [attr.aria-label]="tableAction"
-      [attr.aria-expanded]="tableVisible()"
+      [attr.aria-expanded]="mobile() ? null : tableVisible()"
+      [attr.aria-controls]="mobile() ? 'timeline-tasks' : null"
       (clicked)="onToggleTable()"
     />
+    @if (toolbar.offset()) {
+      <rw-button
+        class="timeline-toolbar-show"
+        typeButton="quiet"
+        padding="4px"
+        iconClass="keyboard_arrow_down"
+        [attr.aria-label]="'timeline.view' | transloco"
+        [timeout]="0"
+        (clicked)="toolbar.reset()"
+      />
+    }
 
     <!--
       Figma-like camera: world pans via transform; ruler/table/corner are
@@ -130,7 +172,7 @@
               <renwu-timeline-item
                 [item]="row"
                 [stripeIndex]="stripeIndexForRoot($index)"
-                [highlightedId]="hoveredIssueId()"
+                [highlightedId]="highlightedId()"
                 [dimmed]="isIssueDimmed(row.id)"
                 [scale]="settings().scale"
                 [dateStart]="dateStart()"
@@ -141,7 +183,7 @@
                 [selectMilestone]="selectMilestone()"
                 [treeRevision]="treeRevision()"
                 [createModifierHeld]="createModifierHeld()"
-                [showIssueCardOnHover]="!tableVisible()"
+                [showIssueCardOnHover]="!mobile() && !tableVisible()"
                 (selected)="onSelected($event)"
                 (scrollTo)="onOpenTask($event)"
                 (drill)="onDrillInto($event)"
@@ -166,16 +208,7 @@
         </div>
       </div>
 
-      @if (loading() || loadError() || (!rootChild().childs.length && !(settings().showMilestones && roadmapItems().length))) {
-        <div class="timeline-state" role="status" [class.timeline-state--loading]="loading()">
-          @if (loadError()) {
-            {{ 'timeline.loadError' | transloco }}
-            <rw-button typeButton="secondary" [text]="'timeline.retry' | transloco" (clicked)="requestReload()" />
-          } @else {
-            {{ (loading() ? 'timeline.loading' : 'timeline.empty') | transloco }}
-          }
-        </div>
-      }
+      <ng-container *ngTemplateOutlet="timelineState" />
 
       <div class="timeline-overlay-ruler">
         <div class="timeline-overlay-ruler-inner" [style.transform]="rulerTransform()">
@@ -192,70 +225,30 @@
         </div>
       </div>
 
-      <div class="timeline-overlay-table" [attr.inert]="tableVisible() ? null : true">
-        <div class="timeline-overlay-table-inner" [style.transform]="tableTransform()">
-          @if (settings().showMilestones && roadmapItems().length) {
-            <div
-              class="timeline-table-milestones"
-              [style.height.px]="roadmapBandHeightPx()"
-            >
-              @for (m of roadmapItems(); track m.id) {
-                @let dates = milestoneListDateLabel(m);
-                <div
-                  class="timeline-milestone-list-row"
-                  [style.height.px]="settings().milestoneRowHeightPx"
-                >
-                  <button
-                    type="button"
-                    class="timeline-milestone-list-item"
-                    [class.timeline-milestone-list-item--selected]="selectMilestone()?.id === m.id"
-                    (click)="onMilestoneListClick(m)"
-                  >
-                    <span class="timeline-milestone-list-item-title">{{ m.title }}</span>
-                    @if (dates) {
-                      <span class="timeline-milestone-list-item-dates">{{ dates }}</span>
-                    }
-                  </button>
-                </div>
-              }
-            </div>
-          }
-          @for (row of rootChild().childs; track trackRootRow($index, row)) {
-            <renwu-timeline-table-item
-              [item]="row"
-              [stripeIndex]="stripeIndexForRoot($index)"
-              [highlightedId]="hoveredIssueId()"
-              [dimmed]="isIssueDimmed(row.id)"
-              [depth]="0"
-              [tableWidth]="effectiveTableWidth()"
-              [issueRowHeightPx]="settings().issueRowHeightPx"
-              [tableFontSizePx]="settings().fontSize"
-              [treeRevision]="treeRevision()"
-              (selected)="onSelected($event)"
-              (scrollTo)="onScrollTo($event)"
-              (drill)="onDrillInto($event)"
-              (expanded)="onTreeExpanded()"
-            />
-          }
+      @if (!mobile()) {
+        <div class="timeline-overlay-table" [attr.inert]="tableVisible() ? null : true">
+          <div class="timeline-overlay-table-inner" [style.transform]="tableTransform()">
+            <ng-container *ngTemplateOutlet="taskRows" />
+          </div>
         </div>
-      </div>
 
-      <div class="timeline-overlay-corner">
-        <div
-          class="timeline-table-header"
-          [style.width.px]="effectiveTableWidth()"
-          [style.min-width.px]="effectiveTableWidth()"
-          [style.visibility]="tableVisible() ? 'visible' : 'hidden'"
-        >
-          <span class="th-col th-key">{{ 'timeline.colKey' | transloco }}</span>
-          <span class="th-col th-type">{{ 'timeline.colType' | transloco }}</span>
-          <span class="th-col th-priority">{{ 'timeline.colPriority' | transloco }}</span>
-          <span class="th-col th-title">{{ 'timeline.colTitle' | transloco }}</span>
-          <span class="th-col th-assignee">{{ 'timeline.colAssignee' | transloco }}</span>
-          <span class="th-col th-pct">{{ 'timeline.colCompletion' | transloco }}</span>
-          <span class="th-col th-status">{{ 'timeline.colStatus' | transloco }}</span>
+        <div class="timeline-overlay-corner">
+          <div
+            class="timeline-table-header"
+            [style.width.px]="effectiveTableWidth()"
+            [style.min-width.px]="effectiveTableWidth()"
+            [style.visibility]="tableVisible() ? 'visible' : 'hidden'"
+          >
+            <span class="th-col th-key">{{ 'timeline.colKey' | transloco }}</span>
+            <span class="th-col th-type">{{ 'timeline.colType' | transloco }}</span>
+            <span class="th-col th-priority">{{ 'timeline.colPriority' | transloco }}</span>
+            <span class="th-col th-title">{{ 'timeline.colTitle' | transloco }}</span>
+            <span class="th-col th-assignee">{{ 'timeline.colAssignee' | transloco }}</span>
+            <span class="th-col th-pct">{{ 'timeline.colCompletion' | transloco }}</span>
+            <span class="th-col th-status">{{ 'timeline.colStatus' | transloco }}</span>
+          </div>
         </div>
-      </div>
+      }
     </div>
 
     <div class="timeline-layout-workload">
@@ -333,4 +326,63 @@
       }
     </div>
   </div>
-</div>
+</renwu-page-with-sidebar>
+
+<ng-template #taskRows>
+  @if (settings().showMilestones && roadmapItems().length) {
+    <div
+      class="timeline-table-milestones"
+      [style.height.px]="roadmapBandHeightPx()"
+    >
+      @for (m of roadmapItems(); track m.id) {
+        @let dates = milestoneListDateLabel(m);
+        <div
+          class="timeline-milestone-list-row"
+          [style.height.px]="settings().milestoneRowHeightPx"
+        >
+          <button
+            type="button"
+            class="timeline-milestone-list-item"
+            [class.timeline-milestone-list-item--selected]="selectMilestone()?.id === m.id"
+            (click)="onMilestoneListClick(m)"
+          >
+            <span class="timeline-milestone-list-item-title">{{ m.title }}</span>
+            @if (dates) {
+              <span class="timeline-milestone-list-item-dates">{{ dates }}</span>
+            }
+          </button>
+        </div>
+      }
+    </div>
+  }
+  @for (row of rootChild().childs; track trackRootRow($index, row)) {
+    <renwu-timeline-table-item
+      [item]="row"
+      [stripeIndex]="stripeIndexForRoot($index)"
+      [highlightedId]="highlightedId()"
+      [dimmed]="isIssueDimmed(row.id)"
+      [depth]="0"
+      [inSidebar]="mobile()"
+      [issueRowHeightPx]="settings().issueRowHeightPx"
+      [tableFontSizePx]="settings().fontSize"
+      [treeRevision]="treeRevision()"
+      (selected)="onSelected($event)"
+      (scrollTo)="onScrollTo($event)"
+      (drill)="onDrillInto($event)"
+      (expanded)="onTreeExpanded()"
+    />
+  }
+</ng-template>
+
+<ng-template #timelineState>
+  @if (loading() || loadError() || (!rootChild().childs.length && !(settings().showMilestones && roadmapItems().length))) {
+    <div class="timeline-state" role="status" [class.timeline-state--loading]="loading()">
+      @if (loadError()) {
+        {{ 'timeline.loadError' | transloco }}
+        <rw-button typeButton="secondary" [text]="'timeline.retry' | transloco" (clicked)="requestReload()" />
+      } @else {
+        {{ (loading() ? 'timeline.loading' : 'timeline.empty') | transloco }}
+      }
+    </div>
+  }
+</ng-template>

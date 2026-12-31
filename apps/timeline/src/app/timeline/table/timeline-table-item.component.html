@@ -2,21 +2,36 @@
   @if (isGroup()) {
     <div
       class="timeline-table-row group-row"
+      [attr.tabindex]="inSidebar ? 0 : null"
+      [attr.role]="inSidebar ? 'button' : null"
+      (keydown.enter)="onItemClick()"
+      (keydown.space)="$event.preventDefault(); onItemClick()"
+      [attr.aria-expanded]="inSidebar ? item._SHOWCHILDS !== false : null"
       [class.timeline-row-highlight]="rowHighlighted"
       [style.height.px]="issueRowHeightPx()"
       [style.font-size.px]="tableFontSizePx()"
-      [style.paddingLeft.px]="depth * 12"
+      [style.paddingLeft.px]="(inSidebar ? 10 : 0) + depth * 12"
       (mouseenter)="onHover(true)"
       (mouseleave)="onHover(false)"
       (click)="onItemClick()"
       (dblclick)="onDrillClick($event)"
     >
       @if (item.childs?.length) {
-        <button type="button" class="expand-btn" (click)="$event.stopPropagation(); toggleExpand()">
-          {{ (item._SHOWCHILDS ?? true) ? '▾' : '▸' }}
-        </button>
+        @if (inSidebar) {
+          <rw-icon
+            aria-hidden="true"
+            [icon]="item._SHOWCHILDS !== false ? 'keyboard_arrow_down' : 'keyboard_arrow_right'"
+          />
+        } @else {
+          <button type="button" class="expand-btn" (click)="$event.stopPropagation(); toggleExpand()">
+            {{ (item._SHOWCHILDS ?? true) ? '▾' : '▸' }}
+          </button>
+        }
       }
       <span class="group-title">{{ item.title || item.key || item.id }}</span>
+      @if (inSidebar && item.childs?.length) {
+        <span class="group-count">{{ item.childs.length }}</span>
+      }
     </div>
   } @else {
     <div
@@ -47,13 +62,34 @@
         [style.paddingLeft.px]="depth > 1 ? (depth - 1) * 14 : 0"
       >
         @if (item.childs?.length) {
-          <button type="button" class="expand-btn" (click)="$event.stopPropagation(); toggleExpand()">
-            {{ (item._SHOWCHILDS ?? true) ? '▾' : '▸' }}
-          </button>
+          @if (inSidebar) {
+            <rw-button
+              class="expand-btn"
+              typeButton="quiet"
+              padding="4px"
+              [iconClass]="item._SHOWCHILDS !== false ? 'keyboard_arrow_down' : 'keyboard_arrow_right'"
+              [attr.aria-label]="item.title"
+              [attr.aria-expanded]="item._SHOWCHILDS !== false"
+              [timeout]="0"
+              (click)="$event.stopPropagation()"
+              (clicked)="toggleExpand()"
+            />
+          } @else {
+            <button type="button" class="expand-btn" (click)="$event.stopPropagation(); toggleExpand()">
+              {{ (item._SHOWCHILDS ?? true) ? '▾' : '▸' }}
+            </button>
+          }
         } @else {
           <span class="expand-spacer" aria-hidden="true"></span>
         }
-        <span class="td-title-text">{{ item.title }}</span>
+        <span
+          class="td-title-text"
+          [attr.tabindex]="inSidebar ? 0 : null"
+          [attr.role]="inSidebar ? 'button' : null"
+          [attr.aria-label]="inSidebar ? item.key + ' ' + item.title : null"
+          (keydown.enter)="onItemClick()"
+          (keydown.space)="$event.preventDefault(); onItemClick()"
+        >{{ item.title }}</span>
       </span>
       <span class="td-col td-assignee">
         <renwu-issue-assignees
@@ -78,7 +114,7 @@
         [highlightedId]="highlightedId"
         [dimmed]="dimmed"
         [depth]="depth + 1"
-        [tableWidth]="tableWidth"
+        [inSidebar]="inSidebar"
         [issueRowHeightPx]="issueRowHeightPx()"
         [tableFontSizePx]="tableFontSizePx()"
         [disableSelectedTimelineItem]="disableSelectedTimelineItem"

@@ -29,3 +29,12 @@ describe('clampTimelinePan', () => {
     });
   });
 });
+
+describe('mobile canvas bounds', () => {
+  it('stops at the last fully visible row, including when the toolbar retracts', () => {
+    expect(clampTimelinePan(300, -12, 1000, 390, 600, 410).y).toBe(0);
+    expect(clampTimelinePan(300, 921, 1000, 390, 600, 410).y).toBe(190);
+    expect(clampTimelinePan(300, 190, 1000, 390, 600, 501).y).toBe(99);
+    expect(clampTimelinePan(300, 20, 1000, 390, 90, 501).y).toBe(0);
+  });
+});

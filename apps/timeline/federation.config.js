@@ -8,6 +8,5 @@ module.exports = withNativeFederation({
   shared: {
     '@angular/common/http': { singleton: true, strictVersion: true },
   },
-  skip: ['@renwu/app-ui'],
 });
 

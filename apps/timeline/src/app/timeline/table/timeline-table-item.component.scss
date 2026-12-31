@@ -188,3 +188,74 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+@media (width < 852px) {
+  .group-row {
+    padding-right: 14px;
+    gap: 8px;
+  }
+
+  .group-count {
+    margin-left: auto;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    color: var(--gray-600);
+  }
+
+  .timeline-table-row {
+    box-sizing: border-box;
+    padding-right: 12px;
+    border-bottom-color: var(--gray-200);
+
+    &.issue-row.timeline-row-highlight {
+      box-shadow: inset 3px 0 var(--accent-secondary-color);
+      background: var(--accent-lighter-color);
+    }
+  }
+
+  .td-col {
+    border: 0;
+  }
+
+  .td-key {
+    font-size: 12px;
+    min-width: 0;
+    max-width: 34%;
+    padding-left: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .td-title {
+    gap: 4px;
+    max-width: 100%;
+  }
+
+  .td-title-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+
+  .expand-btn {
+    width: 34px;
+    height: 40px;
+  }
+
+  .expand-spacer {
+    width: 4px;
+  }
+
+  @container task-table (max-width: 500px) {
+    .td-status,
+    .td-type,
+    .td-priority,
+    .td-pct,
+    .td-assignee {
+      display: none;
+    }
+  }
+}

@@ -108,11 +108,11 @@
           [min]="rowHeightMinPx"
           [max]="rowHeightMaxPx"
           [step]="rowHeightStepPx"
-          [ngModel]="settings().issueRowHeightPx"
+          [ngModel]="rowHeightPx"
           [live]="true"
           (changed)="onRowHeightChange($event)"
         />
-        <span class="scale-percent">{{ settings().issueRowHeightPx }}px</span>
+        <span class="scale-percent">{{ rowHeightPx }}px</span>
       </div>
       <span class="scale-info">
         {{ 'timeline.currentTimeZone' | transloco }}: {{ timezone }}

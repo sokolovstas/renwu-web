@@ -8,17 +8,20 @@ import {
   Type,
   ViewChild,
   afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { RwSidebarService } from '@renwu/app-ui';
-import { RwButtonComponent, RwTooltipDirective } from '@renwu/components';
+import { RwPageWithSidebarComponent, RwSidebarService } from '@renwu/app-ui';
+import { RwButtonComponent, RwScrollToolbar, RwTooltipDirective } from '@renwu/components';
 import {
   AvatarComponent,
   Container,
@@ -57,6 +60,7 @@ import {
   skip,
   switchMap,
 } from 'rxjs';
+import { timelineIssueBarStart } from './graph/timeline-bar-dates';
 import { TimelineItemComponent } from './graph/timeline-item.component';
 import { TimelineLinkComponent } from './graph/timeline-link.component';
 import { TimelineParentScopeComponent } from './graph/timeline-parent-scope.component';
@@ -86,7 +90,10 @@ import {
 import { TimelineRulerComponent } from './ruler/timeline-ruler.component';
 import { TimelineScaleComponent } from './scale/timeline-scale.component';
 import { TimelineDataService } from './services/timeline-data.service';
-import { TimelineSettingsService } from './services/timeline-settings.service';
+import {
+  TIMELINE_ROW_HEIGHT_MIN_PX,
+  TimelineSettingsService,
+} from './services/timeline-settings.service';
 import { TimelineStateService } from './services/timeline-state.service';
 import {
   TimelineHolderDirective,
@@ -127,6 +134,8 @@ export interface TimelineWorkforceRow {
     RwQueryBuilderService,
   ],
   imports: [
+    NgTemplateOutlet,
+    RwPageWithSidebarComponent,
     QueryBuilderComponent,
     TimelineScaleComponent,
     TimelineRulerComponent,
@@ -188,7 +197,26 @@ export class TimelineComponent {
     return this.userService.getTimeZone(this.currentUser() ?? undefined) || 'UTC';
   });
 
-  protected readonly settings = computed(() => this.settingsService.timelineSettings());
+  private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
+  private readonly scaleControls = viewChild(TimelineScaleComponent);
+  protected readonly toolbar = new RwScrollToolbar(() => this.menu().nativeElement);
+  protected readonly mobile = this.toolbar.mobile;
+  protected readonly rowHeightMinPx = computed(() =>
+    this.mobile() ? 44 : TIMELINE_ROW_HEIGHT_MIN_PX,
+  );
+
+  // The list and chart share row geometry. Never persist the touch-size floor
+  // when entering the mobile shell or changing an unrelated preference.
+  protected readonly settings = computed(() => {
+    const saved = this.settingsService.timelineSettings();
+    if (!this.mobile()) return saved;
+    return {
+      ...saved,
+      issueRowHeightPx: Math.max(saved.issueRowHeightPx, this.rowHeightMinPx()),
+      milestoneRowHeightPx: Math.max(saved.milestoneRowHeightPx, 40),
+      fontSize: Math.max(saved.fontSize, 14),
+    };
+  });
 
   private readonly viewportWidth = signal(0);
   private readonly compactTableOpen = signal(false);
@@ -200,16 +228,22 @@ export class TimelineComponent {
       this.compactTableOpen(),
     ),
   );
-  protected readonly effectiveTableWidth = computed(() => this.table().width);
-  protected readonly tableVisible = computed(() => this.table().width > 0);
+  protected readonly effectiveTableWidth = computed(() =>
+    this.mobile() ? 0 : this.table().width,
+  );
+  protected readonly tableVisible = computed(() => this.effectiveTableWidth() > 0);
   protected readonly showWorkforce = computed(() => this.settings().showWorkforce);
   protected readonly loadingWorkforce = signal(false);
   protected readonly loadError = signal(false);
 
+  protected readonly taskKeys = computed(() =>
+    collectTimelineIssueKeys(this.rootChild().childs),
+  );
+
   /** Key column width so the longest issue key fits at the current table font size. */
   protected readonly keyColumnWidthPx = computed(() =>
     measureTimelineKeyColumnWidthPx(
-      collectTimelineIssueKeys(this.rootChild().childs),
+      this.taskKeys(),
       this.settings().fontSize,
     ),
   );
@@ -451,7 +485,10 @@ export class TimelineComponent {
   private readonly activeContainers = signal<Container[]>([]);
   protected readonly failedProjects = signal<string[]>([]);
   private readonly pendingReload = signal(false);
-  private selectedIssueId: string | null = null;
+  private readonly selectedIssueId = signal<string | null>(null);
+  protected readonly highlightedId = computed(() =>
+    this.mobile() ? this.selectedIssueId() : this.hoveredIssueId(),
+  );
   /** Synced hover highlight between table and graph rows (issue id). */
   protected readonly hoveredIssueId = signal<string | null>(null);
   /** Hovered dependency connector (takes precedence for task dimming). */
@@ -502,6 +539,7 @@ export class TimelineComponent {
   private centeredForScope: string | null = null;
   /** Virtual-unix at graph viewport center — restored after hierarchy/grouping reloads. */
   private preservedCenterVirtual: number | null = null;
+  private readonly taskList = viewChild<ElementRef<HTMLDivElement>>('taskList');
   @ViewChild('graphScroll') private graphScroll?: ElementRef<HTMLDivElement>;
 
   /** Hash we just wrote to the URL. Route echo of this value must not reload. */
@@ -733,6 +771,23 @@ export class TimelineComponent {
       }
     });
 
+    // The shell can also be opened directly on a task in its right outlet.
+    afterRenderEffect(() => {
+      if (this.mobile() && !this.router.parseUrl(this.router.url).root.children['section']) {
+        this.sidebarService.scrollToMain();
+      }
+    });
+
+    // Native list scrolling and translated chart rows have different viewport
+    // heights (workforce, toolbar). Match the first row until the list ends.
+    afterRenderEffect(() => {
+      const list = this.taskList()?.nativeElement;
+      if (!list) return;
+      this.contentHeightPx();
+      const top = Math.min(this.panY(), list.scrollHeight - list.clientHeight);
+      if (Math.abs(list.scrollTop - top) >= 1) list.scrollTop = top;
+    });
+
     // Re-clamp when track size, table chrome, or row height changes.
     effect(() => {
       this.timelineTrackWidthPx();
@@ -804,9 +859,20 @@ export class TimelineComponent {
         const onWheel = (event: WheelEvent) => this.onViewportWheel(event);
         el.addEventListener('wheel', onWheel, { passive: false });
 
+        let lastWidth = 0;
+        let wasMobile = this.mobile();
         const updateViewport = () => {
           this.viewportWidth.set(el.clientWidth);
-          this.clampPanToBounds();
+          const width = this.graphViewportWidth();
+          // Keep the visible date on rotation; a toolbar animation only
+          // changes the height and must never move the time axis.
+          if (lastWidth && width && width !== lastWidth && (wasMobile || this.mobile())) {
+            this.setPan(this.panX() + (lastWidth - width) / 2, this.panY());
+          } else {
+            this.clampPanToBounds();
+          }
+          lastWidth = width;
+          wasMobile = this.mobile();
         };
         updateViewport();
         let ro: ResizeObserver | null = null;
@@ -866,7 +932,25 @@ export class TimelineComponent {
     }
   }
 
+  protected onTaskListScroll(list: HTMLElement): void {
+    const max = Math.max(0, list.scrollHeight - list.clientHeight);
+    const top = Math.max(0, Math.min(max, list.scrollTop));
+    // Ignore the scroll event caused by mirroring panY at the end of the list.
+    if (Math.abs(top - Math.min(max, this.panY())) >= 1) {
+      this.setPan(this.panX(), top);
+    }
+  }
+
   protected onScrollTo(item: TimelineIssue): void {
+    if (this.mobile()) {
+      this.onSelected(item);
+      if (this.centerAtIssue(item)) {
+        this.sidebarService.scrollToMain();
+      } else {
+        this.openTaskSidebar(item, true);
+      }
+      return;
+    }
     if (this.table().compact && String(item.type) !== 'group') {
       this.compactTableOpen.set(false);
     }
@@ -875,10 +959,10 @@ export class TimelineComponent {
     this.openTaskSidebar(item, true);
   }
 
-  /** Graph bar click: open task without panning the timeline or snapping the shell. */
+  /** Desktop keeps the chart visible; phones bring the task panel into view. */
   protected onOpenTask(item: TimelineIssue): void {
     this.onSelected(item);
-    this.openTaskSidebar(item, false);
+    this.openTaskSidebar(item, this.mobile());
   }
 
   private openTaskSidebar(item: TimelineIssue, scroll: boolean): void {
@@ -962,10 +1046,11 @@ export class TimelineComponent {
     }
 
     if (!item?.id) return;
-    if (this.selectedIssueId && this.selectedIssueId !== item.id) {
-      this.stateService.setSelected(this.selectedIssueId, false);
+    const previous = this.selectedIssueId();
+    if (previous && previous !== item.id) {
+      this.stateService.setSelected(previous, false);
     }
-    this.selectedIssueId = item.id;
+    this.selectedIssueId.set(item.id);
     this.stateService.setSelected(item.id, true);
   }
 
@@ -1130,8 +1215,14 @@ export class TimelineComponent {
     this.settingsService.setShowWorkforce(!this.settings().showWorkforce);
   }
 
+  protected showChart(): void {
+    this.sidebarService.scrollToMain();
+  }
+
   protected onToggleTable(): void {
-    if (this.table().compact) {
+    if (this.mobile()) {
+      this.sidebarService.scrollToSidebar();
+    } else if (this.table().compact) {
       this.compactTableOpen.update((open) => !open);
     } else {
       this.settingsService.setShowTable(!this.settings().showTable);
@@ -1140,7 +1231,7 @@ export class TimelineComponent {
 
   protected onMilestoneListClick(m: Milestone): void {
     const cur = this.selectMilestone();
-    if (cur?.id === m.id) {
+    if (cur?.id === m.id && !this.mobile()) {
       this.selectMilestone.set(null);
       return;
     }
@@ -1152,6 +1243,9 @@ export class TimelineComponent {
     );
     if (!p) return;
     this.selectMilestone.set(p);
+    if (this.mobile()) {
+      this.showChart();
+    }
     requestAnimationFrame(() => {
       requestAnimationFrame(() => this.scrollGraphToMilestoneEnd(m));
     });
@@ -1209,7 +1303,10 @@ export class TimelineComponent {
       this.hours24InDay(),
     );
     if (!g) return;
-    this.setPan(g.rightPx - graphW / 2, this.panY());
+    const y = this.mobile()
+      ? this.centeredRowTop(0, this.roadmapItems().indexOf(m), this.settings().milestoneRowHeightPx)
+      : this.panY();
+    this.setPan(g.rightPx - graphW / 2, y);
   }
 
   /** Stripe index for the i-th root row (aligned with visible subtree sizes). */
@@ -1467,22 +1564,34 @@ export class TimelineComponent {
     this.setPan((centerV - startV) / scale - graphW / 2, this.panY());
   }
 
-  private centerAtIssue(issue: TimelineIssue): void {
+  private centerAtIssue(issue: TimelineIssue): boolean {
     const graphW = this.graphViewportWidth();
-    if (graphW <= 0) return;
-    const centerDate =
-      (issue.status &&
-      typeof issue.status === 'object' &&
-      issue.status.in_progress
-        ? parseUtcLike(issue.date_start_progress)
-        : null) ?? parseUtcLike(issue.date_start_calc);
-    if (!centerDate) return;
+    const centerDate = timelineIssueBarStart(issue);
+    if (!centerDate || graphW <= 0) return false;
     const h24 = this.hours24InDay();
     const centerV = unixSecondsVirtual(centerDate, h24, 'start');
     const startV = unixSecondsVirtual(this.dateStart(), h24, '');
     const nextLeft =
       (centerV - startV) / this.settings().scale - graphW / 2;
-    this.setPan(nextLeft, this.panY());
+    const y = this.mobile()
+      ? this.centeredRowTop(
+          this.roadmapBandHeightPx(),
+          flattenVisibleTimelinePreorder(this.rootChild().childs).indexOf(issue),
+          this.settings().issueRowHeightPx,
+        )
+      : this.panY();
+    this.setPan(nextLeft, y);
+    return true;
+  }
+
+  private centeredRowTop(offset: number, index: number, rowHeight: number): number {
+    if (index < 0) return this.panY();
+    return offset + (index + 0.5) * rowHeight - this.graphViewportHeight() / 2;
+  }
+
+  private graphViewportHeight(): number {
+    const height = this.graphScroll?.nativeElement.clientHeight ?? 0;
+    return Math.max(0, height - this.headerHeightPx);
   }
 
   /** Visible graph width (viewport minus sticky table chrome). */
@@ -1493,6 +1602,7 @@ export class TimelineComponent {
   }
 
   private applyPanDelta(deltaX: number, deltaY: number): void {
+    if (!this.scaleControls()?.expanded()) this.toolbar.pan(deltaX, deltaY);
     this.setPan(this.panX() + deltaX, this.panY() + deltaY);
   }
 
@@ -1508,13 +1618,15 @@ export class TimelineComponent {
     if (clamped.y !== this.panY()) this.panY.set(clamped.y);
   }
 
-  /** Clamp camera X to the date track; Y is unrestricted. */
+  /** On mobile the chart stops at the same rows as the native task list. */
   private clampPanValues(x: number, y: number): { x: number; y: number } {
     return clampTimelinePan(
       x,
       y,
       this.timelineTrackWidthPx(),
       this.graphViewportWidth(),
+      this.mobile() ? this.contentHeightPx() : undefined,
+      this.mobile() ? this.graphViewportHeight() : undefined,
     );
   }
 

@@ -100,7 +100,7 @@ export class TimelineScaleComponent implements OnInit {
   @Output() collapseAll = new EventEmitter<void>();
   @Output() expandAll = new EventEmitter<void>();
 
-  protected readonly expanded = signal(false);
+  readonly expanded = signal(false);
   @ViewChild('viewButton', { read: ElementRef })
   private viewButton?: ElementRef<HTMLElement>;
 
@@ -201,7 +201,10 @@ export class TimelineScaleComponent implements OnInit {
     this.changed.emit();
   }
 
-  protected readonly rowHeightMinPx = TIMELINE_ROW_HEIGHT_MIN_PX;
+  @Input() rowHeightMinPx = TIMELINE_ROW_HEIGHT_MIN_PX;
+  protected get rowHeightPx(): number {
+    return Math.max(this.rowHeightMinPx, this.settings().issueRowHeightPx);
+  }
   protected readonly rowHeightMaxPx = TIMELINE_ROW_HEIGHT_MAX_PX;
   protected readonly rowHeightStepPx = TIMELINE_ROW_HEIGHT_STEP_PX;
 

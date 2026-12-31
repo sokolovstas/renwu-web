@@ -2,13 +2,55 @@
   display: block;
   height: 100%;
   overflow: hidden;
+  color: var(--black);
 }
 
-.timeline-container {
+.timeline-toolbar {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.timeline-sidebar {
+  position: relative;
   display: flex;
   flex-direction: column;
+  min-height: 0;
   height: 100%;
-  color: var(--black);
+}
+
+.timeline-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 10px 16px;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  rw-button {
+    margin-left: auto;
+    color: var(--accent-secondary-color);
+  }
+}
+
+.timeline-task-count {
+  color: var(--gray-600);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+
+.timeline-task-list {
+  container: task-table / inline-size;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  overflow-anchor: none;
+  background: var(--white);
 }
 
 .timeline-filters {
@@ -552,5 +594,74 @@ $timeline-header-chrome-height: 41px;
   .timeline-overlay-ruler,
   .timeline-workload-info {
     transition: none;
+  }
+}
+
+@media (width < 852px) {
+  .timeline-toolbar {
+    margin-top: var(--toolbar-offset, 0px);
+    @media (prefers-reduced-motion: no-preference) {
+      transition: margin-top 160ms ease-out;
+    }
+  }
+
+  .timeline-layout--table-collapsed {
+    --toggle-inset: 46px;
+  }
+
+  .timeline-table-toggle,
+  .timeline-toolbar-show {
+    position: absolute;
+    z-index: 8;
+    top: 0;
+    width: 42px;
+    height: var(--timeline-header-height);
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--gray-100);
+    color: var(--black);
+  }
+
+  .timeline-table-toggle {
+    border-right: 1px solid var(--gray-300);
+  }
+
+  .timeline-toolbar-show {
+    right: 0;
+    border-left: 1px solid var(--gray-300);
+  }
+
+  .timeline-milestone-list-row {
+    padding-inline: 14px;
+  }
+
+  .timeline-milestone-list-item {
+    height: 100%;
+    font-size: 14px;
+    font-weight: 600;
+    gap: 10px;
+
+    &::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      flex: none;
+      transform: rotate(45deg);
+      background: var(--accent-secondary-color);
+    }
+  }
+
+  .timeline-milestone-list-item-dates {
+    font-size: 12px;
+    color: var(--gray-600);
+    max-width: 48%;
+  }
+
+  @media (max-height: 480px) {
+    .timeline-workload-content {
+      max-height: 20dvh;
+    }
   }
 }
