@@ -88,7 +88,12 @@ describe('recent conversations', () => {
     expect(send).toHaveBeenCalledTimes(1);
     chat.hide();
     expect(send).toHaveBeenCalledTimes(1);
+    service.connected.next(true);
+    expect(messages).toHaveBeenCalledTimes(3);
     chat.hide();
+    service.connected.next(false);
+    service.connected.next(true);
+    expect(messages).toHaveBeenCalledTimes(3);
     expect(send).toHaveBeenLastCalledWith({
       command: 'unsubscribe_chat',
       data: task.destination,

@@ -13,7 +13,7 @@ import {
   EMPTY,
   catchError,
 } from 'rxjs';
-import { switchMap, tap } from 'rxjs/operators';
+import { distinctUntilChanged, filter, skip, switchMap, tap } from 'rxjs/operators';
 import {
   DestinationInfo,
   DestinationType,
@@ -200,6 +200,11 @@ export class CommonMessageDestination implements IMessageDestination {
         this.remove(this.upsertMessage(value.message));
       }
     });
+    this.eventSubscription.add(
+      this.service.connected.pipe(
+        distinctUntilChanged(), skip(1), filter(Boolean),
+      ).subscribe(() => this.reload(pageSize)),
+    );
   }
   postFile(file: Attachment, text: string) {
     this.service
