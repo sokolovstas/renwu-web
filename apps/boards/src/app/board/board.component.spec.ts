@@ -97,7 +97,7 @@ describe('BoardComponent', () => {
         },
         {
           provide: RwWebsocketService,
-          useValue: { issue: issueEvents },
+          useValue: { watchIssues: jest.fn(() => issueEvents) },
         },
         {
           provide: RwUserService,
@@ -120,6 +120,29 @@ describe('BoardComponent', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(BoardComponent);
+  });
+
+  it('refreshes mixed projects once per burst and retains still-visible selections', () => {
+    jest.useFakeTimers();
+    try {
+      const board = fixture.componentInstance;
+      const changes = new Subject<void>();
+      const watch = TestBed.inject(RwWebsocketService).watchIssues as jest.Mock;
+      watch.mockReturnValue(changes);
+      const search = TestBed.inject(RwSearchService).search as jest.Mock;
+      const sub = board.boardData$.subscribe();
+      expect(watch).toHaveBeenCalledWith(['*']);
+      const count = search.mock.calls.length;
+      board.selectedIssues.set([{ id: 'i1' }, { id: 'gone' }]);
+      search.mockReturnValue(of({ issues: [{ id: 'i1', title: 'edited', container: { id: 'c1' } }, { id: 'new', container: { id: 'c2' } }] }));
+      changes.next();
+      changes.next();
+      jest.advanceTimersByTime(250);
+      expect(search).toHaveBeenCalledTimes(count + 1);
+      expect(board.selectedIssues()).toEqual([expect.objectContaining({ id: 'i1', title: 'edited', __is_selected: true })]);
+      sub.unsubscribe();
+      expect(changes.observed).toBe(false);
+    } finally { jest.useRealTimers(); }
   });
 
   it('loads column queries by level and reuses results for header changes', () => {

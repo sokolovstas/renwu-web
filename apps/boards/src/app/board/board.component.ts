@@ -44,15 +44,17 @@ import {
   RwContainerService,
   RwSearchService,
   RwUserService,
-  RwWebsocketService,
+  injectIssueUpdates,
+  refreshOn,
 } from '@renwu/core';
 import {
   BehaviorSubject,
   combineLatest,
-  debounceTime,
+  defer,
+  catchError,
+  EMPTY,
   distinctUntilChanged,
   forkJoin,
-  filter,
   map,
   merge,
   of,
@@ -114,12 +116,11 @@ export class BoardComponent {
   private readonly dataService = inject(RwDataService);
   private readonly searchService = inject(RwSearchService);
   private readonly containerService = inject(RwContainerService);
-  private readonly websocketService = inject(RwWebsocketService);
+  private readonly updates = injectIssueUpdates();
   readonly sidebarService = inject(RwSidebarService);
   private readonly userService = inject(RwUserService);
 
   private readonly refreshTasks$ = new Subject<void>();
-  private readonly latestContainerId = signal<string | null>(null);
 
   readonly showSettings = signal(false);
   readonly filters = ['open', 'my', 'unassigned', 'all'] as const;
@@ -198,8 +199,15 @@ export class BoardComponent {
     ),
     this.listOptions$,
   ]).pipe(
-    switchMap(([{ levels }, options]) => this.loadBoardData(levels, options)),
     tap(() => this.clearSelection()),
+    switchMap(([{ levels }, options]) =>
+      defer(() => this.loadBoardData(levels, options)).pipe(
+        // Keep the last successful board through a transient API error.
+        catchError(() => EMPTY),
+        refreshOn(this.updates()),
+        tap(({ issues }) => this.restoreSelection(issues)),
+      ),
+    ),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
@@ -212,7 +220,6 @@ export class BoardComponent {
         data.issues.find((i) => i.container?.id)?.container?.id ??
         containers[0]?.id ??
         null;
-      this.latestContainerId.set(cid);
       return cid
         ? this.groupService
             .loadDictionaries(cid, data.issues)
@@ -252,21 +259,14 @@ export class BoardComponent {
         }
         this.searchService.setListOptions(new ListOptions('closed="false"'));
       });
+  }
 
-    this.websocketService.issue
-      .pipe(
-        takeUntilDestroyed(this.destroyRef),
-        filter(
-          (event) =>
-            !this.latestContainerId() ||
-            (event.container != null &&
-              event.container === this.latestContainerId()),
-        ),
-        debounceTime(1000),
-      )
-      .subscribe(() => {
-        this.refreshTasks$.next();
-      });
+  private restoreSelection(issues: IssueBoardUi[]): void {
+    const ids = new Set(this.selectedIssues().map((item) => item.id));
+    if (!ids.size) return;
+    const selected = issues.filter((item) => item.id && ids.has(item.id));
+    for (const item of selected) item.__is_selected = true;
+    this.selectedIssues.set(selected);
   }
 
   private loadBoardData(
