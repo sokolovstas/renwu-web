@@ -16,10 +16,13 @@ import {
   WEEK_MS,
   isoDay,
   monday,
+  injectIssueUpdates,
+  refreshOn,
 } from '@renwu/core';
 import {
   catchError,
   distinctUntilChanged,
+  defer,
   from,
   map,
   mergeMap,
@@ -46,6 +49,7 @@ import {
 })
 export class ParticipationComponent {
   private readonly api = inject(RwDataService);
+  private readonly updates = injectIssueUpdates();
   readonly project = input.required<Container>();
   readonly members = input.required<Team[]>();
   readonly actual = signal(false);
@@ -78,36 +82,40 @@ export class ParticipationComponent {
         if (!key) return of(null);
         const project = this.project().id;
         const ids = new Set(this.members().map((m) => m.user.id));
-        const totals: WeeklyLogs = new Map();
-        return this.api.getContainers().pipe(
-          throwIfEmpty(),
-          switchMap((containers) =>
-            from(
-              new Set([
-                project,
-                ...containers.map((c) => c.id).filter(Boolean),
-              ]),
+        // The denominator includes hours in other projects. Discard the
+        // previous aggregation for each refresh and keep the chart mounted.
+        return defer(() => {
+          const totals: WeeklyLogs = new Map();
+          return this.api.getContainers().pipe(
+            throwIfEmpty(),
+            switchMap((containers) =>
+              from(
+                new Set([
+                  project,
+                  ...containers.map((c) => c.id).filter(Boolean),
+                ]),
+              ),
             ),
-          ),
-          mergeMap(
-            (id) =>
-              this.api
-                .sendToAPI<
-                  Issue[]
-                >('get', '/container/' + encodeURIComponent(id) + '/issues', { 'time_logs.author._id': [...ids].join(',') }, true)
-                .pipe(
-                  throwIfEmpty(),
-                  tap((issues) =>
-                    collectHours(totals, issues ?? [], ids, id === project),
+            mergeMap(
+              (id) =>
+                this.api
+                  .sendToAPI<
+                    Issue[]
+                  >('get', '/container/' + encodeURIComponent(id) + '/issues', { 'time_logs.author._id': [...ids].join(',') }, true)
+                  .pipe(
+                    throwIfEmpty(),
+                    tap((issues) =>
+                      collectHours(totals, issues ?? [], ids, id === project),
+                    ),
+                    map(() => id),
                   ),
-                  map(() => id),
-                ),
-            3,
-          ),
-          toArray(),
-          map(() => ({ key, totals })),
-          catchError(() => of({ key, totals: null as WeeklyLogs })),
-        );
+              3,
+            ),
+            toArray(),
+            map(() => ({ key, totals })),
+            catchError(() => of({ key, totals: null as WeeklyLogs })),
+          );
+        }).pipe(refreshOn(this.updates(['*'], 1500)));
       }),
     ),
   );

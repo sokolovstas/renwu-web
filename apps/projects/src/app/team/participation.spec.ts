@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { Issue, RwDataService, TimeLog, WEEK_MS } from '@renwu/core';
-import { EMPTY, of } from 'rxjs';
+import {
+  Issue,
+  RwDataService,
+  RwWebsocketService,
+  TimeLog,
+  WEEK_MS,
+} from '@renwu/core';
+import { EMPTY, of, Subject } from 'rxjs';
 import {
   collectHours,
   weeklyPlan,
@@ -116,6 +122,50 @@ describe('project participation', () => {
     expect(cell.textContent).not.toContain('40%');
     expect(chart.empty()).toBe(true);
     expect(api.sendToAPI).toHaveBeenCalledTimes(2);
+  });
+  it('recalculates cross-project totals only while the actual-hours chart is active', () => {
+    jest.useFakeTimers();
+    try {
+      const changes = new Subject();
+      const watchIssues = jest.fn(() => changes);
+      TestBed.overrideProvider(RwWebsocketService, {
+        useValue: { watchIssues },
+      });
+      const { api, fixture, chart } = setup();
+      const logTime = () =>
+        changes.next({
+          type: 'issue_timelog',
+          container: 'two',
+          issues: [],
+          user: '',
+        });
+      logTime();
+      jest.advanceTimersByTime(1600);
+      expect(api.getContainers).not.toHaveBeenCalled();
+      api.sendToAPI
+        .mockReturnValueOnce(of([{ time_logs: [entry(week, 2)] }]))
+        .mockReturnValueOnce(of([{ time_logs: [entry(week, 3)] }]))
+        .mockReturnValueOnce(of([{ time_logs: [entry(week, 2)] }]))
+        .mockReturnValueOnce(of([{ time_logs: [entry(week, 6)] }]));
+      chart.mode(true);
+      fixture.detectChanges();
+      logTime();
+      logTime();
+      jest.advanceTimersByTime(1600);
+      fixture.detectChanges();
+      expect(watchIssues).toHaveBeenCalledWith(['*']);
+      expect(api.getContainers).toHaveBeenCalledTimes(2);
+      expect(weeklyActual(chart.history().totals, 'a', week).percent).toEqual(
+        25,
+      );
+      chart.mode(false);
+      fixture.detectChanges();
+      logTime();
+      jest.advanceTimersByTime(1600);
+      expect(api.getContainers).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
   it('discards partial totals and supports retry after an empty HTTP completion', () => {
     const { api, fixture, chart } = setup();
