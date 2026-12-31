@@ -19,7 +19,7 @@ renwu-messaging-input {
   &__message-input-box:after {
     top: 0;
     border-top: 1px solid $gray-300;
-    width: 100%;
+    inset-inline: 0;
     content: '';
     position: absolute;
     z-index: 100;
