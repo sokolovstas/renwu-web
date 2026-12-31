@@ -1,167 +1,160 @@
-import { BehaviorSubject, Observable, Subject, timer } from 'rxjs';
-import {
-  debounceTime,
-  filter,
-  mergeMap,
-  share,
-  startWith,
-  takeUntil,
-  tap,
-} from 'rxjs/operators';
-import { WebSocketSubject, WebSocketSubjectConfig } from 'rxjs/webSocket';
-import { JSONUtils } from './json';
+import { BehaviorSubject, Subject } from 'rxjs';
 
+type Timer = ReturnType<typeof setTimeout>;
+
+// A reconnect starts a new session. Consumers replay their current view or
+// chat destinations on open, so stale commands are never queued between views.
 export class RxWebsocketSubject<IN, OUT> extends Subject<OUT> {
-  private reconnectionObservable: Observable<number> = null;
-  private wsSubjectConfig: WebSocketSubjectConfig<IN | OUT[]>;
-  private socket: WebSocketSubject<IN | OUT[]> | null = null;
-  public connectionStatus = new BehaviorSubject<boolean>(null);
-  public timeout = {
-    timeout_interval_ping: 10000,
-    timeout_wait_pong: 20000,
-  };
+  readonly connectionStatus = new BehaviorSubject<boolean | null>(null);
+  readonly timeout = { timeout_interval_ping: 10000, timeout_wait_pong: 20000 };
+  readonly connectionTimeout = 10000;
 
-  timeId: ReturnType<typeof globalThis.setTimeout> | 0 = 0;
-  connectionTimeout = 10000;
-
-  defaultDeserializer = (e: MessageEvent<string>): OUT[] => {
-    return JSONUtils.parse<OUT[]>(`[${e.data.split('\n').toString()}]`, []);
-  };
-
-  defaultSerializer = (data: IN): string => {
-    return JSON.stringify(data);
-  };
+  private socket?: WebSocket;
+  private retryTimer?: Timer;
+  private watchdog?: Timer;
+  private attempts = 0;
+  private offline = navigator.onLine === false;
+  private disposed = false;
 
   constructor(
-    private url: string,
-    private reconnectInterval = 1000,
-    private reconnectAttempts = Number.MAX_VALUE - 1,
-    private deserializer?: (e: MessageEvent) => OUT[],
-    private serializer?: (data: IN) => string,
+    private readonly url: string,
+    private readonly reconnectInterval = 1000,
+    private readonly reconnectAttempts = Infinity,
+    private readonly deserializer?: (event: MessageEvent) => OUT[],
+    private readonly serializer?: (data: IN) => string,
   ) {
     super();
+    window.addEventListener('offline', this.onOffline);
+    window.addEventListener('online', this.onOnline);
+    if (this.offline) this.connectionStatus.next(false);
+    else this.connect();
+  }
 
-    window.addEventListener(
-      'offline',
-      () => {
-        this.connectionStatus.next(false);
-      },
-      false,
-    );
+  private readonly onOffline = () => {
+    this.offline = true;
+    this.disconnect();
+  };
 
-    window.addEventListener(
-      'online',
-      () => {
-        this.connectionStatus.next(true);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
-        this.send({ command: 'ping' } as any);
-      },
-      false,
-    );
-
-    if (window.onbeforeunload) {
-      window.onbeforeunload = () => {
-        this.socket.complete();
-      };
-    }
-
-    this.wsSubjectConfig = {
-      url: url,
-      closeObserver: {
-        next: () => {
-          this.socket = null;
-          if (!this.timeId) {
-            this.timeId = globalThis.setTimeout(() => {
-              this.connectionStatus.next(false);
-            }, this.connectionTimeout);
-          }
-        },
-      },
-      openObserver: {
-        next: () => {
-          if (this.timeId) {
-            globalThis.clearTimeout(this.timeId);
-            this.timeId = 0;
-          }
-          this.connectionStatus.next(true);
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
-          this.send({ command: 'ping' } as any);
-        },
-      },
-      deserializer: deserializer || this.defaultDeserializer,
-      serializer: (serializer || this.defaultSerializer) as (
-        value: IN | OUT[],
-      ) => string,
-    };
+  private readonly onOnline = () => {
+    this.offline = false;
     this.connect();
-    this.connectionStatus.subscribe((isConnected) => {
-      if (
-        !this.reconnectionObservable &&
-        typeof isConnected === 'boolean' &&
-        !isConnected
-      ) {
-        this.reconnect();
-      }
-      if (isConnected) {
-        this.reconnectionObservable = null;
-      }
-    });
+  };
 
-    // Construct pong subscriber
-    const pong = this.pipe(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      filter((value: any) => {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-        if (value.type === 'pong') {
-          return true;
+  private connect(): void {
+    if (this.disposed || this.offline || this.socket) return;
+    clearTimeout(this.retryTimer);
+    try {
+      this.socket = new WebSocket(this.url);
+    } catch {
+      this.disconnect();
+      return;
+    }
+    const socket = this.socket;
+    const lost = () => {
+      if (this.socket === socket) this.disconnect();
+    };
+    this.watchdog = setTimeout(lost, this.connectionTimeout);
+    socket.onerror = socket.onclose = lost;
+    socket.onopen = () => {
+      if (this.socket !== socket) return;
+      this.attempts = 0;
+      this.ping();
+      if (this.socket === socket) this.connectionStatus.next(true);
+    };
+    socket.onmessage = (event: MessageEvent<string>) => {
+      if (this.socket !== socket) return;
+      const events = (this.deserializer ?? this.defaultDeserializer)(event);
+      for (const value of events) {
+        if (this.socket !== socket) return;
+        if ((value as { type?: string })?.type === 'pong') {
+          clearTimeout(this.watchdog);
+          this.watchdog = setTimeout(
+            () => this.ping(),
+            this.timeout.timeout_interval_ping,
+          );
         }
-        return false;
-      }),
-      share(),
-    );
-
-    // Do pingpong
-    pong
-      .pipe(
-        startWith('pong'), // to bootstrap the stream
-        tap(() => this.connectionStatus.next(true)),
-        debounceTime(this.timeout.timeout_interval_ping),
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
-        tap(() => this.send({ command: 'ping' } as any)), // send a ping
-        mergeMap(() =>
-          timer(this.timeout.timeout_wait_pong).pipe(takeUntil(pong)),
-        ),
-      ) // wait for pong return true or send next
-      .subscribe(() => this.connectionStatus.next(false)); // catch timeout error
+        this.next(value);
+      }
+    };
   }
 
-  connect(): void {
-    this.socket = new WebSocketSubject<IN | OUT[]>(this.wsSubjectConfig);
-    this.socket.subscribe(
-      (m) => {
-        if (m && Array.isArray(m)) {
-          for (const r of m) {
-            this.next(r);
-          }
-        }
-      },
-      (e) => {
-        console.error(e);
-        // this.reconnect();
-      },
+  private disconnect(): void {
+    clearTimeout(this.watchdog);
+    clearTimeout(this.retryTimer);
+    const socket = this.socket;
+    this.socket = undefined;
+    socket?.close();
+    if (this.disposed) return;
+    if (this.connectionStatus.value !== false)
+      this.connectionStatus.next(false);
+    if (
+      this.offline ||
+      this.disposed ||
+      this.attempts >= this.reconnectAttempts
+    )
+      return;
+    const delay = Math.min(
+      30000,
+      this.reconnectInterval * 2 ** this.attempts++,
     );
+    this.retryTimer = setTimeout(() => this.connect(), delay);
   }
 
-  reconnect(): void {
-    this.reconnectionObservable = timer(this.reconnectInterval);
-    this.reconnectionObservable.subscribe(() => {
-      this.connect();
-    });
+  private ping(): void {
+    clearTimeout(this.watchdog);
+    this.watchdog = setTimeout(
+      () => this.disconnect(),
+      this.timeout.timeout_wait_pong,
+    );
+    this.send({ command: 'ping' } as IN);
+  }
+
+  // The Go gateway batches newline-delimited JSON in one text frame. Decode
+  // lines separately so a malformed entry cannot swallow its neighbours.
+  private defaultDeserializer(event: MessageEvent<string>): OUT[] {
+    const result: OUT[] = [];
+    if (typeof event.data !== 'string') return result;
+    for (const line of event.data.split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const payload: unknown = JSON.parse(line);
+        for (const item of Array.isArray(payload) ? payload : [payload]) {
+          if (item && typeof item === 'object') result.push(item as OUT);
+        }
+      } catch {
+        continue;
+      }
+    }
+    return result;
   }
 
   send(data: IN): void {
-    if (this.socket) {
-      this.socket.next(data);
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    const encoded = this.serializer
+      ? this.serializer(data)
+      : JSON.stringify(data);
+    try {
+      this.socket.send(encoded);
+    } catch {
+      this.disconnect();
     }
+  }
+
+  private dispose(): void {
+    this.disposed = true;
+    window.removeEventListener('offline', this.onOffline);
+    window.removeEventListener('online', this.onOnline);
+    this.disconnect();
+    this.connectionStatus.complete();
+  }
+
+  override complete(): void {
+    this.dispose();
+    super.complete();
+  }
+
+  override unsubscribe(): void {
+    this.dispose();
+    super.unsubscribe();
   }
 }
