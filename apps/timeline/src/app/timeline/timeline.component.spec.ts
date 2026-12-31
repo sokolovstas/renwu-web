@@ -14,7 +14,7 @@ import {
   TimelineService,
   TimelineTicksId,
 } from '@renwu/core';
-import { NEVER, of } from 'rxjs';
+import { NEVER, Subject, of } from 'rxjs';
 import { TimelineScaleComponent } from './scale/timeline-scale.component';
 import { TimelineDataService } from './services/timeline-data.service';
 import { TimelineSettingsService } from './services/timeline-settings.service';
@@ -26,6 +26,7 @@ describe('timeline panels', () => {
   let fixture: ComponentFixture<TimelineComponent>;
   let screen: EventTarget & { matches: boolean };
   let root: HTMLElement;
+  let changes: Subject<void>;
   const sidebar = {
     scrollToMain: jest.fn(),
     scrollToSidebar: jest.fn(),
@@ -61,11 +62,12 @@ describe('timeline panels', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    changes = new Subject<void>();
     screen = Object.assign(new EventTarget(), { matches: true });
     window.matchMedia = jest.fn().mockReturnValue(screen);
     jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const data = {
-      loadContainers: () => of([]),
+      loadContainers: () => of([{ id: 'project', key: 'Q' }]),
       loadProjects: () =>
         of({
           groups: [
@@ -97,7 +99,7 @@ describe('timeline panels', () => {
         { provide: RwIssueService, useValue: {} },
         {
           provide: RwWebsocketService,
-          useValue: { issue: NEVER, workbot: NEVER },
+          useValue: { watchIssues: jest.fn(() => changes) },
         },
         { provide: RwShortcutService, useValue: { subscribe: jest.fn() } },
         {
@@ -160,6 +162,23 @@ describe('timeline panels', () => {
     target.click();
     fixture.detectChanges();
   }
+
+  it('subscribes to the resolved project and refreshes the existing timeline once per burst', () => {
+    jest.useFakeTimers();
+    try {
+      const watch = TestBed.inject(RwWebsocketService).watchIssues;
+      expect(watch).toHaveBeenLastCalledWith(['project']);
+      const api = fixture.debugElement.injector.get(TimelineDataService);
+      const load = jest.spyOn(api, 'loadProjects');
+      changes.next();
+      changes.next();
+      jest.advanceTimersByTime(350);
+      fixture.detectChanges();
+      expect(load).toHaveBeenCalledTimes(1);
+      fixture.destroy();
+      expect(changes.observed).toBe(false);
+    } finally { jest.useRealTimers(); }
+  });
 
   it('keeps a single shared filter in the task panel on phones and above the chart on desktop', () => {
     const query = 'renwu-query-builder';

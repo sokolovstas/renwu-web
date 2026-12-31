@@ -17,7 +17,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import { RwPageWithSidebarComponent, RwSidebarService } from '@renwu/app-ui';
@@ -39,7 +39,7 @@ import {
   RwSearchService,
   RwShortcutService,
   RwUserService,
-  RwWebsocketService,
+  injectIssueUpdates,
   TimelineService as CoreTimelineService,
   User,
   UserCardComponent,
@@ -48,7 +48,6 @@ import {
 } from '@renwu/core';
 import {
   catchError,
-  debounceTime,
   defaultIfEmpty,
   throwIfEmpty,
   distinctUntilChanged,
@@ -164,7 +163,7 @@ export class TimelineComponent {
   private readonly searchService = inject(RwSearchService);
   private readonly rwDataService = inject(RwDataService);
   private readonly issueService = inject(RwIssueService);
-  private readonly websocketService = inject(RwWebsocketService);
+  private readonly updates = injectIssueUpdates();
   private readonly shortcutService = inject(RwShortcutService);
   private readonly settingsService = inject(TimelineSettingsService);
   private readonly dataService = inject(TimelineDataService);
@@ -722,28 +721,16 @@ export class TimelineComponent {
       onCleanup(() => sub.unsubscribe());
     });
 
-    this.websocketService.issue
+    // Subscribe to the whole filtered scope, even when a project has no rows.
+    // A cross-project filter can gain a match in a previously empty project.
+    toObservable(this.activeContainers)
       .pipe(
-        filter((event) => {
-          const containerId = (event as { container?: string } | null)?.container;
-          const projects = this.activeContainers();
-          return !projects.length || !containerId || projects.some((c) => c.id === containerId);
-        }),
-        debounceTime(1000),
+        map((projects) => projects.length === 1 ? projects[0].id : '*'),
+        distinctUntilChanged(),
+        switchMap((id) => this.updates([id || '*'], 350)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => {
-        this.requestReload();
-      });
-    this.websocketService.workbot
-      .pipe(
-        filter((event) => (event as { type?: string } | null)?.type === 'end'),
-        debounceTime(1000),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe(() => {
-        this.requestReload();
-      });
+      .subscribe(() => this.requestReload());
 
     const left = this.shortcutService.subscribe('ArrowLeft', () => {
       this.applyPanDelta(-100, 0);
