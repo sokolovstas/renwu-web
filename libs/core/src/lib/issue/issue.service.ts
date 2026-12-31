@@ -1,10 +1,12 @@
 import { Location } from '@angular/common';
-import { DestroyRef, Injectable, OnDestroy, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { RwAlertService, RwToastService } from '@renwu/components';
 import { getUnixTime, parseISO } from 'date-fns';
 import {
   BehaviorSubject,
   EMPTY,
+  combineLatest,
+  defer,
   Observable,
   Subject,
   firstValueFrom,
@@ -16,7 +18,10 @@ import {
 } from 'rxjs';
 import {
   catchError,
-  debounceTime,
+  auditTime,
+  finalize,
+  startWith,
+  take,
   defaultIfEmpty,
   distinctUntilChanged,
   filter,
@@ -24,7 +29,6 @@ import {
   shareReplay,
   switchMap,
   tap,
-  withLatestFrom,
 } from 'rxjs/operators';
 // import { TimelogComponent } from 'projects/core/src/lib/issue/timelog/timelog.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -55,7 +59,7 @@ import { RwWebsocketService } from '../websocket/websocket.service';
 import { Attachment, Issue, IssueLink, IssueLinks, TimeLog } from './issue.model';
 
 @Injectable({ providedIn: 'root' })
-export class RwIssueService implements OnDestroy {
+export class RwIssueService {
   private readonly transloco = inject(TranslocoService);
   private readonly dataService = inject(RwDataService);
   private readonly toastService = inject(RwToastService);
@@ -128,56 +132,106 @@ export class RwIssueService implements OnDestroy {
 
   private template = new Subject<Issue>();
 
-  private issueInt = this.key.pipe(
-    tap((key) => {
+  private readonly editing = new BehaviorSubject(false);
+  private readonly saving = new BehaviorSubject(false);
+  readonly unavailable = new Subject<void>();
+
+  setEditing(active: boolean): void {
+    if (active !== this.editing.value) this.editing.next(active);
+  }
+
+  // Use the stable ID for refreshes: a key or project can change. Reset the
+  // subscription on navigation, including while an older read is in flight.
+  readonly issue = this.key.pipe(
+    switchMap((key) => {
+      this.setEditing(false);
       this.boardDraft = key === 'new' ? this.readBoardDraft() : undefined;
-      // Leaving the create form discards staged subtasks (create() clears after save).
-      if (key && key !== 'new') {
-        this.clearPendingSubtasks();
-      }
+      if (key && key !== 'new') this.clearPendingSubtasks();
+      return this.template.pipe(
+        startWith(null as Issue),
+        switchMap((template) =>
+          defer(() =>
+            from(
+              this.initIssue(
+                { ...template, key },
+                template ? undefined : this.boardDraft,
+              ),
+            ),
+          ).pipe(
+            catchError(() => EMPTY),
+            switchMap((task) => {
+              this.patchIssue(task, { reset: true, emitEvent: false });
+              this.setPrevState();
+              if (!task.id || task.id === 'new') return of(task);
+              return this.watchTask(task).pipe(startWith(task));
+            }),
+          ),
+        ),
+      );
     }),
-    switchMap((key) =>
-      merge(
-        from(this.initIssue({ key }, this.boardDraft)),
-        this.template.pipe(
-          switchMap((t) => from(this.initIssue({ ...t, key }))),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  private watchTask(initial: Issue): Observable<Issue> {
+    const id = initial.id;
+    return this.websocketService.watchIssues([id], false).pipe(
+      tap((event) => {
+        if (event?.type === 'issue_delete') this.unavailable.next();
+      }),
+      filter((event) => event?.type !== 'issue_delete'),
+      auditTime(100),
+      // Text editors commit on blur. A read started before the editor opened
+      // must not overwrite a draft or race a save initiated by that blur.
+      switchMap(() =>
+        combineLatest([this.editing, this.saving]).pipe(
+          switchMap(([editing, saving]) =>
+            editing || saving
+              ? EMPTY
+              : this.dataService.getIssueSnapshot(id).pipe(
+                  catchError(() => EMPTY),
+                  defaultIfEmpty(undefined),
+                ),
+          ),
+          take(1),
         ),
       ),
-    ),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
-
-  refresher = this.issueInt.pipe(
-    switchMap((task) => this.websocketService.onIssueEvent([task.id])),
-    filter((e) => e.type !== 'issue_delete'),
-  );
-
-  issue = merge(
-    this.issueInt,
-    this.refresher.pipe(
-      withLatestFrom(this.issueInt),
-      switchMap(([, task]) => {
-        if (!task?.key || task.key === 'new' || task.id === 'new') {
-          return EMPTY;
-        }
-        return from(this.initIssue({ key: task.key }));
+      tap((task) => {
+        if (task === null) this.unavailable.next();
       }),
-    ),
-  ).pipe(
-    debounceTime(100),
-    tap((t) => {
-      // The board draft already includes project defaults. Emitting its
-      // initial reset would start a second template load and erase the draft.
-      this.patchIssue(t, { reset: true, emitEvent: !this.boardDraft });
-      this.setPrevState();
-    }),
-    tap((t) => {
-      this.websocketService.clearId('issuedetail');
-      this.websocketService.pushId('issuedetail', t.id);
-      this.websocketService.sendView();
-    }),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
+      filter((task): task is Issue => task?.id === id),
+      tap((task) => this.applySnapshot(task)),
+    );
+  }
+
+  private applySnapshot(task: Issue): void {
+    const current = this.issueForm.getRawValue();
+    const previous = this.prevValue.value;
+    const next: Issue = {
+      ...task,
+      links: this.normalizeIssueLinks(task.links),
+      todos: task.todos ?? [],
+      attachments: task.attachments ?? [],
+      time_logs: task.time_logs ?? [],
+      time_logged: task.time_logged ?? 0,
+      completion: task.completion ?? 0,
+      have_childs: task.have_childs ?? false,
+    };
+    const patch: Issue = {};
+    // Keep unsaved controls (including a failed local edit) and their previous
+    // baseline. Do not rewrite unchanged editors or emit autosave events.
+    for (const key of Object.keys(current) as (keyof typeof current)[]) {
+      const value = next[key] ?? null;
+      if (
+        JSONUtils.jsonCompare(current[key], previous[key]) &&
+        !JSONUtils.jsonCompare(current[key], value)
+      ) {
+        Object.assign(patch, { [key]: value });
+      }
+    }
+    if (!Object.keys(patch).length) return;
+    this.patchIssue(patch, { emitEvent: false });
+    this.prevValue.next({ ...previous, ...patch });
+  }
 
   private readonly personalChange = new Subject<void>();
   private readonly personalState = merge(
@@ -221,7 +275,10 @@ export class RwIssueService implements OnDestroy {
         map((v) => JSONUtils.jsonClone(v)),
         filter((newValue) => this.prevValue.getValue().id === newValue.id),
         switchMap((newValue) => {
-          return this.save(this.prevValue.getValue(), newValue);
+          this.saving.next(true);
+          return this.save(this.prevValue.getValue(), newValue).pipe(
+            finalize(() => this.saving.next(false)),
+          );
         }),
         takeUntilDestroyed(this.destroy),
       )
@@ -255,10 +312,6 @@ export class RwIssueService implements OnDestroy {
         takeUntilDestroyed(this.destroy),
       )
       .subscribe();
-  }
-
-  ngOnDestroy() {
-    this.websocketService.clearId('issuedetail');
   }
 
   updateFromTemplate(issue: Issue) {
@@ -508,7 +561,7 @@ export class RwIssueService implements OnDestroy {
       ),
     );
   }
-  save(issuePrev: Issue, issue: Issue) {
+  save(issuePrev: Issue, issue: Issue): Observable<Issue | null> {
     if (issue?.id === 'new' || !issue?.id) {
       return of(null);
     }
@@ -534,7 +587,8 @@ export class RwIssueService implements OnDestroy {
           this.toastService.success(
             this.transloco.translate('core.issue-saved-successfully'),
           );
-          this.setPrevState();
+          if (this.issueForm.controls.id.value === issue.id)
+            this.setPrevState();
           return issue;
         }),
       );
@@ -832,13 +886,14 @@ export class RwIssueService implements OnDestroy {
       this.issueForm.patchValue(patch, { emitEvent: params.emitEvent });
     }
     if (issue.todos) {
-      this.issueForm.controls.todos.clear();
+      this.issueForm.controls.todos.clear({ emitEvent: false });
       for (const v of issue.todos) {
         this.issueForm.controls.todos.push(
           fb.group({
             is_done: fb.control(v.is_done),
             description: fb.control(v.description),
           }),
+          { emitEvent: false },
         );
       }
     }

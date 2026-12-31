@@ -9,12 +9,11 @@ export class CustomRouteReuseStrategy implements RouteReuseStrategy {
   private handlers = new Map<Route, DetachedRouteHandle>();
 
   public shouldDetach(route: ActivatedRouteSnapshot): boolean {
-    // A fresh task uses the same route key for every draft. Reattaching its
-    // old form would skip the new navigation state from a board or timeline.
-    const panel = route.pathFromRoot.find(
+    // A detached task keeps its form and websocket alive after the panel
+    // closes. Cache the underlying page only, including when leaving a draft.
+    return !route.pathFromRoot.some(
       (part) => part.outlet === 'section' && part.routeConfig?.path === 'task',
     );
-    return panel?.firstChild?.params['key'] !== 'new';
   }
 
   public store(

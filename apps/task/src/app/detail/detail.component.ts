@@ -154,6 +154,7 @@ export class DetailComponent implements OnDestroy {
   );
 
   thread = this.issueService.issue.pipe(
+    distinctUntilChanged((a, b) => a?.id === b?.id),
     switchMap((t) =>
       t?.id && t?.id !== 'new'
         ? this.messageServce.getDestination(t.id, DestinationType.ISSUE)
@@ -334,6 +335,10 @@ export class DetailComponent implements OnDestroy {
         if (this.access.jira()) this.applyJiraKeyFromIssue(t);
       });
 
+    this.issueService.unavailable
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe(() => this.close());
+
     this.route.paramMap
       .pipe(
         map((m) => m.get('key')),
@@ -404,8 +409,21 @@ export class DetailComponent implements OnDestroy {
     const m = url.match(/\/browse\/([A-Z][A-Z0-9_]+-\d+)/i);
     return m?.[1]?.toUpperCase() || '';
   }
+  @HostListener('focusin', ['$event'])
+  trackEditor(event: FocusEvent): void {
+    const target = event.target as HTMLElement;
+    if (target.closest('renwu-messaging-input')) return;
+    if (target.matches('input,textarea,[contenteditable=true]'))
+      this.issueService.setEditing(true);
+  }
+
+  @HostListener('focusout')
+  releaseEditor(): void {
+    this.issueService.setEditing(false);
+  }
+
   ngOnDestroy(): void {
-    return;
+    this.issueService.setEditing(false);
   }
   close() {
     this.sidebarService.closeSection();

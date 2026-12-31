@@ -9,7 +9,7 @@ import { Injectable, inject } from '@angular/core';
 import { TranslocoService } from '@jsverse/transloco';
 import { RwToastService } from '@renwu/components';
 import { JSONUtils } from '@renwu/utils';
-import { EMPTY, Observable, Observer, Subject, throwError } from 'rxjs';
+import { EMPTY, Observable, Observer, Subject, of, throwError } from 'rxjs';
 import {
   buffer,
   catchError,
@@ -417,6 +417,25 @@ export class RwDataService {
 
   getIssue(id: string): Observable<Issue> {
     return this.sendToAPI('get', `/issue/${id}`);
+  }
+  // A task may have been removed or become inaccessible during an outage.
+  // Keep the current form on transient errors; close only on a definitive response.
+  getIssueSnapshot(id: string): Observable<Issue | null> {
+    return this.http
+      .get<Issue>(
+        this.settings.rootApiUrl + '/issue/' + encodeURIComponent(id),
+        {
+          headers: new HttpHeaders(this.headers),
+          withCredentials: true,
+        },
+      )
+      .pipe(
+        catchError((error: HttpErrorResponse) =>
+          [403, 404, 410].includes(error.status)
+            ? of(null)
+            : this.catchHandler(error, undefined, true),
+        ),
+      );
   }
   getIssueBackground(id: string): Observable<Issue> {
     return this.sendToAPI('get', `/issue/${id}`, undefined, true);

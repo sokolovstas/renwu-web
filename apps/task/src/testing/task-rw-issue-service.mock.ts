@@ -90,6 +90,8 @@ export function createRwIssueServiceShellMock(issuePatch: Partial<Issue> = {}): 
     issueForm,
     newIssue: issue$.pipe(map((p) => p.id === 'new')),
     key: new Subject<string>(),
+    unavailable: new Subject<void>(),
+    setEditing: jest.fn(),
     patchIssue: jest.fn(),
     setPrevState: jest.fn(),
     updateFromTemplate: jest.fn(),

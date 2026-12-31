@@ -214,6 +214,22 @@ describe('RwDataService', () => {
     expect(settled).toBe('empty');
   });
 
+  it.each([403, 404, 410, 503])(
+    'distinguishes removed tasks from temporary failures during a live read (%i)',
+    (status) => {
+      const result = jest.fn();
+      service.getIssueSnapshot('current').subscribe(result);
+      const request = http.expectOne(
+        'http://localhost/api/core/v1/issue/current',
+      );
+      expect(request.request.withCredentials).toBe(true);
+      request.flush({}, { status, statusText: 'Test response' });
+      if (status === 503) expect(result).not.toHaveBeenCalled();
+      else expect(result).toHaveBeenCalledWith(null);
+      expect(toastError).not.toHaveBeenCalled();
+    },
+  );
+
   it('still toasts Not Found when the issue itself is missing', () => {
     service.getIssue('missing').subscribe();
     notFound('http://localhost/api/core/v1/issue/missing');

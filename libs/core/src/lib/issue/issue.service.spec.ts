@@ -62,7 +62,7 @@ describe('RwIssueService', () => {
         {
           provide: RwWebsocketService,
           useValue: {
-            onIssueEvent: () => issueEvents.asObservable(),
+            watchIssues: () => issueEvents.asObservable(),
             clearId: jest.fn(),
             pushId: jest.fn(),
             sendView: jest.fn(),
@@ -80,6 +80,7 @@ describe('RwIssueService', () => {
               of({ id: '1', key: 'LAST-1', container: settingsService.user.last_used_container }),
             ),
             getIssue,
+            getIssueSnapshot: getIssue,
             addFavoriteIssue: jest.fn().mockReturnValue(of({ result: 'OK' })),
             deleteFavoriteIssue: jest.fn().mockReturnValue(of({ result: 'OK' })),
             addInIssueWatchers: jest.fn().mockReturnValue(of({ result: 'OK' })),
@@ -321,4 +322,75 @@ describe('RwIssueService', () => {
       sub.unsubscribe();
     },
   ));
+
+  it('keeps drafts intact, applies remote fields silently and handles deletion', async () => {
+    jest.useFakeTimers();
+    try {
+      const service = TestBed.inject(RwIssueService);
+      const data = TestBed.inject(RwDataService);
+      const original = {
+        id: 'a',
+        key: 'Q-1',
+        title: 'Before',
+        description: 'Text',
+        todos: [{ description: 'one', is_done: false }],
+      };
+      getIssue
+        .mockReturnValueOnce(of(original))
+        .mockReturnValue(
+          of({ ...original, title: 'After', description: 'Remote', todos: [] }),
+        );
+      const removed = jest.fn();
+      service.unavailable.subscribe(removed);
+      const sub = service.issue.subscribe();
+      service.key.next('Q-1');
+      await jest.advanceTimersByTimeAsync(1);
+      service.setEditing(true);
+      service.patchIssue({ description: 'Local' });
+      issueEvents.next({ type: 'issue_update', issues: ['a'] });
+      issueEvents.next({ type: 'issue_update', issues: ['a'] });
+      await jest.advanceTimersByTimeAsync(150);
+      expect(getIssue).toHaveBeenCalledTimes(1);
+      service.setEditing(false);
+      expect(service.issueForm.getRawValue()).toMatchObject({
+        title: 'After',
+        description: 'Local',
+        todos: [],
+      });
+      expect(service.prevValue.value.description).toBe('Text');
+      expect(data.saveIssue).not.toHaveBeenCalled();
+      issueEvents.next({ type: 'issue_delete', issues: ['a'] });
+      expect(removed).toHaveBeenCalledTimes(1);
+      expect(getIssue).toHaveBeenCalledTimes(2);
+      sub.unsubscribe();
+      expect(issueEvents.observed).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('does not allow a delayed response to replace a new key or a new-task draft', async () => {
+    jest.useFakeTimers();
+    try {
+      const service = TestBed.inject(RwIssueService);
+      const late = new Subject();
+      getIssue
+        .mockReturnValueOnce(of({ id: 'a', key: 'Q-1', title: 'Before' }))
+        .mockReturnValueOnce(late);
+      const sub = service.issue.subscribe();
+      service.key.next('Q-1');
+      await jest.advanceTimersByTimeAsync(1);
+      issueEvents.next({ type: 'issue_update', issues: ['a'] });
+      await jest.advanceTimersByTimeAsync(120);
+      expect(late.observed).toBe(true);
+      service.key.next('new');
+      await jest.advanceTimersByTimeAsync(1);
+      expect(late.observed).toBe(false);
+      expect(issueEvents.observed).toBe(false);
+      expect(service.issueForm.controls.id.value).toBe('new');
+      sub.unsubscribe();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
