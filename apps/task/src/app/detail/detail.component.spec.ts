@@ -14,7 +14,6 @@ import { RwMessageService } from '@renwu/messaging';
 import { BehaviorSubject, of, Subject } from 'rxjs';
 
 import { DetailComponent } from './detail.component';
-import { TaskDetailVisibilityService } from '../task-detail-layout/task-detail-visibility.service';
 import { TaskSectionConfig } from '../task-sections/task-section.model';
 import { provideRwIssueServiceShellMock } from '../../testing/task-rw-issue-service.mock';
 import { provideTranslocoStub } from '../../testing/transloco-stub';
@@ -87,18 +86,11 @@ describe('DetailComponent', () => {
         },
         { provide: StateService, useValue: {} },
         {
-          provide: TaskDetailVisibilityService,
-          useValue: {
-            isVisible: (name: string) => name !== 'comments',
-            filterSections: (sections: TaskSectionConfig[]) => sections ?? [],
-          },
-        },
-        {
           provide: RwSettingsService,
           useValue: {
             user: {
               updated: userUpdated.asObservable(),
-              isTaskDetailFieldVisible: () => true,
+              isTaskDetailFieldVisible: (_: string, name: string) => name !== 'comments',
             },
           },
         },

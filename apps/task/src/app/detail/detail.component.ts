@@ -95,7 +95,8 @@ import { SectionWrapperComponent } from '../section-wrapper/section-wrapper.comp
   ],
   templateUrl: './detail.component.html',
   styleUrl: './detail.component.scss',
-  // providers: [RwIssueService],
+  // The visibility signal subscribes to the open task until its provider dies.
+  providers: [TaskDetailVisibilityService],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DetailComponent implements OnDestroy {
