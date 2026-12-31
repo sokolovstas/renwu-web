@@ -10,6 +10,7 @@ import {
   SimpleChanges,
   inject,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
 import {
@@ -20,6 +21,7 @@ import {
 } from '@renwu/components';
 import {
   AvatarComponent,
+  injectIssueReference,
   Issue,
   MessageCounterComponent,
   RwDataService,
@@ -28,6 +30,10 @@ import {
 } from '@renwu/core';
 import {
   Observable,
+  EMPTY,
+  distinctUntilChanged,
+  map,
+  tap,
   Subject,
   catchError,
   firstValueFrom,
@@ -68,6 +74,32 @@ export class DestinationComponent implements OnChanges {
   update: Subject<boolean> = new Subject<boolean>();
   DestinationType = DestinationType;
   busy = false;
+
+  constructor() {
+    const reference = injectIssueReference();
+    this.update
+      .pipe(
+        map(() => this.destination),
+        distinctUntilChanged(),
+        switchMap((chat) => {
+          if (chat?.type !== DestinationType.ISSUE || !chat.id) return EMPTY;
+          return reference(chat.id, chat.item.value).pipe(
+            tap((issue) => {
+              if (chat.item.value === issue) return;
+              // Do not call updateInfo(): a task rename cannot reset counters,
+              // message history, unread pulses or the last message timestamp.
+              chat.info.issue = issue;
+              chat.info.name = issue ? issue.key + ' · ' + issue.title : '';
+              chat.isExternal.next(!!issue?.is_external);
+              chat.item.next(issue);
+              this.cd.markForCheck();
+            }),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
 
   @Input()
   set destination(value: MessageDestination) {

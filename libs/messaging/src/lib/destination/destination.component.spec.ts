@@ -8,6 +8,7 @@ import {
   RwDataService,
   RwIssueService,
   RwUserService,
+  RwWebsocketService,
   Status,
   WorkflowTransition,
 } from '@renwu/core';
@@ -23,6 +24,7 @@ describe('DestinationComponent', () => {
     getIssueTransitions: jest.Mock;
     changeStatusIssue: jest.Mock;
     getIssue: jest.Mock;
+    getIssuesByIDBackgroundBuffered: jest.Mock;
   };
   let toast: { success: jest.Mock; error: jest.Mock };
 
@@ -48,6 +50,9 @@ describe('DestinationComponent', () => {
   function issueDestination(item: Issue): MessageDestination {
     return {
       type: DestinationType.ISSUE,
+      id: item.id,
+      isExternal: new BehaviorSubject(false),
+      unreadCount: new BehaviorSubject(3),
       item: new BehaviorSubject(item),
       updateInfo: jest.fn(),
       info: {
@@ -63,6 +68,7 @@ describe('DestinationComponent', () => {
       getIssueTransitions: jest.fn().mockReturnValue(of([])),
       changeStatusIssue: jest.fn().mockReturnValue(of({})),
       getIssue: jest.fn().mockReturnValue(of(null)),
+      getIssuesByIDBackgroundBuffered: jest.fn(),
     };
     toast = { success: jest.fn(), error: jest.fn() };
     await TestBed.configureTestingModule({
@@ -96,6 +102,37 @@ describe('DestinationComponent', () => {
 
   it('should create', () => {
     expect(fixture.componentInstance).toBeTruthy();
+  });
+
+  it('updates the task title and status without clearing unread messages', () => {
+    jest.useFakeTimers();
+    try {
+      const ws = TestBed.inject(RwWebsocketService);
+      const chat = issueDestination(issue);
+      const updated = { ...issue, title: 'Moved', status: doneStatus };
+      dataService.getIssuesByIDBackgroundBuffered
+        .mockReturnValueOnce(of(updated))
+        .mockReturnValueOnce(of(null));
+      fixture.componentInstance.destination = chat;
+      ws.issue.next({
+        type: 'issue_transition',
+        issues: [issue.id],
+        container: 'c',
+        user: '',
+      });
+      jest.advanceTimersByTime(260);
+      expect(chat.item.value).toEqual(updated);
+      expect(chat.unreadCount.value).toBe(3);
+      ws.resync.next();
+      jest.advanceTimersByTime(260);
+      expect(chat.item.value).toBeNull();
+      expect(chat.info.name).toBe('');
+      expect(chat.updateInfo).not.toHaveBeenCalled();
+      fixture.destroy();
+      expect(ws.issue.observed).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('loads transitions for an issue header', async () => {

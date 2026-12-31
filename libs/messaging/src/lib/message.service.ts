@@ -1,4 +1,5 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RwToastService } from '@renwu/components';
 import {
   Attachment,
@@ -20,6 +21,7 @@ import {
   Observable,
   of,
   Subject,
+  Subscription,
   throwIfEmpty,
   timeout,
   take,
@@ -83,6 +85,7 @@ export class RwMessageService {
   >();
 
   private directoryReady = false;
+  private directory?: Subscription;
   readonly recentChatsState = signal<'idle' | 'loading' | 'ready' | 'failed'>(
     'idle',
   );
@@ -107,6 +110,10 @@ export class RwMessageService {
   markreadBuffer: Subject<MessageItem>;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      this.directory?.unsubscribe();
+      this.subject?.complete?.();
+    });
     this.events = new Subject();
     this.unreadCount = new BehaviorSubject(0);
     this.pulseCount = new BehaviorSubject(0);
@@ -135,6 +142,7 @@ export class RwMessageService {
           }
           return this.messagingDataService.markreadMessages(ids);
         }),
+        takeUntilDestroyed(),
       )
       .subscribe();
   }
@@ -190,7 +198,8 @@ export class RwMessageService {
         }
       });
 
-    this.userService.userList.subscribe((users: User[]) => {
+    this.directory?.unsubscribe();
+    this.directory = this.userService.userList.subscribe((users: User[]) => {
       // Ignore the directory's initial empty BehaviorSubject value.
       if (users.length || this.userService.currentUserValue) {
         this.updateUsersDestinations(users);

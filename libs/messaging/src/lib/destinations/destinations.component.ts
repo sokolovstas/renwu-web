@@ -14,12 +14,15 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { RwButtonComponent, RwTextInputComponent } from '@renwu/components';
 import {
   RwDataService,
+  injectIssueUpdates,
+  refreshOn,
   RwPolicyService,
   RwUserService,
   UserStatic,
 } from '@renwu/core';
 import {
   Subject,
+  defer,
   catchError,
   defaultIfEmpty,
   map,
@@ -48,6 +51,7 @@ import { RwMessageService } from '../message.service';
 })
 export class DestinationsComponent {
   private readonly data = inject(RwDataService);
+  private readonly updates = injectIssueUpdates();
   private readonly users = inject(RwUserService);
   readonly chats = inject(RwMessageService);
   readonly active = toSignal(
@@ -76,7 +80,7 @@ export class DestinationsComponent {
         const failure = { state: 'failed', items: [] as MessageDestination[] };
         if (!query)
           return of({ state: 'idle', items: [] as MessageDestination[] });
-        return this.data.quickSearch(query).pipe(
+        return defer(() => this.data.quickSearch(query)).pipe(
           map((result) => ({
             state: 'ready',
             items: (result.issues ?? [])
@@ -90,9 +94,10 @@ export class DestinationsComponent {
                   }),
               ),
           })),
-          startWith({ state: 'loading', items: [] as MessageDestination[] }),
           defaultIfEmpty(failure),
           catchError(() => of(failure)),
+          refreshOn(this.updates()),
+          startWith({ state: 'loading', items: [] as MessageDestination[] }),
         );
       }),
     ),
