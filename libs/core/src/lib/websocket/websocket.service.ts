@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslocoService } from '@jsverse/transloco';
 import { RwToastService } from '@renwu/components';
 import { RxWebsocketSubject } from '@renwu/utils';
@@ -11,6 +12,8 @@ import {
   map,
   auditTime,
   distinctUntilChanged,
+  defer,
+  finalize,
 } from 'rxjs';
 import { RW_CORE_SETTINGS, RwCoreSettings } from '../settings-token';
 import {
@@ -41,7 +44,12 @@ export class RwWebsocketService {
   private lastView = '';
   private needsResync = false;
   readonly resync = new Subject<void>();
-  viewIDs = new Map<ViewType | symbol, Set<string>>();
+  private readonly views = new Map<symbol, Set<string>>();
+  private readonly ready = new Subject<Set<string>>();
+  private acknowledged = new Set<string>();
+  private requested = new Set<string>();
+  private overflow = new Set<string>();
+  private queued = false;
 
   issue: Subject<IssueEvent> = new Subject<IssueEvent>();
   container: Subject<ContainerEvent> = new Subject<ContainerEvent>();
@@ -56,9 +64,10 @@ export class RwWebsocketService {
       .pipe(
         filter((event) => event.type !== 'container_milestone_update'),
         auditTime(200),
+        takeUntilDestroyed(),
       )
       .subscribe(() => {
-        if (this.viewIDs.size && this.connected.value) this.sendView(true);
+        if (this.views.size && this.connected.value) this.sendView(true);
       });
   }
   create(): void {
@@ -76,7 +85,8 @@ export class RwWebsocketService {
         if (isConnected == null) return;
         this.connected.next(isConnected);
         if (isConnected) {
-          this.needsResync = this.viewIDs.size > 0 || this.displayDisconnected;
+          this.needsResync =
+            this.displayDisconnected || !!this.acknowledged.size;
           this.sendView(true);
           if (this.displayDisconnected) this.websocketConnected();
         } else if (!this.displayDisconnected) {
@@ -94,10 +104,17 @@ export class RwWebsocketService {
     this.subject.subscribe((event: CoreEventWrapper) => {
       switch (event.type) {
         case 'view_ready':
-          if (this.needsResync && event.data === this.revision) {
+          if (event.data !== this.revision) return;
+          // Scope resolution runs asynchronously on the server. A first HTTP
+          // read may have completed before the new interest became active.
+          const added = new Set(
+            [...this.requested].filter((id) => !this.acknowledged.has(id)),
+          );
+          this.acknowledged = this.requested;
+          if (this.needsResync) {
             this.needsResync = false;
             this.resync.next();
-          }
+          } else if (added.size) this.ready.next(added);
           return;
         case 'issue':
           this.issue.next(event.data);
@@ -123,10 +140,28 @@ export class RwWebsocketService {
     ids: string[] = ['*'],
     includePlanning = true,
   ): Observable<IssueEvent | null> {
-    return new Observable((subscriber) => {
+    const interest = [...new Set(ids.filter((id) => id && id !== 'new'))];
+    return defer(() => {
       const key = Symbol('issue-view');
-      const events = merge(
-        this.onIssueEvent(ids),
+      this.views.set(key, new Set(interest));
+      this.queueView();
+      return merge(
+        this.onIssueEvent(interest),
+        // For very large collections the server sends only project hints.
+        // Never interpret another task's deletion as deletion of this task.
+        this.issue.pipe(
+          filter(
+            (e) =>
+              !!e.container &&
+              interest.some((id) => this.overflow.has(id)) &&
+              !this.matches(interest, e),
+          ),
+          map((): null => null),
+        ),
+        this.ready.pipe(
+          filter((added) => interest.some((id) => added.has(id))),
+          map((): null => null),
+        ),
         this.resync.pipe(map((): null => null)),
         ...(includePlanning
           ? [
@@ -134,16 +169,24 @@ export class RwWebsocketService {
                 filter((event) => event.type === 'end'),
                 map((): null => null),
               ),
-              this.onContainerEvent(ids).pipe(map((): null => null)),
+              this.onContainerEvent(interest).pipe(map((): null => null)),
             ]
           : []),
-      ).subscribe(subscriber);
-      this.trackList(key, ids);
-      return () => {
-        events.unsubscribe();
-        this.trackList(key, []);
-      };
+      ).pipe(
+        finalize(() => {
+          this.views.delete(key);
+          this.queueView();
+        }),
+      );
     });
+  }
+
+  private matches(ids: string[], e: IssueEvent): boolean {
+    const related = Array.isArray(e.issues) ? e.issues : [];
+    return (
+      ids.includes('*') ||
+      ids.some((id) => id === e.container || related.includes(id))
+    );
   }
 
   onIssueEvent(
@@ -152,10 +195,7 @@ export class RwWebsocketService {
   ) {
     return this.issue.pipe(
       filter((e) => {
-        const related = Array.isArray(e.issues) ? e.issues : [];
-        const idInt =
-          ids[0] === '*' ||
-          ids.some((x) => related.includes(x) || x === e.container);
+        const idInt = this.matches(ids, e);
         const eventInt = events[0] === '*' || events.includes(e.type);
         return idInt && eventInt;
       }),
@@ -203,42 +243,26 @@ export class RwWebsocketService {
       this.subject.send(payload);
     }
   }
-  pushId(view: ViewType, id: string): void {
-    if (!id || id === 'new') return;
-    if (!this.viewIDs.has(view)) {
-      this.viewIDs.set(view, new Set());
-    }
-    this.viewIDs.get(view).add(id);
+  // A list of mentions or chat threads can attach in the same render.
+  // Send only the final union, keeping frames below the gateway's 8 KiB.
+  private queueView(): void {
+    if (this.queued) return;
+    this.queued = true;
+    queueMicrotask(() => {
+      this.queued = false;
+      if (this.connected.value) this.sendView();
+    });
   }
-  clearId(view: ViewType) {
-    this.viewIDs.delete(view);
-  }
-  // A side panel may contain a second list over a dashboard or a filter.
-  // Keep each list's subscriptions independent until the last view closes.
-  trackList(key: symbol, ids: string[]): void {
-    if (!ids.length) {
-      if (!this.viewIDs.delete(key)) return;
-    } else {
-      const previous = this.viewIDs.get(key);
-      if (previous?.size === ids.length && ids.every((id) => previous.has(id)))
-        return;
-      this.viewIDs.set(key, new Set(ids));
-    }
-    this.sendView();
-  }
-  sendView(force = false): void {
-    const values = new Set(
-      Array.from(this.viewIDs.values())
-        .flatMap((ids) => [...ids])
-        .filter(Boolean),
-    );
-    const projects = values.delete('*');
-    const ids = [...values].sort();
+
+  private sendView(force = false): void {
+    const values = new Set([...this.views.values()].flatMap((ids) => [...ids]));
+    const ids = [...values].filter((id) => id !== '*').sort();
+    this.overflow = new Set(ids.splice(240));
+    const projects = values.has('*') || this.overflow.size > 0;
     const key = JSON.stringify([projects, ids]);
+    this.requested = values;
     if (!force && this.lastView === key) return;
     this.lastView = key;
     this.send('view', { path: '', ids, projects, revision: ++this.revision });
   }
 }
-
-export type ViewType = 'issuedetail' | 'route' | 'issuelist';
