@@ -34,9 +34,6 @@ describe('ListComponent', () => {
         {
           provide: RwWebsocketService,
           useValue: {
-            clearId: jest.fn(),
-            pushId: jest.fn(),
-            sendView: jest.fn(),
             watchIssues: () => of({}),
           },
         },

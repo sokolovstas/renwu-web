@@ -63,9 +63,6 @@ describe('RwIssueService', () => {
           provide: RwWebsocketService,
           useValue: {
             watchIssues: () => issueEvents.asObservable(),
-            clearId: jest.fn(),
-            pushId: jest.fn(),
-            sendView: jest.fn(),
             user: new Subject(),
             issue: issueEvents,
             container: new Subject(),

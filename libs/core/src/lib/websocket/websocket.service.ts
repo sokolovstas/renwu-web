@@ -103,7 +103,7 @@ export class RwWebsocketService {
 
     this.subject.subscribe((event: CoreEventWrapper) => {
       switch (event.type) {
-        case 'view_ready':
+        case 'view_ready': {
           if (event.data !== this.revision) return;
           // Scope resolution runs asynchronously on the server. A first HTTP
           // read may have completed before the new interest became active.
@@ -116,6 +116,7 @@ export class RwWebsocketService {
             this.resync.next();
           } else if (added.size) this.ready.next(added);
           return;
+        }
         case 'issue':
           this.issue.next(event.data);
           return;
