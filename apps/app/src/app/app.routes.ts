@@ -1,16 +1,7 @@
 import { loadRemoteModule } from '@angular-architects/native-federation';
 import { inject } from '@angular/core';
-import {
-  ActivatedRouteSnapshot,
-  CanActivateFn,
-  Route,
-  RouterStateSnapshot,
-} from '@angular/router';
-import {
-  RW_CORE_SETTINGS,
-  RwDataService,
-  RwWebsocketService,
-} from '@renwu/core';
+import { CanActivateFn, Route } from '@angular/router';
+import { RW_CORE_SETTINGS, RwDataService } from '@renwu/core';
 import { firstValueFrom } from 'rxjs';
 
 const isAuth: CanActivateFn = async () => {
@@ -26,23 +17,10 @@ const isAuth: CanActivateFn = async () => {
   return true;
 };
 
-async function updateTitle(
-  childRoute: ActivatedRouteSnapshot,
-  state: RouterStateSnapshot,
-) {
-  const ws = inject(RwWebsocketService);
-  ws.clearView();
-  ws.pushView(state.url);
-  ws.clearId('route');
-  ws.pushId('route', childRoute.paramMap.get(childRoute.paramMap.keys[0]));
-  ws.sendView();
-}
-
 export const appRoutes: Route[] = [
   {
     path: '',
     canActivate: [isAuth],
-    canActivateChild: [updateTitle],
     children: [
       {
         path: '',

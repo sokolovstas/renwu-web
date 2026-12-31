@@ -4,6 +4,7 @@ export interface WorkbotEvent {
 
 export type IssueEventType =
   | 'issue_create'
+  | 'issue_assignee'
   | 'issue_parent_update'
   | 'issue_links_update'
   | 'issue_sort_changed'
@@ -91,6 +92,7 @@ export type CoreEventWrapper =
   | ContainerEventWrapper
   | ConnectionEventsWrapper
   | UserEventWrapper
+  | { type: 'view_ready'; data: number }
   | PongEvent;
 
 export interface PingCommand {
@@ -103,8 +105,3 @@ export interface SendViewCommand {
 }
 
 export type CoreSendCommand = SendViewCommand;
-
-export interface ContainerEventWrapper {
-  type: 'container';
-  data: ContainerEvent;
-}

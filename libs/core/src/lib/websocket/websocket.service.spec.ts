@@ -69,17 +69,91 @@ describe('RwWebsocketService', () => {
     service.trackList(b, ['profile', 'shared']);
     expect(send).toHaveBeenLastCalledWith('view', {
       path: '',
-      ids: ['dashboard', 'project', 'shared', 'profile'],
+      projects: false,
+      revision: expect.any(Number),
+      ids: ['dashboard', 'profile', 'project', 'shared'],
     });
     service.trackList(b, []);
     expect(send).toHaveBeenLastCalledWith('view', {
       path: '',
+      projects: false,
+      revision: expect.any(Number),
       ids: ['dashboard', 'project', 'shared'],
     });
     service.trackList(a, []);
     expect(send).toHaveBeenLastCalledWith('view', {
       path: '',
+      projects: false,
+      revision: expect.any(Number),
       ids: ['dashboard'],
     });
+  });
+
+  it('combines page and panel scopes and tracks only active consumers', () => {
+    const send = jest.spyOn(service, 'send');
+    const first = service.watchIssues().subscribe();
+    const other = service.watchIssues().subscribe();
+    expect(send).toHaveBeenCalledTimes(1);
+    const task = service.watchIssues(['id'], false).subscribe();
+    expect(send).toHaveBeenLastCalledWith(
+      'view',
+      expect.objectContaining({ projects: true, ids: ['id'] }),
+    );
+    first.unsubscribe();
+    expect(send).toHaveBeenCalledTimes(2);
+    task.unsubscribe();
+    expect(send).toHaveBeenLastCalledWith(
+      'view',
+      expect.objectContaining({ projects: true, ids: [] }),
+    );
+    other.unsubscribe();
+    expect(send).toHaveBeenLastCalledWith(
+      'view',
+      expect.objectContaining({ projects: false, ids: [] }),
+    );
+    expect(service.viewIDs.size).toBe(0);
+  });
+
+  it('replays the view after reconnect and refreshes once only after the latest acknowledgement', () => {
+    const original = globalThis.WebSocket;
+    Object.assign(globalThis, {
+      WebSocket: class {
+        close() {
+          /* test connection */
+        }
+      },
+    });
+    try {
+      const notify = jest.fn();
+      const send = jest.spyOn(service, 'send');
+      jest.spyOn(service, 'websocketDisconnected').mockImplementation(() => {
+        service.displayDisconnected = true;
+      });
+      jest.spyOn(service, 'websocketConnected').mockImplementation(() => {
+        service.displayDisconnected = false;
+      });
+      service.create();
+      const scope = service.watchIssues().subscribe(notify);
+      service.subject.connectionStatus.next(true);
+      service.subject.next({ type: 'view_ready', data: 2 });
+      expect(notify).toHaveBeenCalledTimes(1);
+      service.subject.connectionStatus.next(false);
+      const task = service.watchIssues(['t'], false).subscribe();
+      service.subject.connectionStatus.next(true);
+      expect(send).toHaveBeenLastCalledWith(
+        'view',
+        expect.objectContaining({ revision: 4, projects: true, ids: ['t'] }),
+      );
+      task.unsubscribe();
+      service.subject.next({ type: 'view_ready', data: 4 });
+      expect(notify).toHaveBeenCalledTimes(1);
+      service.subject.next({ type: 'view_ready', data: 5 });
+      service.subject.next({ type: 'view_ready', data: 5 });
+      expect(notify).toHaveBeenCalledTimes(2);
+      scope.unsubscribe();
+      service.subject.complete();
+    } finally {
+      Object.assign(globalThis, { WebSocket: original });
+    }
   });
 });
