@@ -48,12 +48,16 @@ export class TimelineHolderDirective {
     if (button !== 0 || this.contacts.has(pointerId) || this.contacts.size >= 2)
       return;
     const target = event.target as Element;
-    if (
-      target.closest(
-        'button, [role="button"], a, input, textarea, select, .bar-create-actions, .timeline-overlay-corner',
-      )
-    )
-      return;
+    const control = target.closest(
+      'button, [role="button"], a, input, textarea, select, .bar-create-actions, .timeline-overlay-corner',
+    );
+    // Each milestone is a full-width button. A tap still selects it, but
+    // starting a pan or pinch on its row must also work on short screens.
+    const milestoneTouch =
+      this.pinchEnabled &&
+      pointerType === 'touch' &&
+      control?.matches('.timeline-roadmap-item');
+    if (control && !milestoneTouch) return;
     if (pointerType !== 'touch' && target.closest('.bar')) return;
 
     const [first] = this.contacts.values();

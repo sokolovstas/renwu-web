@@ -116,6 +116,27 @@ describe('timeline pan', () => {
     ]);
   });
 
+  it('allows touch gestures over milestone rows while preserving a normal tap', () => {
+    const { directive, pointer, pinch, start, el } = setup();
+    directive.pinchEnabled = true;
+    const row = document.createElement('button');
+    row.className = 'timeline-roadmap-item';
+    row.setPointerCapture = jest.fn();
+    const first = { ...pointer, target: row };
+    directive.start(first);
+    directive.end(first);
+    expect(row.setPointerCapture).toHaveBeenCalledWith(1);
+    expect(el.setPointerCapture).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
+
+    directive.start(first);
+    const second = { ...first, pointerId: 2, isPrimary: false, clientX: 170 };
+    directive.start(second);
+    directive.move({ ...second, clientX: 220 });
+    expect(pinch).toHaveBeenLastCalledWith({ centerX: 145, factor: 1.5 });
+    expect(el.setPointerCapture).toHaveBeenCalledWith(2);
+  });
+
   it('does not divide by zero or zoom on a control', () => {
     const { directive, pointer, pinch } = setup();
     directive.pinchEnabled = true;
