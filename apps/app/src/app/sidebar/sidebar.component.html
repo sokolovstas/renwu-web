@@ -101,8 +101,9 @@
               }
             </div>
           </div>
-          @if ((instances | async)?.length > 1) {
-            @for (instance of instances | async; track instance.id) {
+          @let available = instances | async;
+          @if (available?.length > 1) {
+            @for (instance of available; track instance.id) {
               <rw-button
                 typeButton="quiet"
                 align="start"

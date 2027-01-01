@@ -189,8 +189,8 @@ export class RwSiteDataService {
     return this.sendToSite<Instance[]>('get', `/profile/instances`);
   }
   changeInstance(id: string) {
-    return this.sendToSite<Instance[]>('post', `/profile/instance`, {
-      tenantId: id,
+    return this.sendToSite<{ token: string }>('post', '/profile/instance', {
+      tenant_id: id,
     });
   }
 }
