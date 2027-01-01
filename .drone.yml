@@ -107,6 +107,26 @@ steps:
         - production
         - dev
 
+  - name: preflight-production
+    image: appleboy/drone-ssh
+    network_mode: host
+    settings:
+      host: renwu.ru
+      username: drone
+      key:
+        from_secret: prod_ssh_key
+      port: 22
+      script:
+        - set -e
+        - cd /opt/renwu-14/
+        - test "$(docker compose -f docker-compose.yml ps -q site)" = "$(docker inspect -f '{{.Id}}' renwu-14-site-1)"
+        - docker compose -f docker-compose.yml config --images | grep -Fxq code.renwu.ru/renwu/client-web:v2
+        - docker exec renwu-14-site-1 test -r /www/app/browser/ngsw.json
+    when:
+      event: [promote]
+      branch: ["1.4"]
+      target: [production]
+
   - name: docker
     image: plugins/docker
     volumes:
@@ -119,6 +139,7 @@ steps:
       registry: https://code.renwu.ru
       tags:
         - v2
+        - v2-${DRONE_COMMIT_SHA}
       username:
         from_secret: docker_username
       password:
@@ -126,6 +147,7 @@ steps:
     when:
       event:
         - promote
+      branch: ["1.4"]
       target:
         - production
 
@@ -140,12 +162,41 @@ steps:
       port: 22
       script:
         - set -e
-        - cd /opt/renwu/
-        - docker compose pull client-web
-        - docker compose up --force-recreate --no-deps --exit-code-from client-web client-web
+        - cd /opt/renwu-14/
+        - &install_client |
+          set -euo pipefail
+          case "$PWD" in
+            /opt/renwu-14) project=renwu-14; image=code.renwu.ru/renwu/client-web:v2 ;;
+            /opt/renwu-dev) project=renwu-dev; image=code.renwu.ru/renwu/client-web:v2-dev ;;
+            *) exit 1 ;;
+          esac
+          candidate="$image-${DRONE_COMMIT_SHA}"
+          compose() { docker compose -p "$project" -f docker-compose.yml "$@"; }
+          site="$project-site-1"
+          test "$(compose ps -q site)" = "$(docker inspect -f '{{.Id}}' "$site")"
+          compose config --images | grep -Fxq "$image"
+          old=$(docker inspect -f '{{.Image}}' "$project-client-web-1")
+          docker pull "$candidate"
+          expected=$(docker run --rm --network none --read-only --user 10001:10001 --entrypoint sha256sum "$candidate" /app/browser/ngsw.json | cut -d' ' -f1)
+          test -n "$expected"
+          install_assets() {
+            compose up --no-build --pull never --force-recreate --no-deps --exit-code-from client-web client-web
+          }
+          rollback() {
+            docker image tag "$old" "$image" && install_assets
+          }
+          docker image tag "$old" "renwu-rollback/client-web:$project-${DRONE_BUILD_NUMBER}"
+          docker image tag "$candidate" "$image"
+          trap 'rc=$?; trap - EXIT; if [ "$rc" != 0 ]; then rollback; fi; exit "$rc"' EXIT
+          install_assets
+          current=$(docker exec "$site" sha256sum /www/app/browser/ngsw.json | cut -d' ' -f1)
+          test "$expected" = "$current"
+          echo "Installed ${DRONE_COMMIT_SHA} with manifest $current"
+          trap - EXIT
     when:
       event:
         - promote
+      branch: ["1.4"]
       target:
         - production
 
@@ -161,6 +212,7 @@ steps:
       registry: https://code.renwu.ru
       tags:
         - v2-dev
+        - v2-dev-${DRONE_COMMIT_SHA}
       username:
         from_secret: docker_username
       password:
@@ -183,8 +235,7 @@ steps:
       script:
         - set -e
         - cd /opt/renwu-dev/
-        - docker compose pull client-web
-        - docker compose up --force-recreate --no-deps --exit-code-from client-web client-web
+        - *install_client
     when:
       event:
         - promote
@@ -205,13 +256,14 @@ steps:
       registry: https://code.renwu.ru
       tags:
         - v2-dev
+        - v2-dev-${DRONE_COMMIT_SHA}
       username:
         from_secret: docker_username
       password:
         from_secret: docker_password
     when:
       branch:
-        - 1.4
+        - "1.4"
       event:
         - push
 
@@ -227,10 +279,9 @@ steps:
       script:
         - set -e
         - cd /opt/renwu-dev/
-        - docker compose pull client-web
-        - docker compose up --force-recreate --no-deps --exit-code-from client-web client-web
+        - *install_client
     when:
       branch:
-        - 1.4
+        - "1.4"
       event:
         - push
