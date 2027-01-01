@@ -157,3 +157,35 @@
     align-items: center;
   }
 }
+
+// In the phone's task pane, leave room to choose a task even on short screens.
+.timeline-scale.in-sidebar {
+  max-height: min(460px, 49dvh);
+  background: var(--gray-100);
+  padding-inline: 12px;
+
+  .scale-primary {
+    background: inherit;
+  }
+  .scale-view .scale-label {
+    display: inline;
+    color: inherit;
+  }
+  .scale-field rw-select,
+  .scale-zoom rw-select {
+    min-width: 0;
+  }
+  .scale-actions {
+    flex-wrap: wrap;
+  }
+  .scale-zoom,
+  .scale-field {
+    min-height: 36px;
+  }
+}
+
+@container (width < 350px) {
+  .timeline-scale.in-sidebar .scale-view .scale-label {
+    display: none;
+  }
+}

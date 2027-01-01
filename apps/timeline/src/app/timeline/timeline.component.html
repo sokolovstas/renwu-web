@@ -28,32 +28,27 @@
         />
       </header>
       <ng-container *ngTemplateOutlet="taskFilter" />
-      <div
-        #taskList
-        class="timeline-task-list flex-1 min-h-0 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white"
-        [attr.aria-busy]="loading()"
-        (scroll)="onTaskListScroll(taskList)"
-      >
-        <ng-container *ngTemplateOutlet="taskRows" />
+      <ng-container *ngTemplateOutlet="scalePanel" />
+      <div class="relative flex-1 min-h-0">
+        <div
+          #taskList
+          class="timeline-task-list h-full overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white"
+          [attr.aria-busy]="loading()"
+          (scroll)="onTaskListScroll(taskList)"
+        >
+          <ng-container *ngTemplateOutlet="taskRows" />
+        </div>
+        <ng-container *ngTemplateOutlet="timelineState" />
       </div>
-      <ng-container *ngTemplateOutlet="timelineState" />
     }
   </section>
 
   <!-- Clip the retractable toolbar below the shell's safe area, keeping
        query suggestions and the chart in the same clipping context. -->
   <div class="flex flex-col h-full min-h-0 overflow-hidden">
-    <header #menu class="timeline-toolbar flex-none min-w-0" [style.--toolbar-offset.px]="toolbar.offset()">
-      @if (!mobile()) {
-        <ng-container *ngTemplateOutlet="taskFilter" />
-      }
-
-      @if (failedProjects().length) {
-        <div role="alert" class="timeline-filters">
-          {{ 'timeline.projectsUnavailable' | transloco }} {{ failedProjects().join(', ') }}
-        </div>
-      }
+    <ng-template #scalePanel>
       <renwu-timeline-scale
+        [inSidebar]="mobile()"
         [rowHeightMinPx]="rowHeightMinPx()"
         [dateStart]="dateStart()"
         [dateEnd]="dateEnd()"
@@ -65,6 +60,21 @@
         (collapseAll)="setAllBranches(false)"
         (expandAll)="setAllBranches(true)"
       />
+    </ng-template>
+
+    <header #menu class="timeline-toolbar flex-none min-w-0" [style.--toolbar-offset.px]="toolbar.offset()">
+      @if (!mobile()) {
+        <ng-container *ngTemplateOutlet="taskFilter" />
+      }
+
+      @if (failedProjects().length) {
+        <div role="alert" class="timeline-filters">
+          {{ 'timeline.projectsUnavailable' | transloco }} {{ failedProjects().join(', ') }}
+        </div>
+      }
+      @if (!mobile()) {
+        <ng-container *ngTemplateOutlet="scalePanel" />
+      }
     </header>
 
     <div
@@ -78,22 +88,28 @@
           (mousedown)="onResizeDown($event)"
         ></div>
       }
-      @let desktopAction = tableVisible() ? 'timeline.hideTable' : 'timeline.showTable';
-      @let tableAction = (mobile() ? 'timeline.tasks' : desktopAction) | transloco;
-      <rw-button
-        class="timeline-table-toggle"
-        typeButton="quiet"
-        padding="3px"
-        [class.timeline-table-toggle--collapsed]="!tableVisible()"
-        [style.left.px]="effectiveTableWidth()"
-        [iconClass]="mobile() ? 'list' : tableVisible() ? 'keyboard_arrow_left' : 'keyboard_arrow_right'"
-        [timeout]="0"
-        [attr.title]="tableAction"
-        [attr.aria-label]="tableAction"
-        [attr.aria-expanded]="mobile() ? null : tableVisible()"
-        [attr.aria-controls]="mobile() ? 'timeline-tasks' : null"
-        (clicked)="onToggleTable()"
-      />
+      @if (mobile()) {
+        <renwu-sidebar-button
+          class="timeline-menu"
+          [label]="'timeline.tasks' | transloco"
+          controls="timeline-tasks"
+        />
+      } @else {
+        @let tableAction = (tableVisible() ? 'timeline.hideTable' : 'timeline.showTable') | transloco;
+        <rw-button
+          class="timeline-table-toggle"
+          typeButton="quiet"
+          padding="3px"
+          [class.timeline-table-toggle--collapsed]="!tableVisible()"
+          [style.left.px]="effectiveTableWidth()"
+          [iconClass]="tableVisible() ? 'keyboard_arrow_left' : 'keyboard_arrow_right'"
+          [timeout]="0"
+          [attr.title]="tableAction"
+          [attr.aria-label]="tableAction"
+          [attr.aria-expanded]="tableVisible()"
+          (clicked)="onToggleTable()"
+        />
+      }
       @if (toolbar.offset()) {
         <rw-button
           class="timeline-toolbar-show"

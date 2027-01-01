@@ -552,7 +552,7 @@ $timeline-header-chrome-height: 41px;
     --toggle-inset: 46px;
   }
 
-  .timeline-table-toggle,
+  .timeline-menu,
   .timeline-toolbar-show {
     position: absolute;
     z-index: 8;
@@ -567,13 +567,18 @@ $timeline-header-chrome-height: 41px;
     color: var(--black);
   }
 
-  .timeline-table-toggle {
+  .timeline-menu {
+    left: 0;
     border-right: 1px solid var(--gray-300);
   }
 
   .timeline-toolbar-show {
     right: 0;
     border-left: 1px solid var(--gray-300);
+  }
+
+  #timeline-tasks .timeline-state {
+    top: 12px;
   }
 
   .timeline-milestone-list-row {

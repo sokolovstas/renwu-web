@@ -1,4 +1,4 @@
-<div class="timeline-scale" [class.expanded]="expanded()" (keydown.escape)="closeOptions()">
+<div class="timeline-scale" [class.in-sidebar]="inSidebar" [class.expanded]="expanded()" (keydown.escape)="closeOptions()">
   <div class="scale-primary">
     <div class="scale-zoom">
       <span class="scale-label">{{ 'timeline.scale' | transloco }}</span>
@@ -8,16 +8,18 @@
         [borderless]="true"
         (changed)="onScaleTickChanged($event)"
       />
-      <rw-range
-        [ariaLabel]="'timeline.zoom' | transloco"
-        [min]="50"
-        [max]="200"
-        [step]="5"
-        [ngModel]="settings().scaleValue"
-        [live]="true"
-        (changed)="onSliderChange($event)"
-      />
-      <span class="scale-percent">{{ settings().scaleValue | number: '1.0-0' }}%</span>
+      @if (!inSidebar) {
+        <rw-range
+          [ariaLabel]="'timeline.zoom' | transloco"
+          [min]="50"
+          [max]="200"
+          [step]="5"
+          [ngModel]="settings().scaleValue"
+          [live]="true"
+          (changed)="onSliderChange($event)"
+        />
+        <span class="scale-percent">{{ settings().scaleValue | number: '1.0-0' }}%</span>
+      }
     </div>
     <rw-button
       #viewButton

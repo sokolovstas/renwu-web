@@ -193,6 +193,30 @@ describe('timeline panels', () => {
     expect(root.querySelector('.timeline-toolbar ' + query)).toBeTruthy();
   });
 
+  it('moves the only scale and settings panel to the left on mobile and back on resize', () => {
+    const scale = 'renwu-timeline-scale';
+    expect(root.querySelectorAll(scale)).toHaveLength(1);
+    expect(root.querySelector('#timeline-tasks ' + scale)).toBeTruthy();
+    expect(root.querySelector('.app-main-content ' + scale)).toBeNull();
+    expect(root.querySelector('.timeline-table-toggle')).toBeNull();
+    const button = root.querySelector('.timeline-menu rw-button');
+    expect(button.getAttribute('aria-controls')).toBe('timeline-tasks');
+
+    sidebar.scrollToMain.mockClear();
+    root.querySelector(scale).dispatchEvent(new Event('nowClicked'));
+    expect(sidebar.scrollToMain).toHaveBeenCalledTimes(1);
+
+    screen.matches = false;
+    screen.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root.querySelectorAll(scale)).toHaveLength(1);
+    expect(root.querySelector('.timeline-toolbar ' + scale)).toBeTruthy();
+    expect(root.querySelector('.timeline-menu')).toBeNull();
+    expect(root.querySelector('.timeline-table-toggle')).toBeTruthy();
+    root.querySelector(scale).dispatchEvent(new Event('nowClicked'));
+    expect(sidebar.scrollToMain).toHaveBeenCalledTimes(1);
+  });
+
   it('projects a single expandable task tree into the left panel and preserves desktop settings', () => {
     expect(
       root.querySelectorAll('.app-second-sidebar .issue-row'),
@@ -203,7 +227,7 @@ describe('timeline panels', () => {
     expect(
       root.querySelector('.app-main-content .timeline-world'),
     ).toBeTruthy();
-    click('.timeline-table-toggle');
+    click('.timeline-menu rw-button');
     expect(sidebar.scrollToSidebar).toHaveBeenCalled();
     click('.group-row');
     expect(root.querySelector('.issue-row')).toBeNull();

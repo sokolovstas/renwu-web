@@ -92,6 +92,7 @@ export class TimelineScaleComponent implements OnInit {
   @Input() dateStart!: Date;
   @Input() dateEnd!: Date;
   @Input() isWorkload = false;
+  @Input() inSidebar = false;
   @Input() timezone = 'UTC';
 
   @Output() changed = new EventEmitter<void>();

@@ -20,7 +20,11 @@ import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
-import { RwPageWithSidebarComponent, RwSidebarService } from '@renwu/app-ui';
+import {
+  RwPageWithSidebarComponent,
+  RwSidebarButtonComponent,
+  RwSidebarService,
+} from '@renwu/app-ui';
 import { RwButtonComponent, RwScrollToolbar, RwTooltipDirective } from '@renwu/components';
 import {
   AvatarComponent,
@@ -142,6 +146,7 @@ export interface TimelineWorkforceRow {
   imports: [
     NgTemplateOutlet,
     RwPageWithSidebarComponent,
+    RwSidebarButtonComponent,
     QueryBuilderComponent,
     TimelineScaleComponent,
     TimelineRulerComponent,
@@ -204,7 +209,6 @@ export class TimelineComponent {
   });
 
   private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
-  private readonly scaleControls = viewChild(TimelineScaleComponent);
   protected readonly toolbar = new RwScrollToolbar(() => this.menu().nativeElement);
   protected readonly mobile = this.toolbar.mobile;
   protected readonly rowHeightMinPx = computed(() =>
@@ -1219,6 +1223,7 @@ export class TimelineComponent {
 
   protected onCenterNow(): void {
     this.centerNow();
+    if (this.mobile()) this.showChart();
   }
 
   protected onToggleWorkforce(): void {
@@ -1230,9 +1235,7 @@ export class TimelineComponent {
   }
 
   protected onToggleTable(): void {
-    if (this.mobile()) {
-      this.sidebarService.scrollToSidebar();
-    } else if (this.table().compact) {
+    if (this.table().compact) {
       this.compactTableOpen.update((open) => !open);
     } else {
       this.settingsService.setShowTable(!this.settings().showTable);
@@ -1614,7 +1617,7 @@ export class TimelineComponent {
   }
 
   private applyPanDelta(deltaX: number, deltaY: number): void {
-    if (!this.scaleControls()?.expanded()) this.toolbar.pan(deltaX, deltaY);
+    this.toolbar.pan(deltaX, deltaY);
     this.setPan(this.panX() + deltaX, this.panY() + deltaY);
   }
 
