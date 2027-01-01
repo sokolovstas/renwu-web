@@ -179,14 +179,21 @@ export class TimelineSettingsService {
    */
   applyGestureZoomFactor(
     factor: number,
-    options?: { persist?: boolean },
+    options?: {
+      persist?: boolean;
+      from?: Pick<TimelineSettings, 'scaleTick' | 'scaleValue'>;
+    },
   ): boolean {
+    if (!Number.isFinite(factor) || factor <= 0) return false;
     const s = this.settingsSignal();
-    let tick = s.scaleTick;
-    const value = Math.round(s.scaleValue);
+    // A touch sequence is relative to its start. Rounding each tiny motion
+    // separately would make the result depend on the screen refresh rate.
+    const source = options?.from ?? s;
+    let tick = source.scaleTick;
+    const value = Math.round(source.scaleValue);
 
     let next = Math.round(value * factor);
-    if (next === value && Math.abs(factor - 1) > 0.001) {
+    if (!options?.from && next === value && Math.abs(factor - 1) > 0.001) {
       next = factor > 1 ? value + 1 : value - 1;
     }
 
@@ -194,16 +201,22 @@ export class TimelineSettingsService {
     if (idx < 0) idx = 0;
 
     while (next > 200 && idx > 0) {
-      idx -= 1;
-      tick = ZOOM_TICKS[idx];
-      next = 50 + (next - 200);
+      const previous = tick;
+      tick = ZOOM_TICKS[--idx];
+      // The week and quarter ranges overlap. Preserve their physical scale
+      // at the boundary so spreading fingers never makes the chart smaller.
+      next = options?.from
+        ? Math.max(50, (next * this.getTickBaseScale(tick)) / this.getTickBaseScale(previous))
+        : 50 + (next - 200);
     }
     if (next > 200) next = 200;
 
     while (next < 50 && idx < ZOOM_TICKS.length - 1) {
-      idx += 1;
-      tick = ZOOM_TICKS[idx];
-      next = 200 - (50 - next);
+      const previous = tick;
+      tick = ZOOM_TICKS[++idx];
+      next = options?.from
+        ? Math.min(200, (next * this.getTickBaseScale(tick)) / this.getTickBaseScale(previous))
+        : 200 - (50 - next);
     }
     if (next < 50) next = 50;
 

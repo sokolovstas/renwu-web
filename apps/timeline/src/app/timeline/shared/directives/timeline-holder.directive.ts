@@ -4,6 +4,7 @@ import {
   ElementRef,
   EventEmitter,
   HostListener,
+  Input,
   Output,
   inject,
 } from '@angular/core';
@@ -14,27 +15,37 @@ export interface TimelinePanDelta {
   deltaY: number;
 }
 
+/** Absolute ratio from the start of a two-finger gesture, in client coordinates. */
+export interface TimelinePinch {
+  centerX: number;
+  factor: number;
+}
+
+type Contact = Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerType'>;
+
 @Directive({
   selector: '[renwu-timeline-holder]',
   standalone: true,
-  // Keep browser pinch zoom available while dragging the chart with one finger.
-  host: { '[style.touch-action]': '"pinch-zoom"' },
+  // Only the chart owns touch gestures. Leave the task list and the page native.
+  host: { '[style.touch-action]': 'pinchEnabled ? "none" : "pinch-zoom"' },
 })
 export class TimelineHolderDirective {
+  @Input() pinchEnabled = false;
   @Output() readonly dragStart = new EventEmitter<void>();
   @Output() readonly dragDelta = new EventEmitter<TimelinePanDelta>();
   @Output() readonly dragEnd = new EventEmitter<void>();
+  @Output() readonly pinch = new EventEmitter<TimelinePinch | null>();
 
   private readonly host =
     inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  private pointer?: number;
+  private readonly contacts = new Map<number, Contact>();
   private dragging = false;
-  private x = 0;
-  private y = 0;
+  private startDistance = 0;
 
   @HostListener('pointerdown', ['$event'])
   start(event: PointerEvent): void {
-    if (!event.isPrimary || event.button !== 0 || this.pointer !== undefined)
+    const { pointerId, pointerType, button } = event;
+    if (button !== 0 || this.contacts.has(pointerId) || this.contacts.size >= 2)
       return;
     const target = event.target as Element;
     if (
@@ -43,45 +54,86 @@ export class TimelineHolderDirective {
       )
     )
       return;
-    if (event.pointerType !== 'touch' && target.closest('.bar')) return;
-    this.pointer = event.pointerId;
-    this.x = event.clientX;
-    this.y = event.clientY;
-    // Preserve clicks on the original row until movement actually starts.
-    target.setPointerCapture(event.pointerId);
+    if (pointerType !== 'touch' && target.closest('.bar')) return;
+
+    const [first] = this.contacts.values();
+    if (!first) {
+      if (!event.isPrimary) return;
+      // Preserve clicks on the original row until movement actually starts.
+      target.setPointerCapture(pointerId);
+      this.contacts.set(pointerId, event);
+      return;
+    }
+    if (
+      !this.pinchEnabled ||
+      first.pointerType !== 'touch' ||
+      pointerType !== 'touch'
+    )
+      return;
+
+    this.finishDrag();
+    this.contacts.set(pointerId, event);
+    // A pinch starting on a bar must not open that task on release.
+    for (const id of this.contacts.keys()) this.host.setPointerCapture(id);
+    this.emitPinch();
   }
 
   @HostListener('pointermove', ['$event'])
   move(event: PointerEvent): void {
-    if (event.pointerId !== this.pointer) return;
-    const deltaX = this.x - event.clientX;
-    const deltaY = this.y - event.clientY;
+    const previous = this.contacts.get(event.pointerId);
+    if (!previous) return;
+    if (this.contacts.size === 2) {
+      this.contacts.set(event.pointerId, event);
+      this.emitPinch();
+      return;
+    }
+
+    const deltaX = previous.clientX - event.clientX;
+    const deltaY = previous.clientY - event.clientY;
     if (!this.dragging) {
       if (Math.hypot(deltaX, deltaY) < 5) return;
       this.dragging = true;
       this.host.setPointerCapture(event.pointerId);
       this.dragStart.emit();
     }
-    this.x = event.clientX;
-    this.y = event.clientY;
+    this.contacts.set(event.pointerId, event);
     this.dragDelta.emit({ deltaX, deltaY });
+  }
+
+  private emitPinch(): void {
+    const [a, b] = this.contacts.values();
+    const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    // A coincident pair has no usable scale yet.
+    if (distance < 5) return;
+    this.startDistance ||= distance;
+    this.pinch.emit({
+      centerX: (a.clientX + b.clientX) / 2,
+      factor: distance / this.startDistance,
+    });
   }
 
   @HostListener('pointerup', ['$event'])
   @HostListener('pointercancel', ['$event'])
   @HostListener('lostpointercapture', ['$event'])
   end(event: PointerEvent): void {
-    if (event.pointerId !== this.pointer) return;
     // Switching capture from a child to the canvas bubbles a lost event.
     if (
       event.type === 'lostpointercapture' &&
       this.host.hasPointerCapture(event.pointerId)
     )
       return;
-    this.pointer = undefined;
-    if (this.dragging) {
-      this.dragging = false;
-      this.dragEnd.emit();
+    if (!this.contacts.delete(event.pointerId)) return;
+    if (this.startDistance) {
+      this.startDistance = 0;
+      this.pinch.emit(null);
     }
+    // Keep the remaining finger's latest coordinates as a fresh pan origin.
+    this.finishDrag();
+  }
+
+  private finishDrag(): void {
+    if (!this.dragging) return;
+    this.dragging = false;
+    this.dragEnd.emit();
   }
 }

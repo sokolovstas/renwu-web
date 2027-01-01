@@ -115,9 +115,11 @@
         #graphScroll
         [attr.aria-busy]="loading()"
         renwu-timeline-holder
+        [pinchEnabled]="mobile()"
         (dragStart)="onTimelineDragStart()"
         (dragDelta)="onTimelineDrag($event)"
         (dragEnd)="onTimelineDragEnd()"
+        (pinch)="onTimelinePinch($event)"
       >
         <!-- Day grid + now: full viewport height, pans only on X (not with panY). -->
         <div class="timeline-graph-grid">

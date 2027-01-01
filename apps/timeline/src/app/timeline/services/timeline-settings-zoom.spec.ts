@@ -1,81 +1,79 @@
-import { TimelineTicksId } from '@renwu/core';
+import { TestBed } from '@angular/core/testing';
+import {
+  RwIssueDateTimeService,
+  RwSettingsService,
+  RwUserService,
+  TimelineTicksId as Tick,
+} from '@renwu/core';
+import { TimelineSettingsService } from './timeline-settings.service';
 
-/**
- * Mirrors `TimelineSettingsService.applyGestureZoomFactor` tick-crossing rules
- * for a focused unit test without spinning up the full settings service.
- */
-function applyZoom(
-  scaleTick: TimelineTicksId,
-  scaleValue: number,
-  factor: number,
-): { scaleTick: TimelineTicksId; scaleValue: number } {
-  const ZOOM_TICKS = [
-    TimelineTicksId.DAY,
-    TimelineTicksId.WEEK,
-    TimelineTicksId.QUARTER,
-  ];
-  let tick = scaleTick;
-  const value = Math.round(scaleValue);
-  let next = Math.round(value * factor);
-  if (next === value && Math.abs(factor - 1) > 0.001) {
-    next = factor > 1 ? value + 1 : value - 1;
-  }
-  let idx = ZOOM_TICKS.indexOf(tick);
-  if (idx < 0) idx = 0;
+describe('timeline zoom', () => {
+  let service: TimelineSettingsService;
 
-  while (next > 200 && idx > 0) {
-    idx -= 1;
-    tick = ZOOM_TICKS[idx];
-    next = 50 + (next - 200);
-  }
-  if (next > 200) next = 200;
-
-  while (next < 50 && idx < ZOOM_TICKS.length - 1) {
-    idx += 1;
-    tick = ZOOM_TICKS[idx];
-    next = 200 - (50 - next);
-  }
-  if (next < 50) next = 50;
-
-  return {
-    scaleTick: ZOOM_TICKS[idx] ?? tick,
-    scaleValue: Math.max(50, Math.min(200, Math.round(next))),
-  };
-}
-
-describe('gesture zoom tick crossing', () => {
-  it('keeps integer percent within the current tick', () => {
-    expect(applyZoom(TimelineTicksId.DAY, 100, 1.1)).toEqual({
-      scaleTick: TimelineTicksId.DAY,
-      scaleValue: 110,
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: RwUserService, useValue: {} },
+        { provide: RwSettingsService, useValue: {} },
+        { provide: RwIssueDateTimeService, useValue: { issueDateTime: {} } },
+      ],
     });
+    service = TestBed.inject(TimelineSettingsService);
   });
 
-  it('switches Day → Week when zooming out past 50%', () => {
-    expect(applyZoom(TimelineTicksId.DAY, 50, 0.9)).toEqual({
-      scaleTick: TimelineTicksId.WEEK,
-      scaleValue: 195,
-    });
+  it.each([
+    [Tick.DAY, 100, 1.1, Tick.DAY, 110],
+    [Tick.DAY, 50, 0.9, Tick.WEEK, 195],
+    [Tick.WEEK, 200, 1.1, Tick.DAY, 70],
+    [Tick.DAY, 200, 1.2, Tick.DAY, 200],
+    [Tick.QUARTER, 50, 0.8, Tick.QUARTER, 50],
+  ] as const)(
+    'keeps wheel behaviour at %s %i%% × %d',
+    (tick, value, factor, expected, percent) => {
+      service.setScaleTick(tick);
+      service.setScaleValue(value);
+      service.applyGestureZoomFactor(factor, { persist: false });
+      expect(service.getTimeline()).toMatchObject({
+        scaleTick: expected,
+        scaleValue: percent,
+      });
+    },
+  );
+
+  it('uses the start of the pinch instead of accumulating rounded deltas', () => {
+    const from = service.getTimeline();
+    for (const factor of [1.001, 1.015, 1.1, 1.15, 1.25]) {
+      service.applyGestureZoomFactor(factor, { persist: false, from });
+    }
+    expect(service.getTimeline().scaleValue).toBe(125);
+    service.applyGestureZoomFactor(1, { persist: false, from });
+    expect(service.getTimeline().scale).toBe(from.scale);
   });
 
-  it('switches Week → Day when zooming in past 200%', () => {
-    expect(applyZoom(TimelineTicksId.WEEK, 200, 1.1)).toEqual({
-      scaleTick: TimelineTicksId.DAY,
-      scaleValue: 70,
-    });
-  });
+  it.each([
+    [Tick.DAY, 50, 0.8, Tick.WEEK],
+    [Tick.WEEK, 200, 1.2, Tick.DAY],
+    [Tick.WEEK, 50, 0.9, Tick.QUARTER],
+    [Tick.QUARTER, 200, 1.1, Tick.WEEK],
+  ] as const)(
+    'keeps the direction of a pinch crossing %s at %i%%',
+    (tick, value, factor, expected) => {
+      service.setScaleTick(tick);
+      service.setScaleValue(value);
+      const from = service.getTimeline();
+      service.applyGestureZoomFactor(factor, { persist: false, from });
+      expect(service.getTimeline().scaleTick).toBe(expected);
+      expect(service.getTimeline().scale < from.scale).toBe(factor > 1);
+      service.applyGestureZoomFactor(1, { persist: false, from });
+      expect(service.getTimeline().scale).toBe(from.scale);
+    },
+  );
 
-  it('stays at Day/200 when already at the finest limit', () => {
-    expect(applyZoom(TimelineTicksId.DAY, 200, 1.2)).toEqual({
-      scaleTick: TimelineTicksId.DAY,
-      scaleValue: 200,
-    });
-  });
-
-  it('stays at Quarter/50 when already at the coarsest limit', () => {
-    expect(applyZoom(TimelineTicksId.QUARTER, 50, 0.8)).toEqual({
-      scaleTick: TimelineTicksId.QUARTER,
-      scaleValue: 50,
-    });
+  it('ignores non-finite or non-positive factors', () => {
+    const from = service.getTimeline();
+    for (const factor of [NaN, Infinity, -1, 0]) {
+      expect(service.applyGestureZoomFactor(factor, { from })).toBe(false);
+    }
+    expect(service.getTimeline()).toBe(from);
   });
 });

@@ -77,6 +77,7 @@ import {
   TimelineIssue,
   TimelineLink,
 } from './models/timeline-issue.model';
+import { TimelineSettings } from './models/timeline-settings.model';
 import { TimelineRoadmapComponent } from './roadmap/timeline-roadmap.component';
 import {
   milestoneBarGeometry,
@@ -97,6 +98,7 @@ import { TimelineStateService } from './services/timeline-state.service';
 import {
   TimelineHolderDirective,
   TimelinePanDelta,
+  TimelinePinch,
 } from './shared/directives/timeline-holder.directive';
 import {
   collectTimelineIssueKeys,
@@ -105,6 +107,11 @@ import {
 import { TimelineTableItemComponent } from './table/timeline-table-item.component';
 import { unixSecondsVirtual } from './virtual-hours';
 import { WorkloadUserComponent } from './workload/workload-user.component';
+
+interface PinchOrigin {
+  settings: TimelineSettings;
+  focusOffset: number;
+}
 
 type SelectedMilestone = { id: string; offset: number; due: boolean } | null;
 
@@ -533,6 +540,7 @@ export class TimelineComponent {
   private resizeTableHandle: (() => void) | null = null;
   private resizeTableEndHandle: (() => void) | null = null;
   private prevTableScreenX = 0;
+  private pinchOrigin: PinchOrigin | null = null;
   private zoomPersistTimer: ReturnType<typeof setTimeout> | null = null;
   /** Container we last auto-centered on; same container reloads keep the camera. */
   private centeredForScope: string | null = null;
@@ -874,6 +882,7 @@ export class TimelineComponent {
           if (this.zoomPersistTimer) {
             clearTimeout(this.zoomPersistTimer);
             this.zoomPersistTimer = null;
+            this.settingsService.persistScale();
           }
         });
       },
@@ -1146,44 +1155,58 @@ export class TimelineComponent {
     this.applyPanDelta(dx, dy);
   }
 
-  /**
-   * Pinch / ctrl+wheel zoom toward the cursor (graph X), keeping that date fixed.
-   * Integer percent; at 50%/200% switches Day↔Week↔Quarter. Persists after settle.
-   */
-  private applyGestureZoom(event: WheelEvent): void {
-    const viewport = this.graphScroll?.nativeElement;
-    if (!viewport) return;
-
-    const graphW = this.graphViewportWidth();
-    if (graphW <= 0) return;
-
-    const tableW = this.effectiveTableWidth();
-    const rect = viewport.getBoundingClientRect();
-    const cursorGraphX = event.clientX - rect.left - tableW;
-    const anchorX =
-      cursorGraphX >= 0 && cursorGraphX <= graphW ? cursorGraphX : graphW / 2;
-
-    const oldScale = this.settings().scale;
-    if (!oldScale) return;
-
-    const h24 = this.hours24InDay();
-    const startV = unixSecondsVirtual(this.dateStart(), h24, '');
-    const focusVirtual = startV + (this.panX() + anchorX) * oldScale;
-
-    let delta = event.deltaY;
-    if (event.deltaMode === 1) delta *= 16; // DOM_DELTA_LINE
-    if (event.deltaMode === 2) delta *= graphW; // DOM_DELTA_PAGE
-    const factor = Math.exp(-delta * 0.01);
-
-    if (!this.settingsService.applyGestureZoomFactor(factor, { persist: false })) {
+  protected onTimelinePinch(gesture: TimelinePinch | null): void {
+    if (!gesture) {
+      this.pinchOrigin = null;
       return;
     }
+    const anchor = this.graphAnchor(gesture.centerX);
+    if (anchor === null) return;
+    if (!this.pinchOrigin) {
+      const settings = this.settings();
+      this.pinchOrigin = {
+        settings,
+        focusOffset: (this.panX() + anchor) * settings.scale,
+      };
+      return;
+    }
+    this.zoomAt(gesture.factor, anchor, this.pinchOrigin);
+  }
 
-    const newScale = this.settings().scale;
-    if (!newScale) return;
+  private graphAnchor(clientX: number): number | null {
+    const viewport = this.graphScroll?.nativeElement;
+    const width = this.graphViewportWidth();
+    if (!viewport || width <= 0) return null;
+    const x =
+      clientX - viewport.getBoundingClientRect().left - this.effectiveTableWidth();
+    return x >= 0 && x <= width ? x : width / 2;
+  }
 
-    this.setPan((focusVirtual - startV) / newScale - anchorX, this.panY());
-    this.scheduleZoomPersist();
+  private applyGestureZoom(event: WheelEvent): void {
+    const anchor = this.graphAnchor(event.clientX);
+    if (anchor === null) return;
+    let delta = event.deltaY;
+    if (event.deltaMode === 1) delta *= 16; // DOM_DELTA_LINE
+    if (event.deltaMode === 2) delta *= this.graphViewportWidth();
+    this.zoomAt(Math.exp(-delta * 0.01), anchor);
+  }
+
+  /** Keep the same virtual date under the cursor or between both fingers. */
+  private zoomAt(
+    factor: number,
+    anchor: number,
+    origin?: PinchOrigin,
+  ): void {
+    const focus =
+      origin?.focusOffset ?? (this.panX() + anchor) * this.settings().scale;
+    const changed = this.settingsService.applyGestureZoomFactor(factor, {
+      persist: false,
+      from: origin?.settings,
+    });
+    if (changed || origin) {
+      this.setPan(focus / this.settings().scale - anchor, this.panY());
+    }
+    if (changed) this.scheduleZoomPersist();
   }
 
   private scheduleZoomPersist(): void {

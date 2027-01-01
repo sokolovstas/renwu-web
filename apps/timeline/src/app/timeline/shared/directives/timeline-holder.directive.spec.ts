@@ -17,6 +17,8 @@ describe('timeline pan', () => {
     const start = jest.fn(),
       move = jest.fn(),
       stop = jest.fn();
+    const pinch = jest.fn();
+    directive.pinch.subscribe(pinch);
     directive.dragStart.subscribe(start);
     directive.dragDelta.subscribe(move);
     directive.dragEnd.subscribe(stop);
@@ -29,7 +31,7 @@ describe('timeline pan', () => {
       clientX: 70,
       clientY: 100,
     } as unknown as PointerEvent;
-    return { directive, pointer, start, move, stop };
+    return { directive, pointer, start, move, stop, pinch, el };
   }
 
   it('distinguishes a tap from a drag and stops on cancellation', () => {
@@ -60,5 +62,70 @@ describe('timeline pan', () => {
     directive.start({ ...pointer, pointerType: 'mouse', target: bar });
     directive.move({ ...pointer, clientX: 12 });
     expect(start).not.toHaveBeenCalled();
+  });
+
+  it('zooms around the moving midpoint, then pans with the remaining finger', () => {
+    const { directive, pointer, move, start, stop, pinch, el } = setup();
+    directive.pinchEnabled = true;
+    const bar = document.createElement('div');
+    bar.setPointerCapture = jest.fn();
+    bar.className = 'bar';
+    const second = { ...pointer, pointerId: 2, isPrimary: false, clientX: 160 };
+    directive.start({ ...pointer, target: bar });
+    directive.move({ ...pointer, clientX: 60 });
+    expect(start).toHaveBeenCalledTimes(1);
+    directive.start(second);
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(el.setPointerCapture).toHaveBeenCalledWith(2);
+    directive.move({ ...second, clientX: 180 });
+    directive.move({ ...pointer, clientX: 30 });
+    expect(move).toHaveBeenCalledTimes(1);
+    directive.end({ ...pointer, type: 'pointerup' });
+    expect(pinch.mock.calls).toEqual([
+      [{ centerX: 110, factor: 1 }],
+      [{ centerX: 120, factor: 1.2 }],
+      [{ centerX: 105, factor: 1.5 }],
+      [null],
+    ]);
+    directive.move({ ...second, clientX: 189 });
+    expect(move).toHaveBeenLastCalledWith({ deltaX: -9, deltaY: 0 });
+    directive.end(second);
+    expect(stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores extra fingers, native desktop pinches, and stale events after cancellation', () => {
+    const { directive, pointer, pinch } = setup();
+    const second = { ...pointer, pointerId: 2, isPrimary: false, clientY: 200 };
+    directive.start(pointer);
+    directive.start(second);
+    expect(pinch).not.toHaveBeenCalled();
+    directive.end(pointer);
+    directive.pinchEnabled = true;
+    directive.start(pointer);
+    directive.start(second);
+    directive.start({ ...second, pointerId: 3 });
+    directive.move({ ...second, pointerId: 3, clientX: 121 });
+    directive.move({ ...second, clientY: 150 });
+    directive.end({ ...second, type: 'pointercancel' });
+    directive.end({ ...pointer, type: 'lostpointercapture' });
+    directive.move(second);
+    expect(pinch.mock.calls).toEqual([
+      [{ centerX: 70, factor: 1 }],
+      [{ centerX: 70, factor: 0.5 }],
+      [null],
+    ]);
+  });
+
+  it('does not divide by zero or zoom on a control', () => {
+    const { directive, pointer, pinch } = setup();
+    directive.pinchEnabled = true;
+    const second = { ...pointer, pointerId: 2, isPrimary: false };
+    directive.start(pointer);
+    directive.start({ ...second, target: document.createElement('button') });
+    directive.move({ ...second, clientY: 124 });
+    directive.start(second);
+    expect(pinch).not.toHaveBeenCalled();
+    directive.move({ ...second, clientY: 135 });
+    expect(pinch).toHaveBeenCalledWith({ centerX: 70, factor: 1 });
   });
 });
