@@ -209,6 +209,14 @@ rw-select:hover {
   }
 }
 
+// The minimum control height can exceed a single line of text in a toolbar.
+rw-select.borderless.rw-select-no-prompt
+  > .rw-select-value-holder
+  > .rw-select-value:not(.tags)
+  > .rw-select-labels.horizontal {
+  align-content: center;
+}
+
 .rw-select-label {
   display: flex;
   align-items: center;
