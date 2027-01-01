@@ -46,6 +46,33 @@ export class RwCoreSettings {
     );
   }
 
+  private loginNavigation?: Promise<void>;
+
+  get pendingLogin(): Promise<void> | undefined {
+    return this.loginNavigation;
+  }
+
+  // Core, Site, Messenger and the route guard share this settings instance.
+  // Leave room to retry if the user cancels a navigation with unsaved work.
+  redirectToLogin(
+    location: Pick<Location, 'href' | 'replace'> = globalThis.location,
+  ): void {
+    if (!location || this.loginNavigation) return;
+    const url = new URL(location.href);
+    const login = new URL(this.siteLoginUrl, url);
+    if (url.origin === login.origin && url.pathname === login.pathname) return;
+    if (url.searchParams.has('renwu-token'))
+      url.searchParams.delete('renwu-token');
+    login.searchParams.set('redirect', url.href);
+    location.replace(login.href);
+    this.loginNavigation = new Promise<void>((resolve) => {
+      setTimeout(() => {
+        this.loginNavigation = undefined;
+        resolve();
+      }, 5000);
+    });
+  }
+
   updateURL() {
     const http = this.isLocalHost() ? 'http' : 'https';
     const ws = this.isLocalHost() ? 'ws' : 'wss';

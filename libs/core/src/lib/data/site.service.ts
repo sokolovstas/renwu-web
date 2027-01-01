@@ -40,18 +40,6 @@ export class RwSiteDataService {
     };
   }
 
-  private redirectToLogin(): void {
-    const location = globalThis.location;
-    if (!location) {
-      return;
-    }
-    if (location.href.startsWith(this.settings.siteLoginUrl)) {
-      return;
-    }
-    const redirect = encodeURIComponent(location.href);
-    location.assign(`${this.settings.siteLoginUrl}?redirect=${redirect}`);
-  }
-
   catchHandler(
     err: HttpErrorResponse,
     loader: Loader,
@@ -64,7 +52,7 @@ export class RwSiteDataService {
       if (this.unauthHandler) {
         this.unauthHandler(err);
       } else {
-        this.redirectToLogin();
+        this.settings.redirectToLogin();
       }
       return throwError(err);
     } else {

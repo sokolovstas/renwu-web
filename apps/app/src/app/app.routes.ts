@@ -11,7 +11,7 @@ const isAuth: CanActivateFn = async () => {
     (): null => null,
   );
   if (!user?.user?.id) {
-    window.location.href = coreSettings.siteLoginUrl;
+    coreSettings.redirectToLogin();
     return false;
   }
   return true;

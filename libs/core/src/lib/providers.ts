@@ -86,6 +86,7 @@ export function initSelectorModels(): Record<string, () => ISelectModel<any>> {
 }
 
 function initApp(): () => Promise<void> {
+  const settings = inject(RW_CORE_SETTINGS);
   const userService = inject(RwUserService);
   const containerService = inject(RwContainerService);
   const policyService = inject(RwPolicyService);
@@ -117,6 +118,9 @@ function initApp(): () => Promise<void> {
         )
         .pipe(catchError(() => of(false))),
     );
+    // A cached shell may start after the session expires. Do not mount
+    // sections or start loading their translations while leaving the page.
+    return settings.pendingLogin;
   };
 }
 
