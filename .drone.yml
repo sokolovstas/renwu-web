@@ -2,6 +2,9 @@ kind: pipeline
 type: docker
 name: build
 
+concurrency:
+  limit: 1
+
 environment:
   GOOS: 'linux'
   GOARCH: 'amd64'
@@ -10,9 +13,10 @@ volumes:
   - name: sock
     host:
       path: /var/run/docker.sock
-  - name: cache-node
+  # npm ci removes node_modules. Share downloads only, never installed packages.
+  - name: cache-npm
     host:
-      path: /tmp/drone/cache/node_modules
+      path: /tmp/drone/cache/npm
   - name: cache-nx
     host:
       path: /tmp/drone/cache/.nx
@@ -25,17 +29,15 @@ steps:
   - name: cache-clean
     image: node:22-bookworm
     volumes:
-      - name: cache-node
-        path: /drone/src/node_modules
+      - name: cache-npm
+        path: /root/.npm
       - name: cache-nx
         path: /drone/src/.nx
       - name: cache-angular
         path: /drone/src/.angular
     commands:
-      - npm uninstall -g @angular/cli
-      - rm -rf ./node_modules/*
-      - npm install -g @angular/cli
-      - npm install --legacy-peer-deps
+      - npm cache verify
+      - npm ci --legacy-peer-deps --no-fund --no-audit
     when:
       event:
         - promote
@@ -45,8 +47,8 @@ steps:
   - name: test
     image: node:22-bookworm
     volumes:
-      - name: cache-node
-        path: /drone/src/node_modules
+      - name: cache-npm
+        path: /root/.npm
       - name: cache-nx
         path: /drone/src/.nx
       - name: cache-angular
@@ -77,8 +79,8 @@ steps:
   - name: build
     image: node:22-bookworm
     volumes:
-      - name: cache-node
-        path: /drone/src/node_modules
+      - name: cache-npm
+        path: /root/.npm
       - name: cache-nx
         path: /drone/src/.nx
       - name: cache-angular
