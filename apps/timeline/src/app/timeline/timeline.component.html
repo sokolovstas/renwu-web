@@ -29,10 +29,10 @@
       </header>
       <ng-container *ngTemplateOutlet="taskFilter" />
       <ng-container *ngTemplateOutlet="scalePanel" />
-      <div class="relative flex-1 min-h-0">
+      <div class="timeline-task-region relative flex-1">
         <div
           #taskList
-          class="timeline-task-list h-full overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white"
+          class="timeline-task-list overflow-x-hidden overflow-y-auto overscroll-y-contain bg-white"
           [attr.aria-busy]="loading()"
           (scroll)="onTaskListScroll(taskList)"
         >

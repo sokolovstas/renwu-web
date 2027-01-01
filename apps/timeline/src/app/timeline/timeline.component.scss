@@ -5,7 +5,13 @@
   color: var(--black);
 }
 
+.timeline-task-region {
+  min-height: min(25%, 96px);
+}
+
 .timeline-task-list {
+  // The timeline shell already reserves the tab bar inset.
+  height: 100%;
   container: task-table / inline-size;
   overflow-anchor: none;
 }

@@ -159,8 +159,15 @@
 }
 
 // In the phone's task pane, leave room to choose a task even on short screens.
+:host:has(.in-sidebar) {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  min-height: 0;
+}
+
 .timeline-scale.in-sidebar {
-  max-height: min(460px, 49dvh);
+  max-height: min(460px, 55dvh);
   background: var(--gray-100);
   padding-inline: 12px;
 
