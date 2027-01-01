@@ -17,10 +17,12 @@ import {
   of,
   shareReplay,
   switchMap,
+  take,
   tap,
   throwIfEmpty,
 } from 'rxjs';
 import { defaultWidgets } from './dashboard.defaults';
+import { dashboardScope } from './transloco-http-loader';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
@@ -106,25 +108,40 @@ export class DashboardService {
         if (mine) {
           return of(mine);
         }
-        return this.create({
-          title: this.transloco.translate('dashboard.my-day'),
-          shared: false,
-          widgets: defaultWidgets(),
-        });
+        return this.create({}, 'my-day');
       }),
     );
   }
 
-  create(partial: Partial<Dashboard> = {}): Observable<Dashboard> {
-    const dashboard: Dashboard = {
-      title:
-        partial.title || this.transloco.translate('dashboard.new-dashboard'),
-      shared: !!partial.shared,
-      widgets: partial.widgets?.length ? partial.widgets : defaultWidgets(),
-    };
-    return this.dataService
-      .addDashboard(dashboard)
-      .pipe(tap((created) => this.upsertLocal(created)));
+  // Older dashboards can contain a literal translation key. Translate only
+  // our two defaults, leaving user-written titles and stored records intact.
+  titleKey(title?: string): string | null {
+    if (!title || title === 'dashboard.my-day') return 'dashboard.my-day';
+    return title === 'dashboard.new-dashboard' ? title : null;
+  }
+
+  create(
+    partial: Partial<Dashboard> = {},
+    defaultTitle: 'my-day' | 'new-dashboard' = 'new-dashboard',
+  ): Observable<Dashboard> {
+    const title$ = partial.title
+      ? of(partial.title)
+      : this.transloco.selectTranslate<string>(
+          defaultTitle,
+          {},
+          dashboardScope,
+        );
+    return title$.pipe(
+      take(1),
+      switchMap((title) =>
+        this.dataService.addDashboard({
+          title,
+          shared: !!partial.shared,
+          widgets: partial.widgets?.length ? partial.widgets : defaultWidgets(),
+        }),
+      ),
+      tap((created) => this.upsertLocal(created)),
+    );
   }
 
   delete(id: string): Observable<ResponseOk> {

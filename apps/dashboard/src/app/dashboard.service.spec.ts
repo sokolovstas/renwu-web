@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslocoService } from '@jsverse/transloco';
 import { Dashboard, RwDataService, RwUserService } from '@renwu/core';
-import { Subject, firstValueFrom } from 'rxjs';
+import { Subject, firstValueFrom, of } from 'rxjs';
 import { DashboardService } from './dashboard.service';
 
 describe('Dashboard saves', () => {
@@ -54,5 +54,61 @@ describe('Dashboard saves', () => {
     service.persist(original);
     writes[1].next(original);
     expect(service.saveState()['one']).toBe('saved');
+  });
+});
+
+describe('Dashboard titles', () => {
+  let title: Subject<string>;
+  const translate = jest.fn(() => title);
+  const addDashboard = jest.fn((item: Dashboard) => of({ ...item, id: 'new' }));
+  let service: DashboardService;
+  beforeEach(() => {
+    title = new Subject<string>();
+    jest.clearAllMocks();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: RwDataService,
+          useValue: { getDashboards: () => of([]), addDashboard },
+        },
+        { provide: RwUserService, useValue: { currentUserValue: { id: 'u' } } },
+        { provide: TranslocoService, useValue: { selectTranslate: translate } },
+      ],
+    });
+    service = TestBed.inject(DashboardService);
+  });
+
+  it('waits for the scoped dictionary and creates only once on language changes', () => {
+    const received = jest.fn();
+    service.ensureMine().subscribe(received);
+    expect(translate).toHaveBeenCalledWith(
+      'my-day',
+      {},
+      expect.objectContaining({ scope: 'dashboard' }),
+    );
+    expect(addDashboard).not.toHaveBeenCalled();
+    title.next('Мой день');
+    title.next('My day');
+    expect(received).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Мой день' }),
+    );
+    expect(addDashboard).toHaveBeenCalledTimes(1);
+  });
+
+  it('localizes older default keys without interpreting custom titles', () => {
+    expect(service.titleKey('dashboard.my-day')).toBe('dashboard.my-day');
+    expect(service.titleKey('dashboard.new-dashboard')).toBe(
+      'dashboard.new-dashboard',
+    );
+    expect(service.titleKey('dashboard.my-day 2')).toBeNull();
+    expect(service.titleKey('dashboard.settings')).toBeNull();
+    expect(service.titleKey('Мой день')).toBeNull();
+    expect(addDashboard).not.toHaveBeenCalled();
+  });
+
+  it('does not delay or translate custom titles', async () => {
+    const created = await firstValueFrom(service.create({ title: 'Renwu' }));
+    expect(created.title).toBe('Renwu');
+    expect(translate).not.toHaveBeenCalled();
   });
 });

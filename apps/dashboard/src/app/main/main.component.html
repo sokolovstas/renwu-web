@@ -1,10 +1,9 @@
-<renwu-page
-  [hideTitle]="true"
-  [title]="dashboard()?.title || ('dashboard.my-day' | transloco)"
->
+@let titleKey = dashboardService.titleKey(dashboard()?.title);
+@let title = titleKey ? (titleKey | transloco) : dashboard()?.title;
+<renwu-page [hideTitle]="true" [title]="title">
   <div subtitle class="dashboard-header">
     @if (dashboard(); as current) {
-      <h1 [attr.title]="current.title">{{ current.title }}</h1>
+      <h1 [attr.title]="title">{{ title }}</h1>
       @if (canEdit()) {
         @if (dashboardService.saveState()[current.id] === 'saving') {
           <span role="status">{{ 'dashboard.saving' | transloco }}</span>
@@ -49,9 +48,7 @@
         }
         @if (panel() === 'delete') {
           <div class="tools delete-confirm">
-            <span>{{
-              'dashboard.delete-warning' | transloco: { title: current.title }
-            }}</span>
+            <span>{{ 'dashboard.delete-warning' | transloco: { title } }}</span>
             @if (deleteError()) {
               <span role="alert">{{
                 'dashboard.delete-error' | transloco
@@ -81,7 +78,7 @@
         } @else if (panel() === 'settings') {
           <div class="tools">
             <rw-text-input
-              [ngModel]="current.title"
+              [ngModel]="title"
               (ngModelChange)="commitTitle($event)"
               [prompt]="'dashboard.rename' | transloco"
             />

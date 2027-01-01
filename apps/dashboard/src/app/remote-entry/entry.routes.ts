@@ -1,20 +1,9 @@
 import { Route } from '@angular/router';
-import { InlineLoader, TRANSLOCO_SCOPE } from '@jsverse/transloco';
+import { TRANSLOCO_SCOPE } from '@jsverse/transloco';
 import { RwQueryBuilderService, RwSearchService } from '@renwu/core';
 import { MainComponent } from '../main/main.component';
 import { ShellComponent } from '../shell/shell.component';
-
-const createInlineLoader = (languages: Array<string>): InlineLoader => {
-  const translocoInlineLoader: InlineLoader = {};
-
-  languages.forEach((lang) => {
-    translocoInlineLoader[lang] = () => {
-      return import(`../../i18n/${lang}.json`);
-    };
-  });
-
-  return translocoInlineLoader;
-};
+import { dashboardScope } from '../transloco-http-loader';
 
 export const ROUTES: Route[] = [
   {
@@ -23,10 +12,7 @@ export const ROUTES: Route[] = [
     providers: [
       {
         provide: TRANSLOCO_SCOPE,
-        useValue: {
-          scope: 'dashboard',
-          loader: createInlineLoader(['en', 'ru', 'zh']),
-        },
+        useValue: dashboardScope,
       },
       RwQueryBuilderService,
       RwSearchService,

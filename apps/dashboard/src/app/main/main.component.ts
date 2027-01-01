@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslocoPipe, TranslocoService } from '@jsverse/transloco';
+import { TranslocoPipe } from '@jsverse/transloco';
 import { RwPageComponent, RwSidebarService } from '@renwu/app-ui';
 import {
   RwButtonComponent,
@@ -66,7 +66,6 @@ import { DashboardWidgetComponent } from '../widget/widget.component';
 export class MainComponent implements AfterViewInit {
   private sidebarService = inject(RwSidebarService);
   readonly dashboardService = inject(DashboardService);
-  private transloco = inject(TranslocoService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -235,11 +234,8 @@ export class MainComponent implements AfterViewInit {
   }
   commitTitle(value: string) {
     if (!this.canEdit()) return;
-    const title =
-      value.trim() ||
-      this.dashboard().title ||
-      this.transloco.translate('dashboard.my-day');
-    if (title !== this.dashboard().title)
+    const title = value.trim();
+    if (title && title !== this.dashboard().title)
       this.update({ ...this.dashboard(), title });
   }
   moveWidget(from: number, by: number) {

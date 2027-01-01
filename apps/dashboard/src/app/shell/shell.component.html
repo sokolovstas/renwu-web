@@ -10,7 +10,8 @@
           [routerLink]="['/dashboard', dashboard.id]"
         >
           <rw-icon icon="s-board" size="normal" />
-          <span>{{ dashboard.title }}</span>
+          @let titleKey = dashboardService.titleKey(dashboard.title);
+          <span>{{ titleKey ? (titleKey | transloco) : dashboard.title }}</span>
           @if (dashboard.shared) {
             <rw-icon icon="share" size="small" />
           }
