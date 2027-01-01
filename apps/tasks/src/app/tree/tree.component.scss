@@ -22,8 +22,7 @@ renwu-query-builder {
 }
 .tools,
 .tree {
-  max-width: 1150px;
-  margin-inline: auto;
+  min-width: 0;
   width: 100%;
   font-size: 14px;
 }

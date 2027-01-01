@@ -5,7 +5,8 @@
   min-width: 0;
 }
 .instances {
-  max-width: 1050px;
+  width: 100%;
+  min-width: 0;
   font-size: 14px;
   line-height: 1.45;
   container: instances / inline-size;

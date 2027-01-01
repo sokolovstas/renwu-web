@@ -19,7 +19,7 @@ h2 {
 
 .distribution {
   display: grid;
-  grid-template-columns: 30% minmax(0, 1fr);
+  grid-template-columns: min(30%, 320px) minmax(0, 1fr);
   gap: 24px;
   align-items: center;
 }
