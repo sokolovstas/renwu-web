@@ -76,8 +76,8 @@ export class AppComponent implements AfterViewInit {
       )
       .subscribe((path) => {
         if (window.innerWidth >= 852 || path.includes('section:')) return;
-        // A direct link should show its page. Chat and the document library
-        // control their own initial pane and can start in the list instead.
+        // Detail links should open their content, even when Angular reuses
+        // the component. An empty library and chat can start in the list.
         afterNextRender(
           () => {
             const host = this.scrollContainer?.nativeElement as HTMLElement;
@@ -91,7 +91,8 @@ export class AppComponent implements AfterViewInit {
               host.scrollTo({ left: 0, behavior: 'instant' });
             } else if (
               // Some pages render their header only after an HTTP request.
-              /^\/(settings|project|profile|task|board)(?:\/|$)/.test(path) ||
+              /^\/(settings|project|profile|task|board|dashboard)(?:\/|$)/.test(path) ||
+              /^\/document\/[^/]+/.test(path) ||
               content.querySelector('.rw-page:not(.has-custom-title)')
             ) {
               this.sidebarService.scrollToMain();

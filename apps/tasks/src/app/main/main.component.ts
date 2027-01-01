@@ -8,7 +8,10 @@ import {
   Router,
 } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { RwPageWithSidebarComponent, RwSidebarService } from '@renwu/app-ui';
+import {
+  RwPageWithSidebarComponent,
+  RwSidebarBackComponent,
+} from '@renwu/app-ui';
 import { RwSearchService } from '@renwu/core';
 
 @Component({
@@ -16,6 +19,7 @@ import { RwSearchService } from '@renwu/core';
   standalone: true,
   imports: [
     RwPageWithSidebarComponent,
+    RwSidebarBackComponent,
     RouterLink,
     RouterLinkActive,
     AsyncPipe,
@@ -33,11 +37,6 @@ export class MainComponent {
     matrixParams: 'ignored',
     fragment: 'ignored',
   });
-  sidebarService = inject(RwSidebarService);
   searchService = inject(RwSearchService);
   queries = this.searchService.savedQueries;
-
-  filterClick() {
-    this.sidebarService.scrollToMain();
-  }
 }

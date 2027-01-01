@@ -4,7 +4,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import {
   RwPageWithSidebarComponent,
-  RwSidebarService,
+  RwSidebarBackComponent,
   RwTourAnchorDirective,
 } from '@renwu/app-ui';
 
@@ -19,6 +19,7 @@ import { ProjectService } from '../project.service';
     RouterLinkActive,
     AsyncPipe,
     RwPageWithSidebarComponent,
+    RwSidebarBackComponent,
     RwTourAnchorDirective,
     TranslocoPipe,
   ],
@@ -30,9 +31,4 @@ export class DetailComponent {
   private projectService = inject(ProjectService);
 
   project = this.projectService.currentProject;
-  sidebarService = inject(RwSidebarService);
-
-  sidebarClick() {
-    this.sidebarService.scrollToMain();
-  }
 }

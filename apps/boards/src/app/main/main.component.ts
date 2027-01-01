@@ -14,7 +14,10 @@ import {
   Router,
 } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { RwPageWithSidebarComponent } from '@renwu/app-ui';
+import {
+  RwPageWithSidebarComponent,
+  RwSidebarBackComponent,
+} from '@renwu/app-ui';
 import { RwBoardService } from '@renwu/board';
 
 @Component({
@@ -23,6 +26,7 @@ import { RwBoardService } from '@renwu/board';
   imports: [
     AsyncPipe,
     RwPageWithSidebarComponent,
+    RwSidebarBackComponent,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
