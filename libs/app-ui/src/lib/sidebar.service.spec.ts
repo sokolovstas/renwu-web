@@ -1,3 +1,4 @@
+import { ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { TranslocoService } from '@jsverse/transloco';
@@ -57,6 +58,31 @@ describe('RwSidebarService', () => {
     await service.setSection(section);
     expect(toggle).toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('opens the sidebar on the first tap after swiping from the list to the document', () => {
+    const host = document.createElement('div');
+    host.scrollTo = jest.fn();
+    service.init(new ElementRef(host));
+    host.scrollLeft = window.innerWidth * 0.93;
+
+    service.scrollToSidebar();
+
+    expect(host.scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('honors a second request after a swipe interrupts the previous scroll', () => {
+    const host = document.createElement('div');
+    host.scrollTo = jest.fn();
+    service.init(new ElementRef(host));
+
+    service.scrollToMain();
+    host.scrollLeft = 0;
+    service.scrollToMain();
+
+    expect(host.scrollTo).toHaveBeenCalledTimes(2);
+    expect(host.scrollTo).toHaveBeenLastCalledWith(window.innerWidth, 0);
   });
 
   it('exposes documents in the main sidebar', (done) => {

@@ -31,7 +31,6 @@ export interface SidebarSection {
   providedIn: 'root',
 })
 export class RwSidebarService {
-  scrollValue = 0;
   transloco = inject(TranslocoService);
   policyService = inject(RwPolicyService);
   private readonly access = inject(RwInstanceAccess);
@@ -42,7 +41,7 @@ export class RwSidebarService {
     'renwu-last-routes',
     {},
   );
-  scrollContainer: ElementRef;
+  private scrollContainer?: ElementRef<HTMLElement>;
   /** When false, the next `currentTask` navigation skips `scrollToSection`. */
   private scrollToSectionOnTaskOpen = true;
   sections = new BehaviorSubject<SidebarSection[]>([
@@ -239,7 +238,7 @@ export class RwSidebarService {
     }
     this.currentTask.next(issue);
   }
-  init(scrollContainer: ElementRef) {
+  init(scrollContainer: ElementRef<HTMLElement>) {
     this.scrollContainer = scrollContainer;
   }
   setSection(section: SidebarSection) {
@@ -306,69 +305,28 @@ export class RwSidebarService {
     return this.router.navigate([{ outlets: { primary: section.path } }]);
   }
 
+  // A swipe or viewport resize can move the scroll host independently of
+  // navigation. Always honor the requested pane, including the first tap.
   scrollToSection() {
-    const section = window.innerWidth * 2;
-    if (this.scrollContainer?.nativeElement) {
-      if (this.scrollValue === section) {
-        return;
-      }
-      this.scrollValue = section;
-      (this.scrollContainer.nativeElement as HTMLDivElement).scrollTo(
-        window.innerWidth * 2,
-        0,
-      );
-      setTimeout(() => {
-        this.scrollValue = -1;
-      }, 200);
-    }
+    this.scrollContainer?.nativeElement.scrollTo(window.innerWidth * 2, 0);
   }
+
   scrollToMain() {
-    const main = window.innerWidth;
-    if (this.scrollContainer?.nativeElement) {
-      if (this.scrollValue === main) {
-        return;
-      }
-      this.scrollValue = main;
-      (this.scrollContainer.nativeElement as HTMLDivElement).scrollTo(
-        window.innerWidth,
-        0,
-      );
-      setTimeout(() => {
-        this.scrollValue = -1;
-      }, 200);
-    }
+    this.scrollContainer?.nativeElement.scrollTo(window.innerWidth, 0);
   }
+
   scrollToSidebar() {
-    const sidebar = 0;
-    if (this.scrollContainer?.nativeElement) {
-      if (this.scrollValue === sidebar) {
-        return;
-      }
-      this.scrollValue = sidebar;
-      (this.scrollContainer.nativeElement as HTMLDivElement).scrollTo(0, 0);
-      setTimeout(() => {
-        this.scrollValue = -1;
-      }, 200);
-    }
+    this.scrollContainer?.nativeElement.scrollTo(0, 0);
   }
+
   scrollToggle() {
-    if (this.scrollContainer?.nativeElement) {
-      if (
-        (this.scrollContainer.nativeElement as HTMLDivElement).scrollLeft <
-        window.innerWidth / 2
-      ) {
-        this.scrollToMain();
-      } else if (
-        (this.scrollContainer.nativeElement as HTMLDivElement).scrollLeft >
-        window.innerWidth + window.innerWidth / 2
-      ) {
-        this.scrollToMain();
-      } else if (
-        (this.scrollContainer.nativeElement as HTMLDivElement).scrollLeft >
-        window.innerWidth / 2
-      ) {
-        this.scrollToSidebar();
-      }
+    const host = this.scrollContainer?.nativeElement;
+    if (!host) return;
+    const half = window.innerWidth / 2;
+    if (host.scrollLeft < half || host.scrollLeft > window.innerWidth + half) {
+      this.scrollToMain();
+    } else if (host.scrollLeft > half) {
+      this.scrollToSidebar();
     }
   }
 }
