@@ -1,5 +1,6 @@
 import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RwSidebarService } from '@renwu/app-ui';
 import {
@@ -49,6 +50,11 @@ describe('timeline panels', () => {
       open_index_group: {},
       open_index: {},
     }),
+    setIssueRowHeightPx: jest.fn((value: number, mobile: boolean) => {
+      if (mobile) {
+        settings.timelineSettings.update((s) => ({ ...s, mobileIssueRowHeightPx: value }));
+      }
+    }),
     setOpenGroupIndex: jest.fn(),
     setShowTable: jest.fn(),
   };
@@ -62,6 +68,7 @@ describe('timeline panels', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    settings.timelineSettings.update((s) => ({ ...s, mobileIssueRowHeightPx: undefined }));
     changes = new Subject<void>();
     screen = Object.assign(new EventTarget(), { matches: true });
     window.matchMedia = jest.fn().mockReturnValue(screen);
@@ -245,6 +252,51 @@ describe('timeline panels', () => {
       '22px',
     );
     expect(settings.setShowTable).not.toHaveBeenCalled();
+  });
+
+  it('uses one mobile height for groups, tasks and bars, without resizing desktop rows', () => {
+    const row = (selector: string) => root.querySelector<HTMLElement>(selector);
+    const resize = (value: number) => {
+      fixture.debugElement
+        .query(By.css('renwu-timeline-scale'))
+        .triggerEventHandler('rowHeightChanged', value);
+      fixture.detectChanges();
+    };
+    expect(row('.issue-row').style.height).toBe('44px');
+    resize(24);
+    expect(settings.setIssueRowHeightPx).toHaveBeenCalledWith(24, true);
+    for (const selector of ['.group-row', '.issue-row', '.timeline-item', '.timeline-item-empty']) {
+      expect(row(selector).style.height).toBe('24px');
+    }
+    expect(row('.issue-row').classList.contains('single-line')).toBe(true);
+    resize(44);
+    expect(row('.issue-row').classList.contains('single-line')).toBe(false);
+    resize(30);
+    screen.matches = false;
+    screen.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(row('.issue-row').style.height).toBe('22px');
+  });
+
+  it('preserves the top task and horizontal offset when the height changes', () => {
+    const list = root.querySelector<HTMLElement>('.timeline-task-list');
+    Object.defineProperties(list, {
+      clientHeight: { value: 88 },
+      scrollHeight: { value: 132 },
+    });
+    list.scrollTop = 22;
+    list.dispatchEvent(new Event('scroll'));
+    fixture.detectChanges();
+    const world = root.querySelector<HTMLElement>('.timeline-world');
+    const x = world.style.getPropertyValue('--timeline-pan-x');
+    expect(world.style.transform).toContain('-22px');
+    fixture.debugElement
+      .query(By.css('renwu-timeline-scale'))
+      .triggerEventHandler('rowHeightChanged', 56);
+    fixture.detectChanges();
+    expect(world.style.transform).toContain('-28px');
+    expect(world.style.getPropertyValue('--timeline-pan-x')).toBe(x);
+    expect(list.scrollTop).toBe(28);
   });
 
   it('locates a scheduled task on the chart, then opens its details from the bar', () => {

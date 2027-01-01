@@ -20,6 +20,7 @@ export interface TimelineSettings {
   tableWidth: number;
   /** Issue / graph row height (px); bars scale with this. */
   issueRowHeightPx: number;
+  mobileIssueRowHeightPx?: number;
   /** Roadmap milestone track height (px); code default only — not persisted. */
   milestoneRowHeightPx: number;
   showMilestones: boolean;

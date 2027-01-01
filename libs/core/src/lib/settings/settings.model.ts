@@ -75,6 +75,8 @@ export interface TimelineProfileSettings {
   tableWidth?: number;
   /** Issue table/graph row height in px; bars and table text scale with it. */
   issueRowHeightPx?: number;
+  /** Optional phone override for the task list and chart. */
+  mobileIssueRowHeightPx?: number;
   open_index?: Record<string, boolean>;
   open_index_group?: Record<string, boolean>;
   sort?: { field?: string; direction?: string };

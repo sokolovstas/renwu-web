@@ -36,8 +36,14 @@ const DEFAULT_SORT: ListOptionsFilters['sort'] = {
 
 /** Issue/graph row height bounds (px). Bars and table text scale with this. */
 export const TIMELINE_ROW_HEIGHT_MIN_PX = 22;
+export const TIMELINE_MOBILE_ROW_HEIGHT_MIN_PX = 24;
+export const TIMELINE_TWO_LINE_HEIGHT_PX = 44;
 export const TIMELINE_ROW_HEIGHT_MAX_PX = 56;
 export const TIMELINE_ROW_HEIGHT_STEP_PX = 2;
+
+export function timelineTableFontSizePx(height: number): number {
+  return Math.max(10, Math.round((height * 12) / 37));
+}
 
 @Injectable({
   providedIn: 'root',
@@ -274,13 +280,17 @@ export class TimelineSettingsService {
     this.persist();
   }
 
-  setIssueRowHeightPx(value: number): void {
-    const rowH = this.clampIssueRowHeightPx(value);
-    this.settingsSignal.update((s) => ({
-      ...s,
-      issueRowHeightPx: rowH,
-      fontSize: this.deriveTimelineTableFontSizePx(rowH),
-    }));
+  setIssueRowHeightPx(value: number, mobile = false): void {
+    const height = this.clampIssueRowHeightPx(value, mobile);
+    this.settingsSignal.update((s) =>
+      mobile
+        ? { ...s, mobileIssueRowHeightPx: height }
+        : {
+            ...s,
+            issueRowHeightPx: height,
+            fontSize: timelineTableFontSizePx(height),
+          },
+    );
     this.persist();
   }
 
@@ -408,7 +418,11 @@ export class TimelineSettingsService {
           : i.workforceHeight,
       ticks: TICKS,
       issueRowHeightPx: rowH,
-      fontSize: this.deriveTimelineTableFontSizePx(rowH),
+      mobileIssueRowHeightPx:
+        parsed.mobileIssueRowHeightPx != null && Number.isFinite(parsed.mobileIssueRowHeightPx)
+          ? this.clampIssueRowHeightPx(parsed.mobileIssueRowHeightPx, true)
+          : undefined,
+      fontSize: timelineTableFontSizePx(rowH),
       milestoneRowHeightPx: i.milestoneRowHeightPx,
     };
   }
@@ -448,6 +462,7 @@ export class TimelineSettingsService {
       showTable: s.showTable,
       tableWidth: s.tableWidth,
       issueRowHeightPx: s.issueRowHeightPx,
+      mobileIssueRowHeightPx: s.mobileIssueRowHeightPx,
       open_index: s.open_index,
       open_index_group: s.open_index_group,
       sort: s.sort,
@@ -465,20 +480,14 @@ export class TimelineSettingsService {
     return Math.max(1, Math.round((tick.scale * 50) / scaleValue));
   }
 
-  private deriveTimelineTableFontSizePx(issueRowHeightPx: number): number {
-    return Math.max(10, Math.round((issueRowHeightPx * 12) / 37));
-  }
-
-  private clampIssueRowHeightPx(value: number): number {
+  private clampIssueRowHeightPx(value: number, mobile = false): number {
+    const min = mobile ? TIMELINE_MOBILE_ROW_HEIGHT_MIN_PX : TIMELINE_ROW_HEIGHT_MIN_PX;
     if (!Number.isFinite(value)) {
       return this.initialSettings.issueRowHeightPx;
     }
     const stepped =
       Math.round(value / TIMELINE_ROW_HEIGHT_STEP_PX) *
       TIMELINE_ROW_HEIGHT_STEP_PX;
-    return Math.min(
-      TIMELINE_ROW_HEIGHT_MAX_PX,
-      Math.max(TIMELINE_ROW_HEIGHT_MIN_PX, stepped),
-    );
+    return Math.min(TIMELINE_ROW_HEIGHT_MAX_PX, Math.max(min, stepped));
   }
 }

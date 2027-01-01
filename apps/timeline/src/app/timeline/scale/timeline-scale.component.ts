@@ -38,6 +38,7 @@ import {
 import { forkJoin, merge } from 'rxjs';
 import { filter, take } from 'rxjs/operators';
 import {
+  TIMELINE_MOBILE_ROW_HEIGHT_MIN_PX,
   TIMELINE_ROW_HEIGHT_MAX_PX,
   TIMELINE_ROW_HEIGHT_MIN_PX,
   TIMELINE_ROW_HEIGHT_STEP_PX,
@@ -202,17 +203,13 @@ export class TimelineScaleComponent implements OnInit {
     this.changed.emit();
   }
 
-  @Input() rowHeightMinPx = TIMELINE_ROW_HEIGHT_MIN_PX;
-  protected get rowHeightPx(): number {
-    return Math.max(this.rowHeightMinPx, this.settings().issueRowHeightPx);
+  @Input({ required: true }) rowHeightPx!: number;
+  @Output() rowHeightChanged = new EventEmitter<number>();
+  protected get rowHeightMinPx(): number {
+    return this.inSidebar ? TIMELINE_MOBILE_ROW_HEIGHT_MIN_PX : TIMELINE_ROW_HEIGHT_MIN_PX;
   }
   protected readonly rowHeightMaxPx = TIMELINE_ROW_HEIGHT_MAX_PX;
   protected readonly rowHeightStepPx = TIMELINE_ROW_HEIGHT_STEP_PX;
-
-  protected onRowHeightChange(value: number): void {
-    this.settingsService.setIssueRowHeightPx(value);
-    this.changed.emit();
-  }
 
   protected onFit(): void {
     this.fitToScreen.emit();

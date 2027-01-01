@@ -112,7 +112,8 @@
           [step]="rowHeightStepPx"
           [ngModel]="rowHeightPx"
           [live]="true"
-          (changed)="onRowHeightChange($event)"
+          [liveDebounce]="60"
+          (changed)="rowHeightChanged.emit($event)"
         />
         <span class="scale-percent">{{ rowHeightPx }}px</span>
       </div>

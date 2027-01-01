@@ -36,6 +36,7 @@
   } @else {
     <div
       class="timeline-table-row issue-row"
+      [class.single-line]="inSidebar && issueRowHeightPx() < twoLineHeight"
       [class.timeline-row-highlight]="rowHighlighted"
       [class.timeline-table-row-dimmed]="dimmed"
       [class.timeline-table-row-in-parent-scope]="inParentScope"

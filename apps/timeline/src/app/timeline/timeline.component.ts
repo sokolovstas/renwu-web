@@ -95,8 +95,9 @@ import { TimelineRulerComponent } from './ruler/timeline-ruler.component';
 import { TimelineScaleComponent } from './scale/timeline-scale.component';
 import { TimelineDataService } from './services/timeline-data.service';
 import {
-  TIMELINE_ROW_HEIGHT_MIN_PX,
+  TIMELINE_TWO_LINE_HEIGHT_PX,
   TimelineSettingsService,
+  timelineTableFontSizePx,
 } from './services/timeline-settings.service';
 import { TimelineStateService } from './services/timeline-state.service';
 import {
@@ -211,20 +212,20 @@ export class TimelineComponent {
   private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
   protected readonly toolbar = new RwScrollToolbar(() => this.menu().nativeElement);
   protected readonly mobile = this.toolbar.mobile;
-  protected readonly rowHeightMinPx = computed(() =>
-    this.mobile() ? 44 : TIMELINE_ROW_HEIGHT_MIN_PX,
-  );
 
-  // The list and chart share row geometry. Never persist the touch-size floor
-  // when entering the mobile shell or changing an unrelated preference.
+  // Keep the original touch layout until the user sets a phone-specific height.
+  // The list, chart and row slider all read the same effective value.
   protected readonly settings = computed(() => {
     const saved = this.settingsService.timelineSettings();
     if (!this.mobile()) return saved;
+    const height =
+      saved.mobileIssueRowHeightPx ??
+      Math.max(saved.issueRowHeightPx, TIMELINE_TWO_LINE_HEIGHT_PX);
     return {
       ...saved,
-      issueRowHeightPx: Math.max(saved.issueRowHeightPx, this.rowHeightMinPx()),
+      issueRowHeightPx: height,
       milestoneRowHeightPx: Math.max(saved.milestoneRowHeightPx, 40),
-      fontSize: Math.max(saved.fontSize, 14),
+      fontSize: height < TIMELINE_TWO_LINE_HEIGHT_PX ? 13 : timelineTableFontSizePx(height),
     };
   });
 
@@ -892,6 +893,19 @@ export class TimelineComponent {
       },
       { injector: this.injector },
     );
+  }
+
+  protected onRowHeightChanged(value: number): void {
+    const previous = this.settings().issueRowHeightPx;
+    const top = this.panY();
+    const band = this.roadmapBandHeightPx();
+    this.settingsService.setIssueRowHeightPx(value, this.mobile());
+    // Keep the first visible task in place when resizing a long list. The
+    // milestone strip has its own height and the horizontal scale is unchanged.
+    if (top > band) {
+      const row = (top - band) / previous;
+      this.setPan(this.panX(), band + row * this.settings().issueRowHeightPx);
+    }
   }
 
   protected onScaleChanged(): void {

@@ -19,7 +19,10 @@ import {
 } from '@renwu/core';
 import { TimelineIssue } from '../models/timeline-issue.model';
 import { visibleRowsBeforeChild } from '../row-striping';
-import { TimelineSettingsService } from '../services/timeline-settings.service';
+import {
+  TIMELINE_TWO_LINE_HEIGHT_PX,
+  TimelineSettingsService,
+} from '../services/timeline-settings.service';
 
 /** Align with `.td-assignee` + `.td-col` padding in `timeline-table-item.component.scss`. */
 const ASSIGNEE_COL_WIDTH_PX = 120;
@@ -86,7 +89,9 @@ export class TimelineTableItemComponent {
     return Boolean(this.item?.childs?.length && this.item._SHOWCHILDS !== false);
   }
 
-  /** Square avatar edge: column inner width minus 4px, capped by row height minus 4px. */
+  protected readonly twoLineHeight = TIMELINE_TWO_LINE_HEIGHT_PX;
+
+  /** Leave room for the avatar's online indicator on either side. */
   protected readonly assigneeAvatarSize = computed(() =>
     assigneeAvatarSizeFromRowHeightPx(this.issueRowHeightPx()),
   );
