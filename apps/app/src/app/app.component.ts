@@ -77,7 +77,7 @@ export class AppComponent implements AfterViewInit {
       .subscribe((path) => {
         if (window.innerWidth >= 852 || path.includes('section:')) return;
         // Detail links should open their content, even when Angular reuses
-        // the component. An empty library and chat can start in the list.
+        // the component. The library can start in the list.
         afterNextRender(
           () => {
             const host = this.scrollContainer?.nativeElement as HTMLElement;
@@ -92,7 +92,7 @@ export class AppComponent implements AfterViewInit {
             } else if (
               // Some pages render their header only after an HTTP request.
               /^\/(settings|project|profile|task|board|dashboard)(?:\/|$)/.test(path) ||
-              /^\/document\/[^/]+/.test(path) ||
+              /^\/(document|messenger)\/[^/]+/.test(path) ||
               content.querySelector('.rw-page:not(.has-custom-title)')
             ) {
               this.sidebarService.scrollToMain();
