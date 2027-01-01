@@ -5,5 +5,4 @@ module.exports = withNativeFederation({
   exposes: {
     './routes': './apps/todos/src/app/remote-entry/entry.routes.ts',
   },
-  skip: ['@renwu/app-ui'],
 });

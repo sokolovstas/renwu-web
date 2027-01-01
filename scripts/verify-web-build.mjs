@@ -74,6 +74,16 @@ for (const name of ['app', ...Object.keys(manifest)]) {
   const dir = join(output, name, 'browser');
   const entry = json(join(dir, 'remoteEntry.json'));
   assert.equal(entry.name, name);
+  // A private copy creates a second RwSidebarService without the shell's
+  // scroll container. The menu then renders normally but cannot open a pane.
+  if (['app', 'boards', 'documents', 'todos'].includes(name)) {
+    assert.ok(
+      entry.shared.some(
+        (item) => item.packageName === '@renwu/app-ui' && item.singleton,
+      ),
+      name + ' must use the shared @renwu/app-ui singleton',
+    );
+  }
   if (name !== 'app') {
     assert.equal(
       manifest[name],

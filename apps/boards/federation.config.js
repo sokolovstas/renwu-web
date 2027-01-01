@@ -5,5 +5,5 @@ module.exports = withNativeFederation({
   exposes: {
     './routes': './apps/boards/src/app/remote-entry/entry.routes.ts',
   },
-  skip: ['@renwu/app-ui', '@renwu/messaging'],
+  skip: ['@renwu/messaging'],
 });
