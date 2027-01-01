@@ -19,7 +19,8 @@ renwu-documents-document {
   min-height: 0;
   overflow: hidden;
   color: var(--black);
-  padding: 0 20px 16px;
+  --reader-gutter: 20px;
+  padding: 0 var(--reader-gutter) 16px;
   font-size: 14px;
   font-weight: 400;
   h1,
@@ -59,15 +60,20 @@ renwu-documents-document {
     font-size: 12px;
     margin-right: 8px;
   }
-  .documents-home,
-  .documents-browse {
-    margin-right: auto;
+  .documents-home {
+    margin-inline-end: auto;
   }
-  .documents-home:hover {
-    color: var(--accent-color);
-  }
-  .documents-browse {
+  .documents-section {
     display: none;
+    min-width: 0;
+    flex: 1;
+    color: var(--black);
+    font-weight: 600;
+    font-size: 19px;
+    letter-spacing: -0.022em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 .documents-history {
@@ -267,17 +273,35 @@ renwu-documents-document {
     color: var(--accent-color);
   }
 }
-@media (max-width: 767px) {
-  .documents-tools .documents-browse {
-    display: flex;
+@media (width < 852px) {
+  .documents-page .documents-tools {
+    flex: none;
+    gap: 6px;
+    padding: 0 0 10px;
+    min-height: 50px;
+    margin-inline-start: calc(8px - var(--reader-gutter));
+  }
+  .documents-tools .documents-section {
+    display: block;
   }
   .documents-tools .documents-home {
     display: none;
   }
 }
+@container reader (width < 520px) {
+  .documents-tools .documents-action-label {
+    display: none;
+  }
+  .documents-tools [role='status'] {
+    order: 1;
+    flex-basis: 100%;
+    text-align: end;
+  }
+}
 @container reader (max-width:660px) {
   .documents-page {
-    padding: 0 9px 12px;
+    --reader-gutter: 9px;
+    padding-bottom: 12px;
   }
   .documents-tools {
     gap: 3px;

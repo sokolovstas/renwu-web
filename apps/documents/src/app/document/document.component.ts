@@ -12,7 +12,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RwSidebarService } from '@renwu/app-ui';
+import {
+  RwSidebarBackComponent,
+  RwSidebarButtonComponent,
+  RwSidebarService,
+} from '@renwu/app-ui';
 import { DocumentLibrary, documentLabel } from '../document-library';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -68,6 +72,8 @@ const SEND_RETRY_COOLDOWN_MS = 1000;
   selector: 'renwu-documents-document',
   standalone: true,
   imports: [
+    RwSidebarButtonComponent,
+    RwSidebarBackComponent,
     ReactiveFormsModule,
     RouterLink,
     RwButtonComponent,

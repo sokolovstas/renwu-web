@@ -3,29 +3,26 @@ import {
   Component,
   Input,
   ViewEncapsulation,
-  inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslocoPipe } from '@jsverse/transloco';
-import { RwButtonComponent, RwIconComponent } from '@renwu/components';
-import { RwSidebarService } from '../sidebar.service';
+import { RwIconComponent } from '@renwu/components';
+import { RwSidebarButtonComponent } from '../sidebar-navigation/sidebar-button.component';
 
 @Component({
   selector: 'renwu-page',
   standalone: true,
-  imports: [RouterLink, RwIconComponent, RwButtonComponent, TranslocoPipe],
+  imports: [RouterLink, RwIconComponent, RwSidebarButtonComponent],
   templateUrl: './page.component.html',
   styleUrl: './page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
 export class RwPageComponent {
-  sidebarService = inject(RwSidebarService);
   @Input()
   title: string;
 
   @Input()
-  breadcrumbs: { title: string; url?: string; showSidebar?: boolean }[];
+  breadcrumbs: { title: string; url?: string }[];
 
   @Input()
   hideTitle: boolean;
@@ -35,9 +32,4 @@ export class RwPageComponent {
 
   @Input()
   noPadding: boolean;
-  action(b: { title: string; url?: string; showSidebar?: boolean }) {
-    if (b?.showSidebar) {
-      this.sidebarService.scrollToSidebar();
-    }
-  }
 }

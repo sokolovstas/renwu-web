@@ -5,40 +5,20 @@
 >
   <header class="rw-page-header">
     <div class="rw-page-toolbar">
-      @if (!hideTitle) {
-        <rw-button
-          typeButton="quiet"
-          class="rw-page-menu"
-          iconClass="menu"
-          iconSize="large"
-          [attr.aria-label]="'navigation' | transloco"
-          [timeout]="0"
-          (clicked)="sidebarService.scrollToSidebar()"
-        />
-      }
-      @if (breadcrumbs?.length || (title && !hideTitle)) {
+      <renwu-sidebar-button />
+      @if (breadcrumbs?.length || title || hideTitle) {
         <div class="rw-page-heading">
           @if (breadcrumbs?.length) {
             <nav class="rw-page-trail">
               @for (b of breadcrumbs; track $index; let last = $last) {
                 @if (b.url) {
-                  <a
-                    [routerLink]="b.url"
-                    [attr.title]="b.title"
-                    (click)="action(b)"
-                    >{{ b.title }}</a
-                  >
-                } @else if (b.showSidebar) {
-                  <rw-button
-                    typeButton="link"
-                    [timeout]="0"
-                    (clicked)="action(b)"
-                    >{{ b.title }}</rw-button
-                  >
+                  <a [routerLink]="b.url" [attr.title]="b.title">{{
+                    b.title
+                  }}</a>
                 } @else {
                   <span>{{ b.title }}</span>
                 }
-                @if (!last || (hideTitle && title)) {
+                @if (!last) {
                   <rw-icon
                     icon="keyboard_arrow_right"
                     size="small"
@@ -46,12 +26,11 @@
                   />
                 }
               }
-              @if (hideTitle && title) {
-                <span>{{ title }}</span>
-              }
             </nav>
           }
-          @if (title && !hideTitle) {
+          @if (hideTitle) {
+            <ng-content select="[heading]" />
+          } @else if (title) {
             <h1 [attr.title]="title">{{ title }}</h1>
           }
         </div>

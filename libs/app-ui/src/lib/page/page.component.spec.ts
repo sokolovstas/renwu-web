@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Component } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { RwSidebarService } from '../sidebar.service';
 import { RwPageComponent } from './page.component';
 
 @Component({
@@ -11,13 +12,24 @@ import { RwPageComponent } from './page.component';
 })
 class PageHost {}
 
+@Component({
+  imports: [RwPageComponent],
+  template: `<renwu-page [hideTitle]="true">
+    <h1 heading>Chat</h1>
+  </renwu-page>`,
+})
+class CustomPageHost {}
+
 describe('PageComponent', () => {
+  const scrollToSidebar = jest.fn();
   let component: RwPageComponent;
   let fixture: ComponentFixture<RwPageComponent>;
 
   beforeEach(async () => {
+    scrollToSidebar.mockClear();
     await TestBed.configureTestingModule({
-      imports: [RwPageComponent, TranslocoPipe, PageHost],
+      imports: [RwPageComponent, TranslocoPipe, PageHost, CustomPageHost],
+      providers: [{ provide: RwSidebarService, useValue: { scrollToSidebar } }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(RwPageComponent);
@@ -41,6 +53,26 @@ describe('PageComponent', () => {
       'Body',
     );
   });
+
+  it.each([PageHost, CustomPageHost])(
+    'keeps the menu button separate from the heading in %p',
+    (hostType) => {
+      const host = TestBed.createComponent(hostType);
+      host.detectChanges();
+      const toolbar: HTMLElement =
+        host.nativeElement.querySelector('.rw-page-toolbar');
+      const button = toolbar.querySelector<HTMLElement>(
+        'renwu-sidebar-button rw-button',
+      );
+      const heading = toolbar.querySelector<HTMLElement>('.rw-page-heading h1');
+      expect(toolbar.querySelectorAll('renwu-sidebar-button')).toHaveLength(1);
+      expect(button.contains(heading)).toBe(false);
+      heading.click();
+      expect(scrollToSidebar).not.toHaveBeenCalled();
+      button.click();
+      expect(scrollToSidebar).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('should create', () => {
     expect(component).toBeTruthy();

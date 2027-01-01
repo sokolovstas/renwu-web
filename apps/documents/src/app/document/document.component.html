@@ -1,16 +1,11 @@
 <div class="documents-page">
   <div class="documents-tools">
-    <rw-button
-      typeButton="quiet"
-      iconClass="list"
-      iconSize="normal"
-      class="documents-browse"
-      (clicked)="sidebar.scrollToSidebar()"
-      >{{ 'documents.list-title' | transloco }}</rw-button
-    >
+    @let sectionTitle = 'documents.list-title' | transloco;
+    <renwu-sidebar-button [label]="sectionTitle" />
+    <span class="documents-section">{{ sectionTitle }}</span>
     @if (documentId()) {
-      <a routerLink=".." class="documents-home">{{
-        'documents.list-title' | transloco
+      <a renwuSidebarBack routerLink=".." class="documents-home">{{
+        sectionTitle
       }}</a>
       @if (current()?.updated_at) {
         <span class="stamp"
@@ -30,13 +25,18 @@
         <rw-button
           typeButton="quiet"
           iconClass="history"
+          [attr.aria-label]="
+            ('documents.history' | transloco) +
+            ' · v' +
+            (viewingRevision() || latestRevision())
+          "
           iconSize="normal"
           [selected]="historyOpen()"
           [attr.aria-expanded]="historyOpen()"
           (clicked)="historyOpen.set(!historyOpen())"
-          >{{ 'documents.history' | transloco }} · v{{
-            viewingRevision() || latestRevision()
-          }}</rw-button
+          ><span class="documents-action-label"
+            >{{ 'documents.history' | transloco }} · </span
+          >v{{ viewingRevision() || latestRevision() }}</rw-button
         >
       }
       @if (!loading() && !fatalError()) {
@@ -53,10 +53,13 @@
             [iconClass]="editing() ? 'check' : 'pen'"
             iconSize="normal"
             [selected]="true"
-            (clicked)="toggleEditing()"
-            >{{
+            [attr.aria-label]="
               (editing() ? 'documents.done' : 'documents.edit') | transloco
-            }}</rw-button
+            "
+            (clicked)="toggleEditing()"
+            ><span class="documents-action-label">{{
+              (editing() ? 'documents.done' : 'documents.edit') | transloco
+            }}</span></rw-button
           >
         }
       }

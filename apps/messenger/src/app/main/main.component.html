@@ -9,13 +9,8 @@
     [fixedHeader]="true"
     [title]="view.state === 'ready' ? '' : ('messaging.chats' | transloco)"
     [hideTitle]="view.state === 'ready'"
-    [breadcrumbs]="
-      view.state === 'ready'
-        ? [{ title: 'messaging.chats' | transloco, showSidebar: true }]
-        : []
-    "
   >
-    <ng-container subtitle>
+    <ng-container heading>
       @if (view.state === 'ready') {
         <div class="chat-heading">
           <renwu-messaging-destination

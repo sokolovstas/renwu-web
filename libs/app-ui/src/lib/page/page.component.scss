@@ -35,8 +35,7 @@ renwu-page {
     flex-wrap: wrap;
   }
   .rw-page-toolbar:not(:has(.rw-page-heading, .rw-page-actions:not(:empty))),
-  .rw-page-actions:empty,
-  .rw-page-menu {
+  .rw-page-actions:empty {
     display: none;
   }
   .rw-page-heading {
@@ -146,12 +145,17 @@ renwu-page {
 }
 
 @media (width < 852px) {
-  .app-second-sidebar:not(.hidden):not(:empty)
-    + .app-main-content
-    renwu-page
-    .rw-page-menu {
-    display: inline-flex;
-    margin-left: -7px;
+  renwu-page .rw-page {
+    --page-gutter: 16px;
+    .rw-page-toolbar {
+      gap: 6px;
+    }
+    renwu-sidebar-button {
+      margin-inline-start: -8px;
+    }
+    .rw-page-heading h1 {
+      font-size: 1.1875rem;
+    }
   }
   renwu-page .rw-page:not(.is-fixed) {
     overflow: auto;

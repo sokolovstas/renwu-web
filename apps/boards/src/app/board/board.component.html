@@ -8,15 +8,7 @@
 >
   <header #toolbar>
     <div class="board-toolbar">
-      <rw-button
-        typeButton="quiet"
-        iconClass="menu"
-        iconSize="large"
-        class="menu"
-        [attr.aria-label]="'boards.listTitle' | transloco"
-        [timeout]="0"
-        (clicked)="sidebarService.scrollToSidebar()"
-      />
+      <renwu-sidebar-button [label]="'boards.listTitle' | transloco" />
       <h1 [attr.title]="boardConfig?.title">{{ boardConfig?.title }}</h1>
       <span class="renwu-boards-board__status-text">
         <span class="sr-only">{{ 'renwu.tasks' | transloco }}</span

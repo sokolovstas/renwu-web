@@ -20,7 +20,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { RwSidebarService } from '@renwu/app-ui';
+import { RwSidebarButtonComponent, RwSidebarService } from '@renwu/app-ui';
 import {
   BoardGroup,
   BoardGroupComponent,
@@ -89,6 +89,7 @@ type IssueBoardUi = Issue & { __is_selected?: boolean };
   selector: 'renwu-boards-board',
   standalone: true,
   imports: [
+    RwSidebarButtonComponent,
     BoardScrollDirective,
     BoardGroupComponent,
     BoardSettingsComponent,

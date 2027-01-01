@@ -1,7 +1,7 @@
 @let titleKey = dashboardService.titleKey(dashboard()?.title);
 @let title = titleKey ? (titleKey | transloco) : dashboard()?.title;
 <renwu-page [hideTitle]="true" [title]="title">
-  <div subtitle class="dashboard-header">
+  <div heading class="dashboard-header">
     @if (dashboard(); as current) {
       <h1 [attr.title]="title">{{ title }}</h1>
       @if (canEdit()) {
@@ -25,7 +25,10 @@
           [selected]="true"
           [disabled]="!!deleting()"
           (clicked)="toggle('add')"
-          >{{ 'dashboard.add-widget' | transloco }}</rw-button
+          [attr.aria-label]="'dashboard.add-widget' | transloco"
+          ><span class="add-label">{{
+            'dashboard.add-widget' | transloco
+          }}</span></rw-button
         >
       } @else {
         <span>{{ 'dashboard.view-only' | transloco }}</span>
